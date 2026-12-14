@@ -27,3 +27,7 @@ Room geometry, foliage, window artwork, projected lighting, haze, flashlight mas
 ## Milestone 2
 
 Walter's model, joint animation, trolley and debug graphics are original project work. The clock punch, footsteps, metal clank and bell use Web Audio oscillators and generated noise. No sampled audio or external character assets ship with this milestone.
+
+## Milestone 4
+
+Greta Voss, her inspection stick and the tin can use original geometry and materials. The stick taps, can pickup, drop, impact and movement sounds are original Web Audio synthesis. There are no additional media downloads.

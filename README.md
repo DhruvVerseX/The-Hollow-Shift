@@ -1,6 +1,8 @@
-# The Hollow Shift · Milestone 3
+# The Hollow Shift · Milestone 4
 
 The Weaving Hall supports solo play and two-player co-op. Next.js serves the client. A separate Colyseus process owns the shared simulation. Read [the co-op guide](MILESTONE-3.md) for tests and [the setup guide](DEPLOY.md) for LAN, Railway and Vercel instructions.
+
+See [Greta's playtest guide](MILESTONE-4.md) for sound ranges, decoy controls, stamina, server settings and measurements. The default shift runs both ghosts. The solo room can also run [Greta alone](http://localhost:3000/?ghosts=listener) or [Walter alone](http://localhost:3000/?ghosts=punch-in).
 
 See [the encounter guide](MILESTONE-2.md) for the patrol schedule, cover tests, sound replacement and performance comparison.
 
@@ -13,11 +15,12 @@ bun install --frozen-lockfile
 bun run dev --hostname 127.0.0.1
 ```
 
-For co-op, start `bun run server` in a second terminal. The server listens on port 2567 on all interfaces by default. Use the loopback instructions in [DEPLOY.md](DEPLOY.md) to keep it local. The client defaults to its own hostname on port 2567.
+For both solo and co-op, start `bun run server` in a second terminal. The server listens on port 2567 on all interfaces by default. Use the loopback instructions in [DEPLOY.md](DEPLOY.md) to keep it local. The client defaults to its own hostname on port 2567.
 
 Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. After changes in game/ run `bun run game` and refresh. For production run `bun run build` followed by `bun run start`. The game bundle is generated locally. All seven CC0 assets are included. See [CREDITS.md](CREDITS.md) for authors, licenses, filenames and direct download links.
 
 - Click the canvas for mouse look. Move with WASD, toggle the light with F, release the cursor with Esc. P toggles FPS. C toggles crouch, N makes a clank, G shows patrol debug and R restarts the shift. Esc releases the cursor while the clock continues.
+- Hold Shift to sprint. E picks up or drops the reusable tin can near spawn. Aim and left-click to throw. G displays ghost targets, hearing and recent noise rings.
 - On touch screens use the left stick and drag the scene to look. Tap the flashlight at bottom right. Landscape gives the widest view.
 - Rendering targets 60 FPS and pauses when the document is hidden. P reports rendered frames, excluding skipped browser callbacks.
 - Medium is the default at 75% of CSS pixel dimensions. The scale slider changes both dimensions. Try Low at 60% first on a weak GPU.
@@ -28,13 +31,13 @@ Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. Afte
 - game/network.js handles prediction, replay, presentation snapshots and reconnects. game/crew.js draws teammates.
 - app/ holds the Next.js layout, controls and CSS.
 - game/sim/ holds the standalone clock, perception, decision making, shared obstacle data and tests.
-- game/shift.js connects input, audio, the debug map and animated Walter model to the simulation.
+- game/shift.js connects input, audio, the debug map and both animated ghost models to the simulation.
 - game/main.js sets up the render loop, fog, flashlight and quality settings.
 - game/hall.js builds geometry, static collision rectangles, lighting and the reflection probe. One world unit represents one meter.
 - game/textures.js loads local PBR textures and the HDRI, then generates window artwork, projected window lighting and the flashlight mask.
 - game/input.js collects controls. game/sim/move.mjs provides the common movement and collision rules.
 - game/babylon.js limits the engine modules included in the bundle.
-- smoke.mjs loads the production files through Playwright's local route handler. Run `node smoke.mjs` after a build with Chrome installed. Use `node smoke.mjs patrol` for the catch and restart check and `node --test game/sim/night.test.mjs` for the standalone simulation. Inspect test-results/ for visual regressions.
+- smoke.mjs exercises the running localhost page and room service. Run `node smoke.mjs` after a build with Chrome installed. Use `node smoke.mjs patrol` for the catch and restart check and `node --test game/sim/night.test.mjs` for the standalone simulation. Inspect test-results/ for visual regressions.
 
 ## Acceptance checks
 
@@ -49,4 +52,4 @@ The procedural floor lighting is generated at startup and is specific to this la
 
 Use B for ten seconds of frame-time, draw-call, triangle and estimated texture memory readings with the application cap removed. Browser refresh limits still apply. B stops an active sample, hides the results on the next press and starts a new run after that. P shows FPS. M shows co-op network diagnostics.
 
-After building, run `node bench.mjs` with Chrome installed. This counts actual scene renders, using an in-memory copy of the game bundle with a frame counter. It records three 750 ms samples per preset in `test-results/display.jsonl`. See [the visual pass report](VISUAL-PASS.md) for the original baseline. The test does not change the served game.
+With both local services running, run `node bench.mjs` with Chrome installed. This counts actual scene renders, using an in-memory copy of the game bundle with a frame counter. It records three 750 ms samples per preset in `test-results/display.jsonl`. See [the visual pass report](VISUAL-PASS.md) for the original baseline. The test does not change the served game.

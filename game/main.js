@@ -30,6 +30,17 @@ function start(){
   post.bloomThreshold=.54;post.bloomWeight=.32;post.bloomKernel=38
   const bench=benchmark(scene)
   let shadow,ao,ssr,currentTier
+  // Only the static hall casts flashlight shadows. Reuse the depth map while
+  // the light pose is unchanged, including while other actors are moving.
+  const shadowPosition=V.Zero(),shadowRotation=V.Zero()
+  let shadowDirty=true
+  function updateShadow(){
+    if(!shadow||!lamp.isEnabled()){shadowDirty=true;return}
+    if(!shadowDirty&&shadowPosition.equals(cam.position)&&shadowRotation.equals(cam.rotation))return
+    shadowPosition.copyFrom(cam.position);shadowRotation.copyFrom(cam.rotation)
+    shadow.getShadowMap().resetRefreshCounter()
+    shadowDirty=false
+  }
   function quality(tier){
     currentTier=tier
     const fx=tier!=='Low'
@@ -41,6 +52,8 @@ function start(){
     }
     if(tier==='High'&&!shadow){
       shadow=new ShadowGenerator(1024,lamp)
+      shadow.getShadowMap().refreshRate=0
+      shadowDirty=true
       for(const mesh of room.casters)shadow.addShadowCaster(mesh)
       shadow.usePercentageCloserFiltering=true
       shadow.filteringQuality=ShadowGenerator.QUALITY_MEDIUM
@@ -82,6 +95,7 @@ function start(){
     next=bench.active?now:Math.max(next+interval,now+interval*.5)
     step(Math.min(.25,(now-last)/1000))
     last=now
+    updateShadow()
     scene.render()
     bench.record(now,currentTier,scale.value)
     frames++
