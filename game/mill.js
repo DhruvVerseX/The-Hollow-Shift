@@ -1,8 +1,9 @@
+import {boilerRoom,gatehouse} from './foundry'
 import {isLit} from './sim/objectives.mjs'
 import {Mesh,Color3,PBRMaterial,PointLight,Vector3} from './babylon'
-import {wings,records} from './sim/chunks.mjs'
+import {wings,records,boiler,yard,hall} from './sim/chunks.mjs'
 import {texture} from './textures'
-import {buildWorld,roomAt,halfDoor,OPEN,JAMMED,slideTicks} from './sim/world.mjs'
+import {buildWorld,roomAt,halfDoor,OPEN,JAMMED,slideTicks,sliding} from './sim/world.mjs'
 
 const lintel=2.7
 export function endWall(box,m,r,z,linked){
@@ -105,7 +106,7 @@ function archive(r,{box,iron,black,base,paper,wall}){
   box(iron,0,.88,10.12,3,.08,1.05)
   box(black,0,.56,10.48,2.45,.55,.08)
 }
-const builders={dock,break:breakRoom,offices,records:archive}
+const builders={boiler:boilerRoom,yard:gatehouse,dock,break:breakRoom,offices,records:archive}
 
 export function millGeometry(scene,kit){
   const {groups,box,lit,wall,base,black,iron,bulb,casters,hallParts,red,rays}=kit
@@ -126,11 +127,11 @@ export function millGeometry(scene,kit){
     return out
   }
   const preview=buildWorld(0)
-  for(const r of [...wings,records]){
+  for(const r of [...wings,records,boiler,yard]){
     const {height:h,width:w,length:l}=r
     const ground=kit.floor(r)
     groups.set(ground.material,[ground])
-    box(wall,0,h+.1,l/2,w,.2,l)
+    if(r!==yard)box(wall,0,h+.1,l/2,w,.2,l)
     for(const side of [-1,1]){
       box(wall,side*(w/2-.06),h/2,l/2,.12,h,l)
       box(base,side*(w/2-.13),.58,l/2,.06,1.16,l)
@@ -138,17 +139,17 @@ export function millGeometry(scene,kit){
       box(ink,side*1.12,.004,l/2,.04,.006,l)
     }
     for(const z of [0,l])endWall(box,wall,r,z,!z||r.ports.north!==undefined)
-    for(let z=2;z<l;z+=4){
+    for(let z=2;r!==yard&&z<l;z+=4){
       box(wall,0,h-.12,z,w,.24,.32)
       box(black,0,h-.29,z,1.8,.15,.4)
       for(const offset of [-.1,.1])box(z===6?lamp:iron,0,h-.38,z+offset,1.58,.05,.054)
     }
-    builders[r.id](r,{...kit,cold})
+    builders[r.id](r,{...kit,cold,ink})
     parts[r.id]=merge()
   }
   // Label both approaches with the destination. Shared material per room.
   const labels={}
-  for(const r of [...wings,records,preview.rooms[1],{id:'office',name:'Records Office'}]){
+  for(const r of [...wings,records,boiler,yard,hall,{id:'office',name:'Records Office'}]){
     const map=texture(scene,r.id,512,64,c=>{
       c.fillStyle='#112533';c.fillRect(0,0,512,64)
       c.strokeStyle='#789096';c.strokeRect(3,3,506,58)
@@ -184,7 +185,7 @@ export function millGeometry(scene,kit){
     const here=roomAt(world,p)
     if(!here)return false
     const zone=Math.floor((p.z-here.z)/6)
-    const key=here.id+' '+stage+' '+zone+' '+world.doors.map(d=>d.value).join(',')
+    const key=here.id+' '+world.dark+' '+stage+' '+zone+' '+world.doors.map(d=>d.value).join(',')
     if(world===last&&key===signature)return false
     signature=key
     if(world!==last){
@@ -204,11 +205,11 @@ export function millGeometry(scene,kit){
     powerLight.intensity=litHere?27:0
     scene.imageProcessingConfiguration.exposure=here.light*(litHere?1.25:1)
     visible=new Set([here.id])
-    for(const d of here.links)if((d.value===OPEN||d.value>JAMMED)&&Math.abs(here.z+zone*6+3-d.z)<18)
+    for(const d of here.links)if((d.value===OPEN||sliding(d))&&Math.abs(here.z+zone*6+3-d.z)<18)
       visible.add(d.from===here.id?d.to:d.from)
     for(const [id,list] of Object.entries(parts))for(const m of list)
       m.setEnabled(visible.has(id)&&(m!==rays||detail))
-    red.setEnabled(visible.has('hall'))
+    red.setEnabled(visible.has('hall')&&!(world.dark&2))
     cap.setEnabled(visible.has(world.rooms[0].id))
     for(const [i,d] of world.doors.entries()){
       const {frame,signs,slab}=gates[i],on=visible.has(d.from)||visible.has(d.to)
@@ -216,7 +217,7 @@ export function millGeometry(scene,kit){
       for(const [j,m] of signs.entries()){
         m.position.set(d.x,2.89,d.z+(j?.21:-.21));m.material=labels[j?d.from:d.name?d.id:d.to];m.setEnabled(on)
       }
-      const lift=d.value>JAMMED?1-(d.value-JAMMED)/slideTicks:0
+      const lift=sliding(d)?1-(d.value-JAMMED)/slideTicks:0
       for(const m of slab){
         m.position.set(d.x,lintel*lift,d.z)
         m.setEnabled(on&&d.value!==OPEN)

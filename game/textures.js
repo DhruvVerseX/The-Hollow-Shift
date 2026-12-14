@@ -127,7 +127,8 @@ export function surfaces(scene){
       const g=grain(i,j),wet=Math.max(0,.46-1.3*g)
       const streak=Math.abs(x+g*.9)
       const edge=Math.min(z,r.length-z)
-      const red=185*wet*Math.exp(-streak*1.9-edge*.42)
+      const fire=r.id==='boiler'?175*wet*Math.exp(-Math.abs(z-8+g*.57)*1.52-Math.abs(x+3.58)*.46):0
+      const red=fire+185*wet*Math.exp(-streak*1.9-edge*.42)
       const pool=Math.exp(-.23*(z-6)**2-.24*x*x)
       let blue=14+pool*(75+55*wet)
       if(r.id==='offices'){
