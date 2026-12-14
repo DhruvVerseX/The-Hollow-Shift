@@ -1,9 +1,10 @@
+import {hallMap,pillars,looms,trolley} from './sim/layout.mjs'
 import {MeshBuilder, Mesh, Vector3 as V, Color3 as C, PBRMaterial, StandardMaterial, PointLight, Engine} from './babylon'
 import {texture,surfaces,random} from './textures'
 
 export function hall(scene){
   const maps=surfaces(scene),rand=random(1994)
-  const groups=new Map(),blocks=[],cards=[],casters=[]
+  const groups=new Map(),cards=[],casters=[]
   function pbr(name,color,glow,set=maps.concrete){
     const m=new PBRMaterial(name,scene)
     m.albedoColor=C.FromHexString(color)
@@ -57,8 +58,7 @@ export function hall(scene){
     groups.get(m).push(mesh)
     return mesh
   }
-  function box(m,x,y,z,width,height,depth,solid=false){
-    if(solid)blocks.push([x-width/2,x+width/2,z-depth/2,z+depth/2])
+  function box(m,x,y,z,width,height,depth){
     return group(MeshBuilder.CreateBox('part',{width,height,depth},scene),m,x,y,z)
   }
   function rod(m,a,b,r){
@@ -77,8 +77,8 @@ export function hall(scene){
     box(wall,-8,3.5,z,.44,7,1.06)
     box(wall,0,6.19,z,16,.56,.58)
     box(black,0,5.88,z,16,.09,.6)
-    for(const x of [-7.51,3.45]){
-      box(wall,x,3.3,z,.86,6.6,.91,true)
+    for(const x of pillars){
+      box(wall,x,3.3,z,.86,6.6,.91)
       box(base,x,.74,z,.9,1.48,.95)
       box(iron,x,.13,z,.88,.26,.96)
       box(wall,x,6.19,z,1.04,.55,1.05)
@@ -112,13 +112,22 @@ export function hall(scene){
     for(const x of [-.62,.62])box(black,x,5.64,z-1.5,.025,1.6,.025)
   }
   // Abandoned looms with warp rollers
-  for(const [x,z] of [[5,6],[5.6,13],[5,21],[5,28]]){
-    box(base,x,.59,z,2.6,1.18,2.1,true)
+  for(const [x,z] of looms){
+    box(base,x,.59,z,2.6,1.18,2.1)
     for(const s of [-1,1]){
       box(iron,x+1.23*s,.88,z,.15,1.76,2.26)
       rod(iron,new V(x-1.4,1.43,z+s*.76),new V(x+1.4,1.43,z+s*.76),.24)
     }
     for(let i=0;i<20;i++)box(black,x-1.1+i*.115,1.46,z,.033,.58,.46)
+  }
+  const [west,east,south,north,height]=trolley
+  const tx=(west+east)/2,tz=(south+north)/2
+  box(iron,tx,.19,tz,east-west,.21,north-south)
+  for(const side of [-1,1]){
+    box(base,tx+side*.69,(height+.28)/2,tz,1.36,height-.28,1.07)
+    for(const band of [-.96,-.42,.42,.96])
+      box(iron,tx+band,.8,tz+side*.54,.045,1.03,.024)
+    for(const end of [-1,1])box(black,tx+side*1.16,.09,tz+end*.4,.19,.18,.14)
   }
   // Folded leaves in small windblown clusters with a few outliers.
   const leaf=lit('fallen leaves',new C(.43,.245,.116))
@@ -141,7 +150,7 @@ export function hall(scene){
     box(i%11===0?paper:i%2?iron:wall,x,.009,z,size,i%11===0?.009:size*.33,size*.72).rotation.y=rand()*6
   }
   // Recessed steel doors under one caged emergency light.
-  box(wall,.6,3.4,26,7.1,6.8,.5,true)
+  box(wall,.6,3.4,26,7.1,6.8,.5)
   box(black,.6,1.77,25.68,3.85,3.54,.22)
   for(const side of [-1,1]){
     const x=.6+side*.897
@@ -203,5 +212,5 @@ export function hall(scene){
     slab.reflectionTexture=enabled?maps.night:null
     rays.setEnabled(enabled)
   }
-  return {blocks,casters,beam:maps.beam,setDetail}
+  return {blocks:hallMap.blocks,casters,beam:maps.beam,setDetail}
 }
