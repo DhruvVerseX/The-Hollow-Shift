@@ -1,0 +1,248 @@
+import {Client} from 'colyseus.js'
+import {movePlayer} from './sim/move.mjs'
+import {DT} from './sim/fixed.mjs'
+import {crewModels} from './crew'
+import {punchIn} from './sim/punch-in.mjs'
+import {clockText} from './debug'
+
+const $=id=>document.getElementById(id)
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const now=()=>performance.now()
+function interpolate(a,b,t){
+  if(!a||Math.hypot(a.x-b.x,a.z-b.z)>2)return b
+  const angle=b.yaw-a.yaw
+  return {...b,x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,
+    yaw:a.yaw+Math.atan2(Math.sin(angle),Math.cos(angle))*t}
+}
+
+export function multiplayer(scene,cam,actions,audio,model){
+  const endpoint=document.querySelector('main').dataset.server||
+    (location.protocol==='https:'?'wss://':'ws://')+location.hostname+':2567'
+  const client=new Client(endpoint)
+  const lobby=$('lobby'),team=$('team'),network=$('network'),caught=$('caught')
+  const peers=crewModels(scene)
+  let room,state,local,seq=0,acc=0,noise=false,pending=[],history=[],joining=false,retrying=false
+  let ping=0,rx=0,tx=0,corrections=0,error=0,previousTick=0,lastSample=now()
+  let latest=-1,epoch=0,previousInput='',lastSend=0
+  const cacheKey='mill:'+endpoint
+  const latency=()=>Number($('delay').value)
+  const lost=()=>Math.random()*100<Number($('loss').value)
+  const host=()=>room&&state?.host===room.sessionId
+  const me=()=>state?.players[room?.sessionId]
+  const showMessage=text=>{$('message').textContent=text}
+  const toggle=()=>{if(room)network.hidden=!network.hidden}
+  for(const id of ['delay','loss']){
+    const control=$(id)
+    control.oninput=()=>{control.nextElementSibling.value=control.value+(id==='delay'?' ms':'%')}
+  }
+  function send(type,payload){
+    const active=room
+    const run=()=>{if(active===room&&active?.connection.isOpen)active.send(type,payload)}
+    if(latency())setTimeout(run,latency())
+    else run()
+  }
+  function display(s){
+    const crew=Object.entries(s.players)
+    if(s.phase==='lobby'){
+      if(!lobby.open)lobby.showModal()
+      $('match').hidden=true;$('roster').hidden=false
+      $('roomCode').textContent=room.roomId
+      $('members').textContent=crew.map(([id,p])=>'Crew 0'+(p.slot+1)+(id===s.host?' · HOST':'')+
+        (id===room.sessionId?' · YOU':'')+(!p.connected?' · OFFLINE':'')).join('\n')
+      const full=crew.filter(([,p])=>p.connected).length>=2
+      $('startRoom').disabled=!host()||!full
+      showMessage(!full?'Waiting for a second player':host()?'Crew ready':'Waiting for host')
+      return
+    }
+    if(lobby.open)lobby.close()
+    $('crew').hidden=true
+    team.hidden=false
+    const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
+    team.querySelector('span').textContent=room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
+    const dead=me().out||s.phase==='over'
+    if(dead&&!document.body.classList.contains('lost'))document.exitPointerLock?.()
+    document.body.classList.toggle('lost',dead)
+    caught.querySelector('p').textContent=s.phase==='over'?'Crew lost · restarting shortly':'You are out · the shift continues'
+    caught.querySelector('button').hidden=!host()
+  }
+  function accept(snapshot){
+    if(!room||!snapshot.players[room.sessionId]||snapshot.tick<latest)return
+    const fresh=!state||snapshot.round!==state.round||!local
+    state=snapshot;latest=state.tick
+    const player=me()
+    if(state.phase!=='lobby'){
+      if(fresh){
+        pending=[];history=[];acc=0;noise=false;seq=player.ack;previousInput=''
+        actions.resetInput();actions.setPose(player)
+        cam.position.x=player.x;cam.position.z=player.z
+        $('status').hidden=!!document.pointerLockElement
+        $('status').textContent=matchMedia('(pointer:coarse)').matches?'Swipe to look':'Click to look'
+      }
+      pending=pending.filter(i=>i.seq>player.ack)
+      const reconciled={...player}
+      for(const i of pending)movePlayer(reconciled,i)
+      if(!fresh){
+        error=Math.hypot(reconciled.x-local.x,reconciled.z-local.z)
+        if(error>.015)corrections++
+      }
+      local=reconciled
+      history.push({...state,time:now()})
+      if(history.length>12)history.shift()
+    }
+    display(state)
+  }
+  function attach(next){
+    room=next;retrying=false;local=null;latest=-1;previousTick=0
+    rx=tx=corrections=error=0;lastSample=now()
+    try{sessionStorage.setItem(cacheKey,next.reconnectionToken)}catch{}
+    const socket=next.connection.transport.ws
+    socket.addEventListener('message',e=>{rx+=e.data.byteLength||0})
+    const write=next.connection.send.bind(next.connection)
+    next.connection.send=data=>{tx+=data.byteLength;write(data)}
+    let revision=0,applied=0
+    next.onStateChange(s=>{
+      // Always decode Colyseus deltas in order. Impair only presentation snapshots.
+      const snapshot=s.toJSON(),version=++revision
+      if(local&&snapshot.phase==='running'&&snapshot.round===state.round&&lost())return
+      const deliver=()=>{
+        if(next===room&&version>applied&&!retrying){applied=version;accept(snapshot)}
+      }
+      if(latency())setTimeout(deliver,latency())
+      else deliver()
+    })
+    next.onMessage('event',e=>{
+      if(['clank','bell','punch'].includes(e.type))
+        setTimeout(()=>{if(room===next)audio.play(e,cam)},latency())
+    })
+    next.onMessage('pong',t=>{ping=Math.round(now()-t+latency())})
+    next.onLeave(async()=>{
+      if(room!==next)return
+      retrying=true
+      const key=epoch
+      team.querySelector('span').textContent='Reconnecting…'
+      showMessage('Reconnecting…')
+      const deadline=now()+19500
+      while(now()<deadline&&epoch===key){
+        await wait(650)
+        if(epoch!==key)return
+        try{
+          const replacement=await client.reconnect(next.reconnectionToken)
+          if(epoch!==key){replacement.leave();return}
+          attach(replacement)
+          return
+        }catch{/* retry while the room still holds the seat */}
+      }
+      if(epoch===key){
+        leave()
+        lobby.showModal()
+        showMessage('Connection expired. Create or join another room.')
+      }
+    })
+    if(next.state?.players?.has(next.sessionId))accept(next.state.toJSON())
+  }
+  async function join(code){
+    if(joining)return
+    joining=true;audio.enable()
+    const key=++epoch
+    showMessage('Connecting…')
+    try{
+      const next=await (code?client.joinById(code):client.create('mill'))
+      if(epoch!==key){next.leave();return}
+      attach(next)
+    }catch{
+      if(epoch===key)showMessage(code?'Room unavailable. Check the code and try again.':'Cannot reach the game server.')
+    }finally{joining=false}
+  }
+  function leave(){
+    epoch++
+    try{sessionStorage.removeItem(cacheKey)}catch{}
+    $('crew').hidden=false
+    const old=room
+    room=state=local=null;retrying=false
+    if(old?.connection.isOpen)old.leave()
+    history=[];peers({},'')
+    team.hidden=network.hidden=$('roster').hidden=true
+    $('match').hidden=false;caught.querySelector('button').hidden=false
+    showMessage('');lobby.close();actions.solo()
+  }
+  $('crew').hidden=false
+  // Reloads can reclaim a reserved seat. A fresh tab always has its own choice.
+  if(performance.getEntriesByType('navigation')[0]?.type==='reload'){
+    try{
+      const saved=sessionStorage.getItem(cacheKey)
+      if(saved){
+        const key=++epoch
+        lobby.showModal();showMessage('Rejoining room…');joining=true
+        client.reconnect(saved).then(next=>{
+          if(epoch===key)attach(next)
+          else next.leave()
+        }).catch(()=>{
+          if(epoch===key){sessionStorage.removeItem(cacheKey);showMessage('Seat expired. Join another room.')}
+        }).finally(()=>{joining=false})
+      }
+    }catch{}
+  }
+  $('crew').onclick=()=>{audio.enable();lobby.showModal()}
+  $('createRoom').onclick=()=>join()
+  $('joinRoom').onsubmit=e=>{
+    e.preventDefault()
+    const code=$('code').value.trim().toUpperCase()
+    if(!/^[A-Z2-9]{6}$/.test(code)){showMessage('Enter the six-character room code.');return}
+    join(code)
+  }
+  $('startRoom').onclick=()=>send('start')
+  $('netToggle').onclick=toggle
+  $('back').onclick=$('leave').onclick=leave
+  lobby.oncancel=e=>{e.preventDefault();leave()}
+  setInterval(()=>{
+    if(!room||retrying)return
+    send('ping',now())
+    const seconds=(now()-lastSample)/1000
+    const tick=state?.tick??0
+    network.querySelector('pre').textContent=[
+      'PING '+ping+' ms    TICK '+Math.round((tick-previousTick)/seconds)+' Hz',
+      'IN '+Math.round(rx/seconds)+' B/s   OUT '+Math.round(tx/seconds)+' B/s',
+      'CORRECTIONS '+corrections+'   '+error.toFixed(3)+' m'
+    ].join('\n')
+    previousTick=tick;lastSample=now();rx=tx=0
+  },1000)
+  function frame(dt){
+    if(!local||retrying||!state||!history.length)return
+    const active=!me().out&&state.phase==='running'
+    if(active){
+      acc+=dt
+      while(acc>=DT){
+        acc-=DT
+        const sample=actions.sample()
+        const signature=[sample.yaw,sample.pitch,sample.crouched,sample.light].join(',')
+        // A movement command lasts one tick. Idle clients only need an occasional
+        // refresh so a dropped light/crouch change can still be acknowledged.
+        if(!noise&&!sample.a&&!sample.b&&signature===previousInput&&now()-lastSend<450)continue
+        if(pending.length>=128)break
+        previousInput=signature;lastSend=now()
+        const input={...sample,seq:++seq}
+        pending.push(input);movePlayer(local,input)
+        if(!lost())send('input',[state.round,seq,input.a,input.b,input.yaw,input.pitch,+input.crouched,+input.light,+noise])
+        noise=false
+      }
+      const ahead={...local}
+      movePlayer(ahead,actions.sample(),acc)
+      const smoothing=error>.015?1-Math.exp(-dt*22):1
+      cam.position.x+=(ahead.x-cam.position.x)*smoothing
+      cam.position.z+=(ahead.z-cam.position.z)*smoothing
+    }
+    const time=now()-100
+    while(history.length>2&&history[1].time<=time)history.shift()
+    const a=history[0],b=history[1]??a
+    const t=Math.max(0,Math.min(1,(time-a.time)/Math.max(1,b.time-a.time)))
+    const players={}
+    for(const [id,p] of Object.entries(b.players))players[id]=interpolate(a.players[id],p,t)
+    peers(players,room.sessionId)
+    const g=interpolate(a.ghost,b.ghost,t)
+    Object.assign(g,{config:punchIn,active:g.state!=='Idle',seen:!!g.target,heard:false})
+    model(g,dt)
+    return {seconds:state.seconds,ghosts:[g]}
+  }
+  return {get active(){return !!room||lobby.open},frame,toggle,
+    restart(){if(host())send('restart')},noise(){noise=true},lost:()=>me()?.out}
+}

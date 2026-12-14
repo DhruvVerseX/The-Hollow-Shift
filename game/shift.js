@@ -1,3 +1,4 @@
+import {multiplayer} from './network'
 import {controls} from './input'
 import {millAudio} from './sound'
 import {drawDebug,clockText} from './debug'
@@ -44,8 +45,15 @@ export function shift(canvas,cam,lamp,scene){
         document.querySelector('#status').hidden=true
       }
     },
-    lost:()=>night.state.caught,
+    lost:()=>net.active?net.lost():night.state.caught,
+    metrics:()=>net.toggle(),
+    solo(){
+      reset();actions.resetInput();started=false
+      document.querySelector('#status').hidden=false;document.querySelector('#status').textContent='Click to enter'
+      model(night.state.ghosts[0],0)
+    },
     restart(){
+      if(net.active){net.restart();return}
       reset();actions.resetInput();started=false;actions.begin()
       if(!document.pointerLockElement&&!matchMedia('(pointer:coarse)').matches){
         const status=document.querySelector('#status')
@@ -55,13 +63,25 @@ export function shift(canvas,cam,lamp,scene){
     debug(){radar.hidden=!radar.hidden;debugTime=0},
     noise(kind){
       const sound={kind,x:cam.position.x,z:cam.position.z}
-      sounds.push(sound);lastNoise=kind.toUpperCase();noiseTime=.85
+      lastNoise=kind.toUpperCase();noiseTime=.85
+      if(net.active){net.noise();return}
+      sounds.push(sound)
       audio.play({type:kind},cam)
     }
   }
   caught.querySelector('button').onclick=actions.restart
-  const input=controls(canvas,cam,lamp,hallMap.blocks,actions)
+  const input=controls(canvas,cam,lamp,actions)
+  const net=multiplayer(scene,cam,actions,audio,model)
   return dt=>{
+    if(net.active){
+      const view=net.frame(dt)
+      noiseTime-=dt;debugTime-=dt
+      if(view&&!radar.hidden&&debugTime<=0){
+        drawDebug(radar,hallMap,view,player(),noiseTime>0?lastNoise:'—')
+        debugTime=.1
+      }
+      return
+    }
     if(night.state.caught)return
     if(started){
       const {x,z}=cam.position

@@ -1,7 +1,7 @@
 import Script from 'next/script'
 
 export default function Hall() {
-  return <main>
+  return <main data-server={process.env.NEXT_PUBLIC_GAME_URL || ''}>
     <canvas id="view" aria-label="Weaving Hall, click for mouse look" />
     <header>
       <div className="place"><i/> Greywater Mill &nbsp; / &nbsp; 1994</div>
@@ -28,6 +28,32 @@ export default function Hall() {
     <div id="caught" role="alert"><small>Greywater Mill · Timekeeping</small>
       <h2>Clocked out</h2><p/><button>Restart shift · R</button>
     </div>
+    <button id="crew" hidden>Co-op · 2 players</button>
+    <dialog id="lobby" aria-label="Crew lobby">
+      <div className="place"><i/> Greywater Mill / Personnel</div>
+      <h2>Night shift</h2>
+      <div id="match">
+        <button id="createRoom">Create room</button>
+        <form id="joinRoom">
+          <input id="code" maxLength="6" placeholder="Room code" aria-label="Room code" autoComplete="off" required/>
+          <button>Join</button>
+        </form>
+      </div>
+      <div id="roster" hidden>
+        <small>Room code</small>
+        <strong id="roomCode"/>
+        <div id="members"/>
+        <button id="startRoom" disabled>Start shift</button>
+      </div>
+      <p id="message" role="status"/>
+      <button id="back">Back to solo</button>
+    </dialog>
+    <div id="team" hidden><span/><button id="netToggle">Net · M</button><button id="leave">Leave</button></div>
+    <section id="network" hidden>
+      <pre/>
+      <label>Latency <input id="delay" type="range" min="0" max="400" step="10" defaultValue="0"/><output>0 ms</output></label>
+      <label>Loss <input id="loss" type="range" min="0" max="40" defaultValue="0"/><output>0%</output></label>
+    </section>
     <Script src="/hall.js"/>
   </main>
 }

@@ -1,4 +1,5 @@
-export function controls(canvas,camera,light,blocks,actions){
+import {movePlayer} from './sim/move.mjs'
+export function controls(canvas,camera,light,actions){
   const duck=document.querySelector('#duck')
   let crouched=false
   function crouch(on){
@@ -29,6 +30,8 @@ export function controls(canvas,camera,light,blocks,actions){
     status.textContent='Click to resume'
   }
   window.onkeydown=e=>{
+    if(document.querySelector('#lobby').open||e.target.id==='code')return
+    if(!e.repeat&&e.code==='KeyM'){actions.metrics();return}
     if(!e.repeat&&e.code==='KeyR'){actions.restart();return}
     if(actions.lost())return
     if(['KeyW','KeyA','KeyS','KeyD','KeyC','KeyN'].includes(e.code))actions.begin()
@@ -73,19 +76,25 @@ export function controls(canvas,camera,light,blocks,actions){
   }
   function reset(){dx=dz=0;moveId=undefined;stick.firstChild.style.transform=''}
   stick.onlostpointercapture=reset
-  function clear(x,z){
-    return Math.abs(x)<7.43&&z>.46&&z<31.54&&!blocks.some(([a,b,c,d])=>x>a-.37&&x<b+.37&&z>c-.37&&z<d+.37)
+  actions.setPose=p=>{
+    crouch(p.crouched)
+    if(light.isEnabled()!==p.light)toggle()
+    camera.rotation.set(p.pitch,p.yaw,0)
   }
   actions.resetInput=()=>{
     keys.clear();reset();crouch(false)
     if(!light.isEnabled())toggle()
   }
+  actions.sample=()=>({
+    a:Math.max(-1,Math.min(1,dx+keys.has('KeyD')-keys.has('KeyA'))),
+    b:Math.max(-1,Math.min(1,dz+keys.has('KeyW')-keys.has('KeyS'))),
+    yaw:Math.atan2(Math.sin(camera.rotation.y),Math.cos(camera.rotation.y)),
+    pitch:camera.rotation.x,crouched,light:light.isEnabled()
+  })
   return dt=>{
-    let a=dx+keys.has('KeyD')-keys.has('KeyA'),b=dz+keys.has('KeyW')-keys.has('KeyS')
-    if(!(a||b))return
-    const p=camera.position,t=camera.rotation.y,speed=dt*(crouched?1.45:3.15)/Math.max(1,Math.hypot(a,b))
-    const nx=p.x+(a*Math.cos(t)+b*Math.sin(t))*speed,nz=p.z+(b*Math.cos(t)-a*Math.sin(t))*speed
-    if(clear(nx,p.z))p.x=nx
-    if(clear(p.x,nz))p.z=nz
+    const p={x:camera.position.x,z:camera.position.z}
+    movePlayer(p,actions.sample(),dt)
+    camera.position.x=p.x;camera.position.z=p.z
   }
+
 }
