@@ -4,7 +4,7 @@
 
 Run `bun run dev` and open http://localhost:3000. Click to start, or move on touch. The clock starts at 10 PM. Esc releases the cursor without pausing. R resets the player, torch, crouch, clock and AI. G toggles the overhead map. Blue is the player, orange is Walter and the dotted route is his patrol. The shaded cone is clipped by the room and cover. Check LOS for the exact player sight test.
 
-1. **Catch and restart.** Stay still with the torch on. A mechanical double strike sounds about 3.75 seconds after entry. Walter appears at 5 seconds. Watch Suspicious, Search and Hunt. After the screen fades, press R or click Restart shift.
+1. **Catch and restart.** Stay still with the torch on. A mechanical double strike sounds about 3.75 seconds after entry. Walter appears at 5 seconds. Watch Suspicious, Search and Hunt. The current build also protects the first nine seconds from Hunt. After the screen fades, press R or click Restart shift.
 2. **Darkness and quiet.** Restart and immediately press F. Range drops from 16 m to 7.68 m. Watch him patrol until he gets closer. C toggles crouch, silences footsteps and multiplies the current detection range by 0.72. Neither option grants invisibility.
 3. **Noise.** Turn off the torch and crouch. After the first appearance, tap N repeatedly outside the cone. The map reports CLANK and Heard NO. Alert stays at zero. Compare the same run without N.
 4. **Cover.** From spawn, walk forward and slightly left to the near side of the low trolley. Stand near its middle, a little to the right, and tap C before the clock punch. Keep the torch on. Stand up as Walter appears to expose yourself. The tested crouch position is x −4.08, z 8.85. Use full-height pillars or a loom to break sight at either height.
@@ -31,4 +31,4 @@ Chrome, RTX 3060 Ti, 1920 × 1080 viewport at 75% scale, debug hidden and 60 FPS
 | Medium | 60.2 | 60.2 | 0.0 |
 | High | 59.9 | 59.8 | −0.1 |
 
-Differences fall within sampling noise. This is a short RTX desktop test and does not establish GPU headroom or weak-device FPS. The debug overlay does extra sight tests at 10 Hz. The navigation graph assumes static rectangles. Dynamic doors would require graph invalidation. A waypoint appointment currently overrides even a hunt. Before changing the scope, playtest the five-second opening grace period, the close-range turning behavior and the audibility of the warning on a phone.
+Differences fall within sampling noise. This is a short RTX desktop test and does not establish GPU headroom or weak-device FPS. The debug overlay does extra sight tests at 10 Hz. The navigation graph assumes static rectangles. Dynamic doors would require graph invalidation. In Milestone 3, appointments and hourly resets wait for the end of the encounter. Before changing the scope, playtest the nine-second opening grace period, the close-range turning behavior and the audibility of the warning on a phone.

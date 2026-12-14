@@ -12,7 +12,7 @@ try{
     await page.unrouteAll()
     await page.route('**/*',async route=>{
       const p=new URL(route.request().url()).pathname
-      const path=p==='/'?'.next/server/app/index.html':p.startsWith('/_next/')?p.replace('/_next/','.next/'):
+      const path=p==='/icon.svg'?'app/icon.svg':p==='/'?'.next/server/app/index.html':p.startsWith('/_next/')?p.replace('/_next/','.next/'):
         p==='/hall.js'&&stage!=='current'?'test-results/'+stage+'.js':'public'+p
       if(p!=='/hall.js')return route.fulfill({path})
       // Only instrument the in-memory test copy. Apply the same 60 Hz limit to old snapshots.

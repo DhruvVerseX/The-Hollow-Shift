@@ -1,6 +1,6 @@
-# The Hollow Shift · Milestone 2
+# The Hollow Shift · Milestone 3
 
-One local Weaving Hall encounter with Walter Pruett, the Punch-In. The AI runs as plain JavaScript. No networking, objectives or battery simulation.
+The Weaving Hall supports solo play and two-player co-op. Next.js serves the client. A separate Colyseus process owns the shared simulation. Read [the co-op guide](MILESTONE-3.md) for tests and [the setup guide](DEPLOY.md) for LAN, Railway and Vercel instructions.
 
 See [the encounter guide](MILESTONE-2.md) for the patrol schedule, cover tests, sound replacement and performance comparison.
 
@@ -10,8 +10,10 @@ Use Bun and Node 22 or newer. From this folder run
 
 ```sh
 bun install --frozen-lockfile
-bun run dev
+bun run dev --hostname 127.0.0.1
 ```
+
+For co-op, start `bun run server` in a second terminal. The server listens on port 2567 on all interfaces by default. Use the loopback instructions in [DEPLOY.md](DEPLOY.md) to keep it local. The client defaults to its own hostname on port 2567.
 
 Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. After changes in game/ run `bun run game` and refresh. For production run `bun run build` followed by `bun run start`. The game bundle is generated locally. All seven CC0 assets are included. See [CREDITS.md](CREDITS.md) for authors, licenses, filenames and direct download links.
 
@@ -22,13 +24,15 @@ Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. Afte
 
 ## Source map
 
+- server/ runs room membership, movement authority, targeting, round outcomes and delta state updates.
+- game/network.js handles prediction, replay, presentation snapshots and reconnects. game/crew.js draws teammates.
 - app/ holds the Next.js layout, controls and CSS.
 - game/sim/ holds the standalone clock, perception, decision making, shared obstacle data and tests.
 - game/shift.js connects input, audio, the debug map and animated Walter model to the simulation.
 - game/main.js sets up the render loop, fog, flashlight and quality settings.
 - game/hall.js builds geometry, static collision rectangles, lighting and the reflection probe. One world unit represents one meter.
 - game/textures.js loads local PBR textures and the HDRI, then generates window artwork, projected window lighting and the flashlight mask.
-- game/input.js handles desktop and touch controls plus collision sliding.
+- game/input.js collects controls. game/sim/move.mjs provides the common movement and collision rules.
 - game/babylon.js limits the engine modules included in the bundle.
 - smoke.mjs loads the production files through Playwright's local route handler. Run `node smoke.mjs` after a build with Chrome installed. Use `node smoke.mjs patrol` for the catch and restart check and `node --test game/sim/night.test.mjs` for the standalone simulation. Inspect test-results/ for visual regressions.
 
@@ -42,5 +46,7 @@ Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. Afte
 The procedural floor lighting is generated at startup and is specific to this layout. It approximates reflections even when SSR is disabled. Moving windows or the shutter requires updating the projection. A future Blender bake could replace it. High is the most GPU-intensive preset. Screen-space effects can miss objects outside the viewport. The one-room test cannot predict performance for a full run.
 
 ## Measuring frame rate
+
+Use B for ten seconds of frame-time, draw-call, triangle and estimated texture memory readings with the application cap removed. Browser refresh limits still apply. B stops an active sample, hides the results on the next press and starts a new run after that. P shows FPS. M shows co-op network diagnostics.
 
 After building, run `node bench.mjs` with Chrome installed. This counts actual scene renders, using an in-memory copy of the game bundle with a frame counter. It records three 750 ms samples per preset in `test-results/display.jsonl`. See [the visual pass report](VISUAL-PASS.md) for the original baseline. The test does not change the served game.

@@ -6,7 +6,7 @@ async function check(){
   const page=await browser.newPage({viewport:{width:1024,height:600}})
   page.on('pageerror',e=>{console.error(e);process.exitCode=1})
   page.on('console',m=>{if(m.type()!=='warning')console.log(m.text().slice(0,250))})
-  await page.route('**/*',route=>{const p=new URL(route.request().url()).pathname;return route.fulfill({path:p==='/'?'.next/server/app/index.html':p.startsWith('/_next/')?p.replace('/_next/','.next/'):'public'+p})})
+  await page.route('**/*',route=>{const p=new URL(route.request().url()).pathname;return route.fulfill({path:p==='/icon.svg'?'app/icon.svg':p==='/'?'.next/server/app/index.html':p.startsWith('/_next/')?p.replace('/_next/','.next/'):'public'+p})})
   await page.goto('http://127.0.0.1:3147/'+(process.argv.includes('patrol')?'':'?clock=1'))
   await page.waitForSelector('canvas[data-ready=true]',{timeout:20000})
   async function snap(name){
@@ -44,8 +44,8 @@ async function check(){
       await snap(tier)
       await page.locator('[data-tier='+tier+'][aria-pressed=true]').waitFor({timeout:2000})
     }
-    await page.locator('input').press('Home')
-    await page.locator('output').getByText('60%').waitFor({timeout:1500})
+    await page.locator('aside input').press('Home')
+    await page.locator('aside output').getByText('60%').waitFor({timeout:1500})
     const cdp=await page.context().newCDPSession(page)
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2})
     await page.setViewportSize({width:700,height:380})
