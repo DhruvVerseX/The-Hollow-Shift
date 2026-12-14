@@ -1,0 +1,40 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {mkdir} from 'node:fs/promises'
+await mkdir('test-results',{recursive:true})
+const browser=await chromium.launch({channel:'chrome'})
+const page=await browser.newPage({viewport:{width:1280,height:800}})
+page.setDefaultTimeout(9000)
+const errors=[]
+page.on('pageerror',e=>{errors.push(e);console.error(e)})
+page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,240))})
+try{
+  await page.goto('http://127.0.0.1:3000/?ghosts=listener')
+  await page.waitForSelector('canvas[data-ready=true]')
+  await page.keyboard.press('g')
+  await page.keyboard.press('e')
+  await page.waitForSelector('#toss')
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('w')
+  await page.waitForTimeout(650)
+  await page.keyboard.up('w')
+  await page.keyboard.up('Shift')
+  assert.ok(await page.locator('meter').evaluate(m=>m.value<97))
+  await page.waitForTimeout(5700)
+  await page.keyboard.press('n')
+  await page.waitForTimeout(350)
+  await page.screenshot({path:'test-results/listener.png'})
+  await page.mouse.click(600,400)
+  await page.waitForSelector('#toss',{state:'hidden'})
+  await page.waitForTimeout(1570)
+  await page.screenshot({path:'test-results/decoy.png'})
+  await page.keyboard.press('c')
+  await page.keyboard.press('f')
+  await page.waitForTimeout(700)
+  await page.waitForSelector('#duck[aria-pressed=true]',{state:'attached'})
+  await page.waitForSelector('#lamp[aria-pressed=false]')
+  assert.deepEqual(errors,[])
+}finally{
+  console.log((await page.locator('body').innerText()).slice(0,450))
+  await browser.close()
+}

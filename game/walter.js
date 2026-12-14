@@ -2,13 +2,13 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {MeshBuilder,Mesh,Color3,PBRMaterial} from './babylon'
 
 // Local +Z is forward. Bake vertex colours into one mesh for each moving joint.
-export function walter(scene){
-  const root=new TransformNode('Walter Pruett',scene)
+export function walter(scene,inspector=false){
+  const root=new TransformNode(inspector?'Greta Voss':'Walter Pruett',scene)
   const cloth=new PBRMaterial('night shift',scene)
   cloth.metallic=0;cloth.roughness=.95
   cloth.albedoColor=new Color3(.36,.4,.41)
   cloth.emissiveColor=new Color3(.006,.012,.017)
-  const navy='#27343a',coal='#111920',leather='#251f1c',skin='#969084',brass='#c09b58'
+  const navy=inspector?'#59685b':'#27343a',coal='#111920',leather='#251f1c',skin='#969084',brass='#c09b58'
   function joint(parent,x,y,z){
     const node=new TransformNode('joint',scene)
     node.parent=parent;node.position.set(x,y,z)
@@ -41,17 +41,28 @@ export function walter(scene){
     ['box',brass,-.13,.525,.204,.068,.014,.01]
   ]
   for(let i=0;i<5;i++)torso.push(['round',brass,0,.24+i*.073,.235,.015,.015,.014])
+  if(inspector){
+    root.scaling.set(.92,.94,.92)
+    torso.push(['taper','#43514a',0,-.145,0,.39,.61,.59],
+      ['box','#b2ae95',0,.32,.243,.238,.55,.02])
+  }
   bake(chest,torso)
   const head=joint(chest,0,.79,.077)
-  bake(head,[
-    ['round',skin,0,0,0,.218,.31,.238],
-    ['box',coal,0,.009,.107,.171,.055,.024],
-    ['round',skin,0,-.022,.117,.036,.069,.052],
-    ['box',coal,0,-.079,.099,.072,.009,.012],
+  const hair=inspector?[
+    ['round','#666054',0,.092,-.015,.244,.18,.26],
+    ['round','#544f47',0,.051,-.152,.139,.144,.16],
+    ['box','#bcb49c',0,.075,.093,.205,.054,.071]
+  ]:[
     ['taper',coal,0,.114,0,.287,.094,.24],
     ['taper',navy,0,.16,-.008,.26,.048,.29],
     ['round',leather,0,.068,.086,.27,.029,.21],
     ['box',brass,0,.124,.138,.047,.038,.012]
+  ]
+  bake(head,[
+    ['round',skin,0,0,0,.218,.31,.238],
+    ['box',coal,0,.009,.107,.171,.055,.024],
+    ['round',skin,0,-.022,.117,.036,.069,.052],
+    ['box',coal,0,-.079,.099,.072,.009,.012],...hair
   ])
   const limbs=[-1,1].map(sign=>{
     const arm=joint(chest,sign*.249,.56,0)
@@ -65,9 +76,15 @@ export function walter(scene){
       ['round',leather,0,-.398,.055,.152,.145,.307]])
     return {sign,arm,thigh,shin}
   })
+  const stick=inspector?joint(root,.335,0,.285):null
+  if(stick)bake(stick,[
+    ['taper','#93643b',0,.494,0,.036,.95,.029],
+    ['taper',brass,0,.04,0,.042,.08,.043],
+    ['round',leather,0,.99,0,.067,.071,.067]
+  ])
   root.setEnabled(false)
   let stride=0
-  return (g,dt)=>{
+  return (g,dt,tapAge=1)=>{
     root.setEnabled(g.active)
     if(!g.active)return
     const moving=g.travel!==stride
@@ -84,13 +101,18 @@ export function walter(scene){
     }
     chest.rotation.x=hunt?.31:.09
     head.rotation.x=g.state==='Suspicious'?-.21:-.04
-    head.rotation.z=g.state==='Suspicious'?.23:0
+    head.rotation.z=inspector?-.22:g.state==='Suspicious'?.23:0
+    if(stick){
+      stick.position.y=.065*Math.min(1,tapAge*9)-root.position.y
+      stick.rotation.x=.055
+    }
     for(const {sign,arm,thigh,shin} of limbs){
       const swing=sign*Math.sin(phase)
       thigh.rotation.x=swing*(hunt?.68:.39)
       shin.rotation.x=Math.max(0,sign*Math.cos(phase))*(hunt?.97:.56)
       arm.rotation.x=-swing*.36-(hunt?.88:.1)
       arm.rotation.z=sign*.084
+      if(inspector&&sign===1){arm.rotation.x=-.46;arm.position.y=.62+stick.position.y}
     }
   }
 }

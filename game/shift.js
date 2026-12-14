@@ -10,9 +10,11 @@ import {distance} from './sim/navigation.mjs'
 function canModel(scene){
   const body=MeshBuilder.CreateCylinder('tin',{height:.24,diameter:.15,tessellation:14},scene)
   body.material=new StandardMaterial('oxide paint',scene)
+  body.material.disableLighting=true
   body.material.diffuseColor=new Color3(.44,.18,.06)
   body.material.emissiveColor=new Color3(.38,.19,.064)
   const steel=new StandardMaterial('tin rim',scene)
+  steel.disableLighting=true
   steel.emissiveColor=new Color3(.54,.6,.62)
   for(const y of [-.114,.114]){
     const rim=MeshBuilder.CreateCylinder('lid',{height:.018,diameter:.158,tessellation:14},scene)

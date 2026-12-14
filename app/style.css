@@ -45,6 +45,20 @@ input{width:54px}
 #status{top:58%;font-size:9px}
 }
 #radar{position:absolute;letter-spacing:0;inset:auto var(--edge) 14%;width:min(242px,42vw,34vh);height:auto;pointer-events:none;border:1px solid #a3dceb44}
+#kit{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#kit meter{display:block;width:148px;height:8px;margin:6px auto;appearance:none;background:transparent}
+#kit meter::-webkit-meter-bar{background:#19262f;border:none}
+#kit meter::-webkit-meter-optimum-value{background:#b5d4d9}
+#kit button{font-size:10px;margin-top:4px}
+#toss::before{content:"LMB · "}
+#run,.lost #kit{display:none}
+@media(pointer:coarse),(max-width:730px){
+  #kit{bottom:5%;font-size:9px}
+  #kit meter{width:94px}
+  #kit button{font-size:9px;letter-spacing:0;padding:9px 7px}
+  #run{display:inline-block;touch-action:none}
+  #toss::before{content:""}
+}
 #duck{display:none;position:absolute;bottom:120px;right:var(--edge);padding:12px}
 #duck[aria-pressed=true]{background:#d5dee2;color:#0e1720}
 #caught{position:absolute;inset:0;display:grid;place-content:center;text-align:center;justify-items:center;background:#010204;opacity:0;visibility:hidden;transition:opacity .68s;z-index:3}

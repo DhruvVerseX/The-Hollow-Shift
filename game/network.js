@@ -59,7 +59,8 @@ export function multiplayer(scene,cam,actions,audio,model){
     $('crew').hidden=true
     team.hidden=false
     const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
-    const label=(room.name==='solo'?'Solo':room.roomId)+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
+    const label=room.name==='solo'?'Solo · '+clockText(s.seconds):
+      room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
     if(renderedLabel===label&&document.body.classList.contains('lost')===(me().out||s.phase==='over'))return
     renderedLabel=label
     team.querySelector('span').textContent=label

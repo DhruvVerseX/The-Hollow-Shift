@@ -66,13 +66,14 @@ export function controls(canvas,camera,light,actions){
     else status.hidden=true
     if(document.pointerLockElement)return
     lookId=e.pointerId;x=e.clientX;y=e.clientY
-    canvas.setPointerCapture(lookId)
+    if(e.pointerType!=='mouse')canvas.setPointerCapture(lookId)
   }
   canvas.onpointermove=e=>{
     if(e.pointerId!==lookId||document.pointerLockElement)return
     look(e.clientX-x,e.clientY-y);x=e.clientX;y=e.clientY
   }
   canvas.onlostpointercapture=()=>{lookId=undefined}
+  window.addEventListener('pointerup',e=>{if(e.pointerId===lookId)lookId=undefined})
   stick.onpointerdown=e=>{actions.begin();moveId=e.pointerId;stick.setPointerCapture(moveId);stick.onpointermove(e)}
   stick.onpointermove=e=>{
     if(e.pointerId!==moveId)return
