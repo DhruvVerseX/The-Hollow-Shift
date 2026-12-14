@@ -2,5 +2,6 @@ import './style.css'
 import './lobby.css'
 export const metadata = {title:'The Hollow Shift — Greywater Mill'}
 export default function Layout({children}) {
-  return <html lang="en"><body>{children}</body></html>
+  // Translation extensions can add classes to <html> before hydration.
+  return <html lang="en" suppressHydrationWarning><body>{children}</body></html>
 }
