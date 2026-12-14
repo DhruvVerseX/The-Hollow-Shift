@@ -27,7 +27,7 @@ try{
       }
       return route.fulfill({body,contentType:'application/javascript'})
     })
-    await page.goto('http://127.0.0.1:3147')
+    await page.goto('http://127.0.0.1:3147/?clock=30')
     await page.waitForFunction(()=>window.renderCount>10,null,{timeout:15000})
     if(stage==='current'||stage==='match')await page.waitForSelector('canvas[data-ready=true]')
     await page.waitForTimeout(2500)
@@ -37,7 +37,8 @@ try{
     }))
     for(const tier of ['Low','Medium','High']){
       await page.click('[data-tier='+tier+']')
-      await page.waitForTimeout(900)
+      if(stage==='current')await page.keyboard.press('r')
+      await page.waitForTimeout(stage==='current'?3300:900)
       const fps=await page.evaluate(async()=>{
         const results=[]
         for(let i=0;i<3;i++){

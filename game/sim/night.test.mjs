@@ -89,3 +89,30 @@ test('a config can enable filtered hearing, disable sight and require a ledger t
   assert.equal(g.state,'Suspicious');assert.ok(g.alert>0)
 })
 
+
+test('high alert shortens suspicion and expands the sweep',()=>{
+  function trial(alert){
+    const sim=night(),g=sim.state.ghosts[0]
+    play(sim,hidden,100)
+    g.alert=alert
+    let ticks=0
+    do{play(sim,lit,1);ticks++}while(g.state==='Suspicious'&&ticks<40)
+    assert.equal(g.state,'Search')
+    g.last={x:g.x,z:g.z}
+    play(sim,hidden,1)
+    return {ticks,radius:Math.hypot(g.search.x-g.last.x,g.search.z-g.last.z)}
+  }
+  const calm=trial(0),alarmed=trial(90)
+  assert.ok(alarmed.ticks<calm.ticks)
+  assert.ok(alarmed.radius>calm.radius)
+})
+
+test('a crouched player can stay behind the trolley at the first appointment',()=>{
+  const sim=night(),g=sim.state.ghosts[0]
+  const player={x:-4.08,z:8.85,light:true,crouched:true}
+  play(sim,player,100)
+  assert.equal(g.state,'Patrol')
+  assert.ok(sees(g,{...player,crouched:false},hallMap))
+  play(sim,player,120)
+  assert.equal(g.alert,0)
+})
