@@ -81,7 +81,9 @@ export function updateGhost(g,world,events){
       if(g.age>=c.reaction/reaction)enter(g,'Search')
       break
     case 'Search':{
-      if(confirmed&&g.age>=c.confirm/reaction){
+      if(confirmed&&world.elapsed<(c.graceSeconds??0)){
+        g.yaw=facing(g,g.last)
+      }else if(confirmed&&g.age>=c.confirm/reaction){
         g.last=point(confirmed);enter(g,'Hunt')
       }else if(!evidence&&g.age>=c.searchTime*reaction){
         enter(g,'Cooldown')

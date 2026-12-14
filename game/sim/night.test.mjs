@@ -60,11 +60,11 @@ test('confirmed sight leads to a single catch, with warning states',()=>{
 })
 test('lost contact searches last known area, then cools down and rejoins patrol',()=>{
   const sim=night(),g=sim.state.ghosts[0]
-  play(sim,lit,130);assert.equal(g.state,'Hunt')
+  play(sim,lit,185);assert.equal(g.state,'Hunt')
   const high=g.alert
   play(sim,hidden,1);assert.equal(g.state,'Search')
   assert.ok(g.alert<high);assert.equal(g.last.z,lit.z)
-  play(sim,hidden,123);assert.equal(g.state,'Cooldown')
+  play(sim,hidden,181);assert.equal(g.state,'Cooldown')
   play(sim,hidden,75);assert.equal(g.state,'Patrol')
 })
 test('detours are collision free around trolley and door',()=>{
@@ -115,4 +115,28 @@ test('a crouched player can stay behind the trolley at the first appointment',()
   assert.ok(sees(g,{...player,crouched:false},hallMap))
   play(sim,player,120)
   assert.equal(g.alert,0)
+})
+
+test('appointments and bell reset wait for pursuit and cooldown to finish',()=>{
+  const cfg=structuredClone(punchIn)
+  cfg.trigger.schedule.push({at:74,index:3})
+  const sim=night(cfg),g=sim.state.ghosts[0]
+  const events=play(sim,lit,182)
+  assert.equal(g.state,'Hunt')
+  assert.equal(events.filter(e=>e.type==='appear').length,1)
+  const released=play(sim,hidden,400)
+  assert.ok(released.some(e=>e.type==='appear'&&e.z===22))
+  const late=structuredClone(punchIn)
+  late.trigger.schedule=[{at:3580,index:0}]
+  const end=night(late)
+  play(end,lit,6000)
+  assert.equal(end.state.ghosts[0].state,'Hunt')
+})
+
+test('grace period is real time and tunable',()=>{
+  const sim=night({...punchIn,graceSeconds:12})
+  play(sim,lit,239)
+  assert.equal(sim.state.ghosts[0].state,'Search')
+  play(sim,lit,1)
+  assert.equal(sim.state.ghosts[0].state,'Hunt')
 })

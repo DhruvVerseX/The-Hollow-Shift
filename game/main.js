@@ -1,4 +1,5 @@
 import {Engine,Scene,FreeCamera,Vector3 as V,Color3 as C,Color4,SpotLight,DefaultRenderingPipeline,ImageProcessingConfiguration,ShadowGenerator,SSAO2RenderingPipeline,SSRRenderingPipeline} from './babylon'
+import {benchmark} from './benchmark'
 import {hall} from './hall'
 import {shift} from './shift'
 
@@ -27,8 +28,10 @@ function start(){
   film.exposure=.94;film.contrast=1.055;film.vignetteEnabled=true;film.vignetteWeight=4.45
   film.vignetteColor=new Color4(0,.003,.01,1)
   post.bloomThreshold=.54;post.bloomWeight=.32;post.bloomKernel=38
-  let shadow,ao,ssr
+  const bench=benchmark(scene)
+  let shadow,ao,ssr,currentTier
   function quality(tier){
+    currentTier=tier
     const fx=tier!=='Low'
     room.setDetail(fx)
     post.bloomEnabled=fx;post.grainEnabled=fx;post.chromaticAberrationEnabled=fx
@@ -74,11 +77,12 @@ function start(){
   let last=performance.now(),next=last,sample=last,frames=0
   engine.runRenderLoop(()=>{
     const now=performance.now()
-    if(document.hidden||now+.5<next)return
-    next=Math.max(next+interval,now+interval*.5)
+    if(document.hidden||(!bench.active&&now+.5<next))return
+    next=bench.active?now:Math.max(next+interval,now+interval*.5)
     step(Math.min(.25,(now-last)/1000))
     last=now
     scene.render()
+    bench.record(now,currentTier,scale.value)
     frames++
     if(now-sample>=1000){
       fps.textContent=Math.round(frames*1000/(now-sample))+' FPS'

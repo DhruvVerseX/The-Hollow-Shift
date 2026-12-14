@@ -14,6 +14,6 @@ export const punchIn={
     // Seconds past each hour and index of the first waypoint.
     schedule:[{at:60,index:0},{at:1260,index:2},{at:2460,index:4}]
   },
+  graceSeconds:9, // real seconds from the start of each shift
   reaction:.72,confirm:.48,searchTime:5,searchRadius:2.4,cooldown:3,catchRadius:.88
 }
-
