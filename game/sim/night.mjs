@@ -87,7 +87,10 @@ function separate(g,before,ghosts,map){
   }
   if(g.blocked>1.6){
     if(g.state==='Patrol')g.index=(g.index+1)%g.config.movement.route.length
-    else if(g.state!=='Hunt')enter(g,'Cooldown')
+    else{
+      g.focus=g.target=''
+      enter(g,'Cooldown')
+    }
     g.blocked=0
   }
 }

@@ -8,7 +8,7 @@ export const listener={
   weakness:{darkRange:.38,crouchRange:.56,hiddenWhenDarkAndLow:true},
   movement:{
     route:[{x:-4.8,z:16},{x:-4.8,z:6},{x:.5,z:12},{x:-4,z:23},{x:-5,z:29},{x:2,z:18}],
-    wander:0,walk:.78,investigate:1.8,chase:3.9
+    wander:.72,walk:.78,investigate:1.8,chase:3.9
   },
   trigger:{activate:'always',investigate:['heard'],hunt:['heard','seen']},
   taps:{Patrol:1.9,Suspicious:.94,Search:1.15,Hunt:.38,Cooldown:1.65},

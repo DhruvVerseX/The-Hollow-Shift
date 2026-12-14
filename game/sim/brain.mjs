@@ -40,7 +40,14 @@ function move(g,goal,speed,nav){
 function patrol(g,nav){
   const {route,walk,wander}=g.config.movement
   if(wander>0){
-    if(!g.goal||!g.path.length)g.goal=forward(route[0],++g.sweep*2.4,wander)
+    // Visit anchors across the room, varying the approach on each pass.
+    // Skip a blocked sample and fall back to its anchor before moving on.
+    if(!g.path.length){
+      g.index=(g.index+1)%route.length
+      const anchor=route[g.index]
+      const candidate=forward(anchor,++g.sweep*2.4,wander)
+      g.goal=nav(g,candidate).length?candidate:anchor
+    }
     move(g,g.goal,walk,nav)
   }else{
     if(distance(g,route[g.index])<.08)g.index=(g.index+1)%route.length
@@ -153,7 +160,8 @@ function investigateSound(g,world,sound,crew,events){
   g.seen=!!visible
   const concealed=target&&c.weakness.hiddenWhenDarkAndLow&&target.crouched&&!target.light
   if(visible){g.last=point(target);g.contact=elapsed}
-  const contact=target&&!concealed&&elapsed-g.contact<hearing.memory
+  const contact=target&&!concealed&&elapsed-g.contact<hearing.memory&&
+    (c.trigger.hunt.includes('heard')||(visible&&c.trigger.hunt.includes('seen')))
   const close=distance(g,g.last)<hearing.confirmRange
   if(g.state==='Suspicious'){
     if(elapsed-g.engaged>hearing.timeout||!walkable(map,g.last)){

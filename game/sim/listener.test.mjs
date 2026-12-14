@@ -95,3 +95,26 @@ test('two ghosts and two players stay separate over a full hour with taps and cl
   }
   assert.ok(taps>100&&heard)
 })
+
+test('listener patrol reaches both ends and a sustained noisy approach can be caught',()=>{
+  const sim=createNight(hallMap,[listener],clockSettings)
+  const g=sim.state.ghosts[0]
+  let north=0,south=32
+  for(let i=0;i<3000;i++){
+    sim.step({players:[]})
+    north=Math.max(north,g.z);south=Math.min(south,g.z)
+    assert.ok(walkable(hallMap,g))
+  }
+  assert.ok(north>27&&south<8)
+  const chase=setup(),taps=[],caught=[]
+  for(let i=0;i<100;i++){
+    const events=chase.step(input({...player,z:4},i%5===0?'step':null))
+    for(const e of events){
+      if(e.type==='tap')taps.push(e)
+      if(e.type==='caught')caught.push(e)
+    }
+    if(caught.length)break
+  }
+  assert.equal(caught[0]?.playerId,player.id)
+  assert.ok(taps.some(t=>t.state==='Hunt'))
+})

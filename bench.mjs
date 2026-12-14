@@ -10,11 +10,8 @@ try{
   for(const stage of stages.length?stages:['current']){
     if(!/^[a-z]+$/.test(stage))throw Error('Invalid stage')
     await page.unrouteAll()
-    await page.route('**/*',async route=>{
-      const p=new URL(route.request().url()).pathname
-      const path=p==='/icon.svg'?'app/icon.svg':p==='/'?'.next/server/app/index.html':p.startsWith('/_next/')?p.replace('/_next/','.next/'):
-        p==='/hall.js'&&stage!=='current'?'test-results/'+stage+'.js':'public'+p
-      if(p!=='/hall.js')return route.fulfill({path})
+    await page.route('**/hall.js',async route=>{
+      const path=stage==='current'?'public/hall.js':'test-results/'+stage+'.js'
       // Only instrument the in-memory test copy. Apply the same 60 Hz limit to old snapshots.
       let body=await readFile(path,'utf8')
       const offset=body.lastIndexOf('.runRenderLoop(()=>{')
@@ -27,7 +24,14 @@ try{
       }
       return route.fulfill({body,contentType:'application/javascript'})
     })
-    await page.goto('http://127.0.0.1:3147/?clock=30')
+    let rx=0,tx=0
+    page.on('websocket',socket=>{
+      if(!socket.url().includes(':2567/'))return
+      socket.on('framereceived',e=>{rx+=e.payload.length})
+      socket.on('framesent',e=>{tx+=e.payload.length})
+    })
+    const ghosts=process.env.BENCH_GHOSTS||'punch-in,listener'
+    await page.goto('http://127.0.0.1:3000/?clock=30&ghosts='+encodeURIComponent(ghosts))
     await page.waitForFunction(()=>window.renderCount>10,null,{timeout:15000})
     if(stage==='current'||stage==='match')await page.waitForSelector('canvas[data-ready=true]')
     await page.waitForTimeout(2500)
@@ -39,6 +43,9 @@ try{
       await page.click('[data-tier='+tier+']')
       if(stage==='current')await page.keyboard.press('r')
       await page.waitForTimeout(stage==='current'?3300:900)
+      if(stage==='current')await page.waitForSelector('#team',{timeout:4000})
+      rx=tx=0
+      const start=performance.now()
       const fps=await page.evaluate(async()=>{
         const results=[]
         for(let i=0;i<3;i++){
@@ -48,8 +55,10 @@ try{
         }
         return results
       })
-      console.log(stage,tier,fps)
-      await appendFile('test-results/display.jsonl',JSON.stringify({stage,tier,fps})+'\n')
+      const seconds=(performance.now()-start)/1000
+      const traffic={inBps:Math.round(rx/seconds),outBps:Math.round(tx/seconds)}
+      console.log(ghosts,tier,fps,traffic)
+      await appendFile('test-results/display.jsonl',JSON.stringify({stage,tier,fps,ghosts,traffic})+'\n')
     }
   }
 }finally{await browser.close()}
