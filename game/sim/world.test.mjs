@@ -32,7 +32,7 @@ test('100 seeds reproduce the same chunks and navigable path to the locked thres
   assert.ok(variations.size>1)
 })
 test('door blocks movement, sight and distant noise, but its own strikes reach Greta',()=>{
-  const w=buildWorld(9),d=w.doors[0],a={x:d.x,z:-4,yaw:0,config:punchIn}
+  const w=buildWorld(9),d=w.doors[1],a={x:d.x,z:-4,yaw:0,config:punchIn}
   const b={x:d.x,z:4,light:true},g={...a,config:listener}
   assert.ok(!sees(a,b,w)&&!walkable(w,d))
   const clank=noise('clank',b,'P')
@@ -44,7 +44,7 @@ test('door blocks movement, sight and distant noise, but its own strikes reach G
   assert.equal(d.value,OPEN)
   assert.equal(listen(g,[operate(w,d,'P')],w).kind,'close')
   assert.equal(d.value,CLOSED)
-  const jam=w.doors[1]
+  const jam=w.doors[2]
   assert.equal(jam.value,JAMMED)
   assert.ok(operate(w,jam,'P').radius>strike.radius)
   for(let i=1;i<slideTicks;i++){tickDoors(w);assert.ok(!walkable(w,jam))}
@@ -62,8 +62,8 @@ test('both ghosts visit every unlocked chunk without crossing a solid door, even
     let sounds=[],reclosed=false
     for(let i=0;i<5999;i++){
       tickDoors(w)
-      if(i===15)operate(w,w.doors[0],'A')
-      if(i===103){operate(w,w.doors[0],'B',ghosts);reclosed=w.doors[0].value===CLOSED}
+      if(i===15)operate(w,w.doors[1],'A')
+      if(i===103){operate(w,w.doors[1],'B',ghosts);reclosed=w.doors[1].value===CLOSED}
       const before=ghosts.map(g=>({x:g.x,z:g.z}))
       const events=night.step({players:[],sounds})
       sounds=events.filter(e=>e.type==='noise')
@@ -72,10 +72,10 @@ test('both ghosts visit every unlocked chunk without crossing a solid door, even
         if(distance(g,before[j])<1)assert.ok(clear(w,before[j],g,.3199),key+' tick '+i)
       }
       if(ghosts.every(g=>g.active))assert.ok(distance(...ghosts)>=.75)
-      if(visited.every(v=>v.size===4))break
+      if(visited.every(v=>v.size===6))break
     }
     assert.ok(reclosed)
-    for(const v of visited)assert.deepEqual([...v].sort(),['break','dock','hall','offices'],key)
+    for(const v of visited)assert.deepEqual([...v].sort(),['boiler','break','dock','hall','offices','yard'],key)
   }
   assert.equal(seen.size,6)
 })

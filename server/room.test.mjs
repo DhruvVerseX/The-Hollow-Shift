@@ -77,7 +77,7 @@ test('two actual clients join, move, make noise, get seen, reconnect and restart
   await until(()=>both(1))
   const replica=buildWorld(a.state.seed)
   syncDoors(replica,b.state.doors.toJSON())
-  assert.equal(replica.doors[0].value,1)
+  assert.equal(replica.doors[1].value,1)
   await wait(500)
   b.send('input',[1,18,0,0,Math.PI,0,0,1,4])
   await until(()=>both(0))

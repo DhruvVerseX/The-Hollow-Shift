@@ -1,11 +1,13 @@
-import {hall,wings,records} from './chunks.mjs'
+import {hall,wings,records,boiler,yard} from './chunks.mjs'
 import {clear,distance} from './navigation.mjs'
 import {noise} from './noise.mjs'
 import {HZ} from './fixed.mjs'
 
 export const halfDoor=1.25
 export const CLOSED=0,OPEN=1,LOCKED=2,JAMMED=3,slideTicks=2*HZ
-export const doorLabel=value=>['Closed','Open','Locked','Jammed'][value]??'Opening'
+export const SEALED=JAMMED+slideTicks+1
+export const sliding=d=>d.value>JAMMED&&d.value<SEALED
+export const doorLabel=value=>value===SEALED?'Sealed':['Closed','Open','Locked','Jammed'][value]??'Opening'
 const place=(room,[x,z])=>({x:room.x+x,z:room.z+z})
 export function roomAt(world,p){
   return world.rooms.find(r=>p.z>=r.z&&p.z<r.z+r.length&&Math.abs(p.x-r.x)<=r.width/2)
@@ -18,13 +20,13 @@ export function buildWorld(seed){
     const j=Math.floor((n/4294967296)*(i+1))
     ;[order[i],order[j]]=[order[j],order[i]]
   }
-  const rooms=[order.shift(),hall,...order.slice(0,2),records].map(c=>({...c,links:[]}))
+  const rooms=[yard,order[0],hall,order[1],boiler,order[2],records].map(c=>({...c,links:[]}))
   const doors=[],walls=[]
   let left=Infinity,right=-Infinity
   for(const [i,r] of rooms.entries()){
     const prev=rooms[i-1]
     r.x=prev?prev.x+prev.ports.north-r.ports.south:hall.ports.south-r.ports.north
-    r.z=prev?prev.z+prev.length:-r.length
+    r.z=prev?prev.z+prev.length:-r.length-order[0].length
     const {x,z,length,width}=r,a=x-width/2,b=x+width/2,end=z+length
     left=Math.min(left,a);right=Math.max(right,b)
     walls.push([a-.12,a+.12,z,end,8],[b-.12,b+.12,z,end,8])
@@ -37,8 +39,8 @@ export function buildWorld(seed){
     }
     if(prev){
       const mid=x+r.ports.south
-      const door={id:String(i),x:mid,z,from:prev.id,to:r.id,
-        requires:r.locked?'power':null,value:r.locked?LOCKED:r===rooms[2]?JAMMED:CLOSED,
+      const door={id:r.id==='boiler'?'boiler':String(i-(i>4?2:1)),x:mid,z,from:prev.id,to:r.id,
+        requires:r.locked?'power':null,value:r.locked?LOCKED:r===rooms[3]?JAMMED:CLOSED,
         block:[mid-halfDoor,mid+halfDoor,z-.12,z+.12,3.2]}
       doors.push(door);prev.links.push(door);r.links.push(door)
     }
@@ -52,8 +54,8 @@ export function buildWorld(seed){
   const bounds=[left,right,rooms[0].z,rooms.at(-1).z+records.length]
   const navMap={bounds,blocks:[...walls,...doors.filter(d=>d.value===LOCKED).map(d=>d.block)]}
   const offices=rooms.find(r=>r.id==='offices')
-  const world={seed,panel:place(offices,[2.62,6]),ledger:place(end,[0,9.49]),rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[1],p)),
-    can:place(rooms[1],hall.items[0])}
+  const world={seed,dark:0,furnaceOpen:false,furnace:place(rooms[4],[-3.58,8]),exit:place(rooms[0],[0,.75]),panel:place(offices,[2.62,6]),ledger:place(end,[0,9.49]),rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[2],p)),
+    can:place(rooms[2],hall.items[0])}
   refresh(world)
   return world
 }
@@ -84,9 +86,14 @@ export function nearbyDoor(world,p,can){
     world.doors.some(d=>!clear({blocks:[d.block]},can,can,.4)))return
   return world.doors.find(d=>distance(p,d)<2.05&&Math.abs(p.x-d.x)<halfDoor&&clear({blocks:world.walls},p,d))
 }
+export function seal(world,d,ticks,bodies){
+  if(![OPEN,CLOSED].includes(d.value)||bodies.some(p=>!clear({blocks:[d.block]},p,p,.41)))return false
+  d.value=SEALED;d.remaining=ticks;refresh(world)
+  return true
+}
 export function operate(world,d,source,bodies=[]){
-  if(d.value===LOCKED||d.value>JAMMED)return
-  const closing=d.value===OPEN,jammed=d.value===JAMMED
+  if(d.value===LOCKED||sliding(d))return
+  const closing=d.value===OPEN,jammed=d.value===JAMMED||d.value===SEALED
   if(closing&&bodies.some(p=>!clear({blocks:[d.block]},p,p,.4)))return
   d.value=closing?CLOSED:jammed?JAMMED+slideTicks:OPEN
   refresh(world)
@@ -95,8 +102,9 @@ export function operate(world,d,source,bodies=[]){
   return event
 }
 export function tickDoors(world){
-  for(const d of world.doors)if(d.value>JAMMED&&--d.value===JAMMED){
-    d.value=OPEN;refresh(world)
+  for(const d of world.doors){
+    if(d.value===SEALED&&--d.remaining<=0)d.value=CLOSED
+    if(sliding(d)&&--d.value===JAMMED){d.value=OPEN;refresh(world)}
   }
 }
 // Plan through operable doors. Gate each actual step against the live slab,
@@ -111,15 +119,16 @@ export function gateStep(world,g,next,events){
   return true
 }
 export function routes(world,configs){
-  const [south,centre,north,far]=world.rooms
+  const [yard,south,centre,north,boiler,far]=world.rooms
   const points=r=>r.patrol.map(p=>place(r,p))
   const route=[place(south,south.nav[1]),...points(centre)]
   const slots=[0,route.length]
   route.push(...points(north))
+  route.push(...points(far),...points(boiler),...points(south))
   slots.push(route.length)
-  route.push(...points(far),...points(south))
+  route.push(...points(yard))
   world.roster=configs.map(c=>{
-    const path=c.trigger.activate==='clock'?route:[...points(north),...points(far),...points(centre).reverse(),...points(south)]
+    const path=c.trigger.activate==='clock'?route:[...points(north),...points(boiler),...points(far),...points(centre).reverse(),...points(south),...points(yard)]
     const trigger=c.trigger.schedule?{...c.trigger,schedule:c.trigger.schedule.map((s,i)=>({...s,index:slots[i]??s.index}))}:c.trigger
     return {...c,trigger,movement:{...c.movement,route:path}}
   })
