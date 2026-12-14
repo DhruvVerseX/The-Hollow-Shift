@@ -9,7 +9,7 @@ import {listen,newCan} from '../game/sim/noise.mjs'
 import {listener} from '../game/sim/listener.mjs'
 import {rangeFor} from '../game/sim/brain.mjs'
 import {punchIn} from '../game/sim/punch-in.mjs'
-import {task,spill,drain} from './tasks.mjs'
+import {task,spill,drain,takeBook} from './tasks.mjs'
 
 function setup(kind){
   const world=buildWorld(1994)
@@ -35,6 +35,22 @@ test('insertion requires continuous hold and reach, Greta hears work and a captu
   assert.equal(item.x,p.x)
   const g={...p,x:p.x-1,config:listener}
   for(const type of ['insert','drop'])assert.equal(listen(g,sounds.filter(e=>e.kind===type),world).kind,type)
+})
+test('a caught carrier spills one book for the survivor, including after repeated pickup attempts',()=>{
+  const {room,p,world,sounds}=setup('battery')
+  Object.assign(p,world.spawns[0])
+  takeBook(room,'A');takeBook(room,'B')
+  const book=room.state.items.get('ledger')
+  assert.equal(book.holder,'A')
+  spill(room,p,'A',sounds)
+  assert.equal(book.holder,'')
+  assert.equal(book.x,p.x);assert.equal(book.z,p.z)
+  assert.ok(sounds.every(e=>e.kind==='drop'&&e.radius===10))
+  const b={...p,yaw:Math.PI/2,x:p.x-.85}
+  task(room,b,'B',{}, {item:'pickup'},sounds)
+  task(room,b,'B',{}, {item:'pickup'},sounds)
+  assert.equal(book.holder,'B')
+  assert.equal(inventory([...room.state.items.values()],room.can,'B').length,2)
 })
 test('drain while on, cutoff, interrupted and completed battery swap',()=>{
   const {p,act,track,room,sounds}=setup('battery')
@@ -116,13 +132,55 @@ test('two clients share power, lock stages, ledger and dawn restart',async t=>{
     await until(()=>a.state.doors.get(door)===value)
   }
   await warp(b);input(b,4)
-  await until(()=>a.state.phase==='ledger'&&b.state.phase==='ledger')
+  await until(()=>[a,b].every(c=>c.state.items.get('ledger')?.holder===b.sessionId))
+  assert.ok(!a.state.ghosts.has('foreman'))
   assert.equal(a.state.carrier,b.sessionId)
   a.send('restart');await until(()=>a.state.round===2)
   assert.equal(a.state.fuses,0)
   for(let i=0;i<8;i++)a.send('debug','hour')
   await until(()=>a.state.phase==='dawn'&&b.state.phase==='dawn')
   await until(()=>a.state.round===3)
+})
+test('shared exit outcomes require the book holder at the gate if someone carries it',async t=>{
+  const [a,b]=await pair(t,{ghosts:[]})
+  for(const result of ['leave','take']){
+    if(result==='take')b.send('debug','book')
+    const c=result==='leave'?a:b
+    c.send('debug','gate')
+    await until(()=>me(c).warp===1)
+    for(let i=1;i<=9;i++){
+      c.send('input',[c.state.round,i,0,1,Math.PI,0,0,1,0])
+      await wait(52)
+    }
+    await until(()=>a.state.ending===result&&b.state.ending===result)
+    if(result==='leave'){a.send('restart');await until(()=>b.state.round===2)}
+  }
+})
+test('a teammate draws Greta while the carrier burns the book under live Foreman pressure',async t=>{
+  const [a,b]=await pair(t,{ghosts:['listener']})
+  await warp(a);input(a,4)
+  await until(()=>[...a.state.items.values()].some(i=>i.holder===a.sessionId))
+  await warp(b)
+  a.send('debug','boiler')
+  await until(()=>me(a).warp===2)
+  a.send('debug','book')
+  await until(()=>a.state.carrier===a.sessionId)
+  input(a,4)
+  await until(()=>b.state.furnaceOpen)
+  for(let i=0;i<24;i++){input(a,16);await wait(52)}
+  input(a,0)
+  await until(()=>me(a).progress===0)
+  await until(()=>b.state.ghosts.has('foreman'),6000)
+  const h=()=>b.state.ghosts.get('foreman')
+  const travel=h().travel
+  assert.equal(h().target,a.sessionId)
+  await until(()=>a.state.seconds>=79274)
+  input(b,1)
+  await until(()=>a.state.ghosts.get('listener').target===b.sessionId)
+  for(let i=0;i<165;i++){input(a,16);await wait(52)}
+  await until(()=>a.state.ending==='burn'&&b.state.ending==='burn')
+  assert.ok(h().travel>travel)
+  assert.ok(!b.state.items.has('ledger'))
 })
 test('only the host can pause both ghosts, time keeps running, resume restores movement',async t=>{
   const [a,b]=await pair(t,{})

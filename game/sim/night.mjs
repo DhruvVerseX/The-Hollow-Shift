@@ -1,3 +1,4 @@
+import {warning,advanceWarning} from './foreman.mjs'
 import {gateStep} from './world.mjs'
 import {DT} from './fixed.mjs'
 import {navigator,distance,clear,forward,walkable,point} from './navigation.mjs'
@@ -7,6 +8,7 @@ export function createNight(map,configs,clock){
   let geometry=map.navMap??map,nav=navigator(geometry),skip=0
   const ghosts=configs.map(createGhost)
   const queues=ghosts.map(()=>[])
+  let pendingWarning,summoned=false
   let tick=0,activeTicks=0
   const state={seconds:clock.startHour*3600,ghosts,caught:false}
   function step({player,players,paused=false,sounds=[],ledger=false,signals={}}){
@@ -24,6 +26,17 @@ export function createNight(map,configs,clock){
     const hour=Math.floor(state.seconds/3600)
     const bell=hour>Math.floor(previous/3600)
     if(bell)events.push({type:'bell'})
+    if(ledger?.kind==='ledger'&&!summoned){
+      pendingWarning??=warning(map,ghosts,ledger)
+      if(!paused||signals.force){
+        const config=advanceWarning(map,pendingWarning,ghosts,events,signals.force)
+        if(config){
+          const g=createGhost(config)
+          Object.assign(g,{active:true,state:'Hunt',target:ledger.holder||'ledger',alert:100})
+          ghosts.push(g);queues.push([]);summoned=true
+        }
+      }
+    }
     if(!paused)activeTicks++
     for(const [i,g] of ghosts.entries()){
       const pending=queues[i]
@@ -101,7 +114,7 @@ function separate(g,before,ghosts,map){
       break
     }
   }
-  if(g.blocked>1.6){
+  if(g.blocked>1.6&&!g.config.decide){
     if(g.state==='Patrol')g.index=(g.index+1)%g.config.movement.route.length
     else{
       g.focus=g.target=''

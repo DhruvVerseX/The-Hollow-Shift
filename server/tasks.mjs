@@ -1,3 +1,5 @@
+import {Item} from './schema.mjs'
+import {distance} from '../game/sim/navigation.mjs'
 import {settings,interact,lights} from '../game/sim/objectives.mjs'
 import {noise,handleCan} from '../game/sim/noise.mjs'
 import {unlock,operate} from '../game/sim/world.mjs'
@@ -21,10 +23,32 @@ export function spill(room,p,id,sounds){
     sounds.push(noise('drop',p,id))
   }
 }
+export function takeBook(room,id){
+  const s=room.state,items=[...s.items.values()]
+  if(s.items.has('ledger')||items.filter(i=>i.holder===id).length+Number(room.can.holder===id)>=2)return
+  s.items.set('ledger',Object.assign(new Item(),room.world.ledger,{kind:'ledger',id:'ledger',holder:id}))
+  s.carrier=id
+}
+export function finish(room,ending){
+  const s=room.state
+  s.phase='ended';s.ending=ending
+  if(ending==='burn'){
+    s.items.delete('ledger');s.carrier='';s.stage=0;s.dark=127
+  }
+}
+export function checkExit(room){
+  const s=room.state,holder=s.items.get('ledger')?.holder
+  for(const [id,p] of s.players){
+    if(!p.connected||p.out||distance(p,room.world.exit)>1.6)continue
+    if(!holder||id===holder)return finish(room,holder?'take':'leave')
+  }
+}
 export function task(room,p,id,b,input,sounds){
   const {state:s,world,can}=room
   const items=[...s.items.values()]
-  const hold=input.swap?'swap':input.hold?'insert':''
+  const action=input.swap?{act:'swap',item:items.find(i=>i.holder===id&&i.kind==='battery')}:
+    interact(world,p,items,can,id,s.fuses,input.slot)
+  const hold=input.swap?'swap':input.hold?(action?.act==='burn'?'burn':'insert'):''
   if(!hold)b.done=false
   if(!hold||input.a||input.b||p.work!==hold)cancel(p)
   if(input.item==='throw'){
@@ -32,17 +56,16 @@ export function task(room,p,id,b,input,sounds){
     handleCan(can,p,id,'throw',world)
     return
   }
-  const action=input.swap?{act:'swap',item:items.find(i=>i.holder===id&&i.kind==='battery')}:
-    interact(world,p,items,can,id,s.fuses,input.slot)
   if(!action){cancel(p);return}
   const {act,item,door}=action
   if(act===hold&&item&&!input.a&&!input.b){
     if(b.done)return
     p.work=act
-    if(++p.progress===1)sounds.push(noise(act,p,id))
+    if(++p.progress===1||(act==='burn'&&p.progress%HZ===0))sounds.push(noise(act,p,id))
     if(p.progress<settings[act+'Ticks'])return
-    s.items.delete(item.id)
     cancel(p);b.done=true
+    if(act==='burn'){room.burner=id;return}
+    s.items.delete(item.id)
     if(act==='swap'){
       b.charge=undefined;p.battery=100
     }else if(++s.fuses===3){
@@ -54,7 +77,10 @@ export function task(room,p,id,b,input,sounds){
   cancel(p)
   if(!input.item)return
   if(act==='ledger'){
-    s.phase='ledger';s.carrier=id
+    takeBook(room,id)
+  }else if(act==='furnace'){
+    s.furnaceOpen=world.furnaceOpen=true
+    sounds.push(noise('open',world.furnace,id))
   }else if(act==='unlock'&&item){
     unlock(world,door);s.items.delete(item.id)
   }else if(act==='door'&&s.tick>=(door.ready??0)){
