@@ -1,6 +1,6 @@
 import {Engine,Scene,FreeCamera,Vector3 as V,Color3 as C,Color4,SpotLight,DefaultRenderingPipeline,ImageProcessingConfiguration,ShadowGenerator,SSAO2RenderingPipeline,SSRRenderingPipeline} from './babylon'
 import {hall} from './hall'
-import {controls} from './input'
+import {shift} from './shift'
 
 function start(){
   const canvas=document.querySelector('#view')
@@ -65,7 +65,7 @@ function start(){
   window.onresize=()=>engine.resize()
   const fps=document.querySelector('#fps')
   scene.executeWhenReady(()=>{
-    step=controls(canvas,cam,lamp,room.blocks)
+    step=shift(canvas,cam,lamp,scene)
     canvas.dataset.ready='true'
     canvas.style.opacity='1'
   })
@@ -76,7 +76,7 @@ function start(){
     const now=performance.now()
     if(document.hidden||now+.5<next)return
     next=Math.max(next+interval,now+interval*.5)
-    step(Math.min(.05,(now-last)/1000))
+    step(Math.min(.25,(now-last)/1000))
     last=now
     scene.render()
     frames++
