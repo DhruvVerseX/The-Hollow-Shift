@@ -2,7 +2,9 @@ import {Client} from 'colyseus.js'
 import {movePlayer} from './sim/move.mjs'
 import {DT} from './sim/fixed.mjs'
 import {crewModels} from './crew'
-import {roster} from './sim/listener.mjs'
+import {buildWorld,syncDoors,routes} from './sim/world.mjs'
+import {resolveRun} from './sim/listener.mjs'
+import {doorGain} from './sim/noise.mjs'
 import {clockText} from './debug'
 
 const $=id=>document.getElementById(id)
@@ -21,7 +23,7 @@ export function multiplayer(scene,cam,actions,audio,model){
   const client=new Client(endpoint)
   const lobby=$('lobby'),team=$('team'),network=$('network'),caught=$('caught')
   const peers=crewModels(scene)
-  let item=0,room,state,local,seq=0,acc=0,noise=false,pending=[],history=[],joining=false,retrying=false
+  let world,configs,item=0,room,state,local,seq=0,acc=0,noise=false,pending=[],history=[],joining=false,retrying=false
   let ping=0,rx=0,tx=0,corrections=0,error=0,previousTick=0,lastSample=now()
   let renderedLabel=''
   let latest=-1,epoch=0,previousInput='',lastSend=0
@@ -78,6 +80,8 @@ export function multiplayer(scene,cam,actions,audio,model){
     const player=me()
     if(state.phase!=='lobby'){
       if(fresh){
+        world=buildWorld(state.seed)
+        configs=Object.fromEntries(routes(world,resolveRun(Object.keys(state.ghosts))).map(g=>[g.id,g]))
         pending=[];history=[];acc=0;seq=player.ack;previousInput=''
         if(!entering){noise=false;item=0;actions.resetInput();actions.setPose(player)}
         actions.clear()
@@ -85,9 +89,10 @@ export function multiplayer(scene,cam,actions,audio,model){
         $('status').hidden=!!document.pointerLockElement
         $('status').textContent=matchMedia('(pointer:coarse)').matches?'Swipe to look':'Click to look'
       }
+      syncDoors(world,state.doors)
       pending=pending.filter(i=>i.seq>player.ack)
       const reconciled={...player}
-      for(const i of pending)movePlayer(reconciled,i)
+      for(const i of pending)movePlayer(reconciled,i,DT,world)
       if(!fresh){
         error=Math.hypot(reconciled.x-local.x,reconciled.z-local.z)
         if(error>.015)corrections++
@@ -121,7 +126,7 @@ export function multiplayer(scene,cam,actions,audio,model){
       setTimeout(()=>{
         if(room!==next)return
         if(e.type==='noise'||e.type==='tap')actions.cue(e)
-        if(['noise','tap','bell','punch'].includes(e.type))audio.play(e,cam)
+        if(['noise','tap','bell','punch'].includes(e.type))audio.play(e,cam,e.x===undefined?1:doorGain(world,cam.position,e))
       },latency())
     })
     next.onMessage('pong',t=>{ping=Math.round(now()-t+latency())})
@@ -157,7 +162,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     showMessage('Connecting…')
     try{
       const params=new URLSearchParams(location.search)
-      const next=await (solo?client.create('solo',{clock:Number(params.get('clock')),ghosts:params.get('ghosts')?.split(',')}):
+      const next=await (solo?client.create('solo',{seed:params.has('seed')?Number(params.get('seed')):undefined,clock:Number(params.get('clock')),ghosts:params.get('ghosts')?.split(',')}):
         code?client.joinById(code):client.create('mill'))
       if(epoch!==key){next.leave();return}
       attach(next)
@@ -238,12 +243,12 @@ export function multiplayer(scene,cam,actions,audio,model){
         if(pending.length>=128){acc=0;break}
         previousInput=signature;lastSend=now()
         const input={...sample,seq:++seq}
-        pending.push(input);movePlayer(local,input)
+        pending.push(input);movePlayer(local,input,DT,world)
         if(!lost())send('input',[state.round,seq,input.a,input.b,input.yaw,input.pitch,+input.crouched,+input.light,+noise+(input.sprint?2:0)+item])
         noise=false;item=0
       }
       const ahead={...local}
-      movePlayer(ahead,actions.sample(),acc)
+      movePlayer(ahead,actions.sample(),acc,world)
       const smoothing=error>.015?1-Math.exp(-dt*22):1
       cam.position.x+=(ahead.x-cam.position.x)*smoothing
       cam.position.z+=(ahead.z-cam.position.z)*smoothing
@@ -254,15 +259,15 @@ export function multiplayer(scene,cam,actions,audio,model){
     const t=Math.max(0,Math.min(1,(time-a.time)/Math.max(1,b.time-a.time)))
     const players={}
     for(const [id,p] of Object.entries(b.players))players[id]=interpolate(a.players[id],p,t)
-    peers(players,room.sessionId)
+    peers(players,room.sessionId,actions.visible)
     const ghosts=Object.entries(b.ghosts).map(([id,value])=>{
       const g=interpolate(a.ghosts[id],value,t)
-      g.config=roster[id];g.active=g.state!=='Idle'
+      g.config=configs[id];g.active=g.state!=='Idle'
       return g
     })
     const can=interpolate(a.can,b.can,t)
     if(a.can.airborne&&b.can.airborne)can.y=a.can.y+(b.can.y-a.can.y)*t
-    const view={seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
+    const view={world,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
     model(view,dt)
     return view
   }

@@ -11,7 +11,7 @@ export function millAudio(){
     }
     if(ctx.state==='suspended')ctx.resume()
   }
-  function play(event,camera){
+  function play(event,camera,gain=1){
     if(!ctx||ctx.state!=='running')return
     const out=ctx.createStereoPanner()
     if(event.x!==undefined){
@@ -20,7 +20,7 @@ export function millAudio(){
     }
     const spatial=ctx.createGain()
     const d=event.x===undefined?0:Math.hypot(event.x-camera.position.x,event.z-camera.position.z)
-    spatial.gain.value=1/(1+(d/(event.type==='tap'?5.5:10))**2)
+    spatial.gain.value=gain/(1+(d/(event.type==='tap'?5.5:10))**2)
     out.connect(spatial).connect(ctx.destination)
     function hit(delay,freq,volume,length,rough=false){
       const start=ctx.currentTime+delay,gain=ctx.createGain()
@@ -41,7 +41,15 @@ export function millAudio(){
       source.start(start);source.stop(start+length)
     }
     const kind=event.kind??event.type
-    if(kind==='tap'){
+    if(kind==='open'||kind==='close'){
+      const count=event.jammed?15:3
+      for(let i=0;i<count;i++){
+        const t=i*(event.jammed?.13:.06)
+        hit(t,380+i%3*190,event.jammed?.68:.42,.16,true)
+        hit(t,137+i%2*34,.07,.13)
+      }
+      hit(event.jammed?1.98:.18,kind==='close'?63:91,.22,.44)
+    }else if(kind==='tap'){
       hit(0,1160,.33,.092,true);hit(.004,451,.056,.122);hit(.012,914,.026,.058)
     }else if(kind==='impact'||kind==='drop'){
       for(const t of [0,.112,.19]){

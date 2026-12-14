@@ -4,7 +4,8 @@ import {millAudio} from './sound'
 import {drawDebug,clockText} from './debug'
 import {walter} from './walter'
 import {MeshBuilder,StandardMaterial,Color3} from './babylon'
-import {hallMap,spawn} from './sim/layout.mjs'
+import {nearbyDoor,doorLabel,OPEN,CLOSED,JAMMED} from './sim/world.mjs'
+import {spawn} from './sim/layout.mjs'
 import {distance} from './sim/navigation.mjs'
 
 function canModel(scene){
@@ -24,7 +25,7 @@ function canModel(scene){
   return body
 }
 
-export function shift(canvas,cam,lamp,scene){
+export function shift(canvas,cam,lamp,scene,mill,invalidate){
   const audio=millAudio(),models={'punch-in':walter(scene),listener:walter(scene,true)}
   const $=id=>document.getElementById(id)
   const radar=$('radar'),kit=$('kit'),can=canModel(scene),meter=kit.querySelector('meter')
@@ -35,9 +36,10 @@ export function shift(canvas,cam,lamp,scene){
   }
   function render(view,dt){
     const now=performance.now()
-    for(const g of view.ghosts)models[g.config.id]?.(g,dt,(now-lastTap)/1000)
+    if(mill.show(view.world,cam.position))invalidate()
+    for(const g of view.ghosts)models[g.config.id]?.(mill.inView(g)?g:{active:false},dt,(now-lastTap)/1000)
     const {can:item,player,localId}=view
-    can.setEnabled(!item.holder)
+    can.setEnabled(!item.holder&&mill.inView(item))
     can.position.set(item.x,item.y,item.z)
     can.rotation.x=item.airborne?now*.011:0
     kit.hidden=player.out
@@ -46,21 +48,23 @@ export function shift(canvas,cam,lamp,scene){
     if($('pace').textContent!==pace)$('pace').textContent=pace
     const held=item.holder===localId
     $('toss').hidden=!held
-    $('useCan').hidden=!held&&(!!item.holder||item.airborne||distance(item,player)>1.85)
-    const prompt=held?'E · Drop can':'E · Pick up can'
+    const door=nearbyDoor(view.world,player,item)
+    $('useCan').hidden=!door&&!held&&(!!item.holder||item.airborne||distance(item,player)>1.85)
+    const verb=door&&(door.value===OPEN?'E · Close':door.value===CLOSED?'E · Open':door.value===JAMMED?'E · Force jammed door':doorLabel(door.value))
+    const prompt=door?verb:held?'E · Drop can':'E · Pick up can'
     if($('useCan').textContent!==prompt)$('useCan').textContent=prompt
     debugTime-=dt
     if(!radar.hidden&&debugTime<=0){
       sounds=sounds.filter(s=>now-s.start<1800)
-      drawDebug(radar,hallMap,view,player,sounds)
+      drawDebug(radar,view.world,view,player,sounds)
       debugTime=.1
     }
   }
   const actions={
-    audio:audio.enable,
+    audio:audio.enable,visible:mill.inView,
     begin(){audio.enable();net.solo()},
     solo(){
-      hide();actions.resetInput()
+      hide();mill.reset();invalidate();actions.resetInput()
       cam.position.set(spawn.x,1.64,spawn.z);cam.rotation.set(-.022,.015,0)
       $('status').hidden=false;$('status').textContent='Click to enter'
       document.body.classList.remove('lost')

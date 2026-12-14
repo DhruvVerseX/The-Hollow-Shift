@@ -43,14 +43,16 @@ export function crewModels(scene){
       cone.setEnabled(p.light);lens.setEnabled(p.light)
     }}
   }
-  return (players,local)=>{
+  return (players,local,visible)=>{
     for(const [id,actor] of actors)if(!players[id]||players[id].out||!players[id].connected){
       actor.root.dispose();actors.delete(id)
     }
     for(const [id,p] of Object.entries(players)){
       if(id===local||p.out||!p.connected)continue
       if(!actors.has(id))actors.set(id,build())
-      actors.get(id).update(p)
+      const actor=actors.get(id)
+      actor.root.setEnabled(visible(p))
+      actor.update(p)
     }
   }
 }

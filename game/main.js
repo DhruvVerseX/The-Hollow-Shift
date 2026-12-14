@@ -30,8 +30,7 @@ function start(){
   post.bloomThreshold=.54;post.bloomWeight=.32;post.bloomKernel=38
   const bench=benchmark(scene)
   let shadow,ao,ssr,currentTier
-  // Only the static hall casts flashlight shadows. Reuse the depth map while
-  // the light pose is unchanged, including while other actors are moving.
+  // Refresh the cached depth map on light, room or shutter changes.
   const shadowPosition=V.Zero(),shadowRotation=V.Zero()
   let shadowDirty=true
   function updateShadow(){
@@ -82,7 +81,7 @@ function start(){
   window.onresize=()=>engine.resize()
   const fps=document.querySelector('#fps')
   scene.executeWhenReady(()=>{
-    step=shift(canvas,cam,lamp,scene)
+    step=shift(canvas,cam,lamp,scene,room.mill,()=>{shadowDirty=true})
     canvas.dataset.ready='true'
     canvas.style.opacity='1'
   })

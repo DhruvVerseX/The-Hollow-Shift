@@ -1,4 +1,6 @@
-import {hallMap,pillars,looms,trolley} from './sim/layout.mjs'
+import {millGeometry,endWall} from './mill'
+import {hall as hallChunk} from './sim/chunks.mjs'
+import {pillars,looms,trolley} from './sim/layout.mjs'
 import {MeshBuilder, Mesh, Vector3 as V, Color3 as C, PBRMaterial, StandardMaterial, PointLight, Engine} from './babylon'
 import {texture,surfaces,random} from './textures'
 
@@ -68,7 +70,7 @@ export function hall(scene){
     mesh.rotation.x=Math.atan2(v.z,v.y)
   }
   box(wall,0,6.64,16,16,.4,32)
-  for(const z of [0,32])box(wall,0,3.8,z,16,7.6,.24)
+  for(const z of [0,32])endWall(box,wall,hallChunk,z,true)
   box(wall,8,3.8,16,.3,7.6,32)
   for(const x of [-8,8])box(base,x,.62,16,.45,1.24,32)
   box(wall,-8,6.95,16,.42,1.4,32)
@@ -207,10 +209,14 @@ export function hall(scene){
   }
   const rays=Mesh.MergeMeshes(cards,true,true)
   rays.freezeWorldMatrix()
+  const hallParts=scene.meshes.slice()
+  groups.clear()
+  const mill=millGeometry(scene,{groups,box,lit,wall,base,black,iron,paper,bulb,casters,hallParts,red,rays})
   function setDetail(enabled){
+    mill.detail(enabled)
     for(const m of [wall,iron,black,base,paper,slab])m.disableBumpMap=!enabled
     slab.reflectionTexture=enabled?maps.night:null
-    rays.setEnabled(enabled)
+    rays.setEnabled(enabled&&mill.hallVisible())
   }
-  return {blocks:hallMap.blocks,casters,beam:maps.beam,setDetail}
+  return {mill,casters,beam:maps.beam,setDetail}
 }

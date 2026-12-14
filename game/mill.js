@@ -1,0 +1,200 @@
+import {Mesh,Color3,PBRMaterial} from './babylon'
+import {texture} from './textures'
+import {buildWorld,roomAt,halfDoor,OPEN,JAMMED,slideTicks} from './sim/world.mjs'
+
+const lintel=2.7
+export function endWall(box,m,r,z,linked){
+  const h=r.height,w=r.width/2,c=r.ports[z?'north':'south']
+  const face=z+(z?-.06:.06)
+  if(!linked)return box(m,0,h/2,face,r.width,h,.12)
+  const a=c-halfDoor,b=c+halfDoor
+  box(m,(a-w)/2,h/2,face,a+w,h,.12)
+  box(m,(w+b)/2,h/2,face,w-b,h,.12)
+  box(m,c,(h+lintel)/2,face,halfDoor*2,h-lintel,.12)
+}
+
+function dock(r,{box,iron,black,base,paper,cold}){
+  for(const [a,b,s,t,h] of r.collision){
+    const x=(a+b)/2,z=(s+t)/2,w=b-a,l=t-s
+    for(let i=0;i<5;i++)box(iron,x,.09,s+l*(i+.5)/5,w,.18,l*.14)
+    for(let j=0;j<2;j++)for(let k=0;k<2;k++){
+      const u=x+w*(j-.5)/2,v=z+l*(k-.5)/2
+      box(base,u,(h+.18)/2,v,w*.48,h-.18,l*.48)
+      for(const sign of [-1,1])box(black,u+w*.14*sign,(h+.18)/2,v,.058,h-.16,l*.49)
+      box(paper,u,h*.63,v-l*.244,.32,.2,.014)
+    }
+  }
+  for(let i=0;i<3;i++){
+    const z=3+5*i
+    box(black,-6.83,2.3,z,.14,4.6,4.6)
+    for(let j=0;j<18;j++)box(iron,-6.735,.12+j*.245,z,.05,.217,4.26)
+    box(cold,-6.7,4.23,z,.06,.09,4.2)
+    for(const side of [-1,1])box(base,-6.68,1.8,z+side*2.18,.27,3.6,.2)
+  }
+  for(const x of [-1.5,1.5])box(iron,x,4.88,8,.17,.29,16)
+  box(black,0,4.55,6,3.35,.4,.48)
+  for(const x of [-.48,.48])box(iron,x,3.72,6,.045,1.52,.045)
+  box(iron,0,2.97,6,1.25,.12,.23)
+}
+function breakRoom(r,{box,iron,base,black,paper}){
+  for(const [a,b,s,t,h] of r.collision){
+    const x=(a+b)/2,z=(s+t)/2
+    if(h>2){
+      const face=Math.abs(x)-.45,sign=Math.sign(x)
+      box(black,x,h/2,z,b-a,h,t-s)
+      for(let i=0;i<16;i++){
+        const v=s+.3125+i*.625
+        box(i%5?base:iron,sign*(face-.02),1.15,v,.05,2.12,.598)
+        for(let j=0;j<4;j++)box(black,sign*(face-.051),1.78+j*.063,v,.02,.031,.38)
+        box(paper,sign*(face-.052),1.63,v,.014,.08,.17)
+        box(iron,sign*(face-.082),1.03,v-.19,.1,.21,.055)
+      }
+    }else{
+      box(base,x,h-.06,z,b-a,.12,t-s)
+      for(const side of [-1,1]){
+        for(const end of [-1,1])box(iron,x+side*.48,.42,z+end*1.29,.075,.84,.075)
+        box(iron,x+side*.75,.48,z,.23,.08,2.76)
+        box(paper,x+side*.32,h+.009,z+.4*side,.26,.015,.36).rotation.y=side*.37
+        box(black,x-side*.5,h+.087,z+.64*side,.13,.17,.13)
+      }
+    }
+  }
+}
+function offices(r,{box,base,black,iron,paper,cold}){
+  for(const [a,b,s,t,h] of r.collision){
+    const x=(a+b)/2,f=Math.sign(x)*1.9
+    box(black,x,h/2,(s+t)/2,b-a,h,t-s)
+    for(let i=0;i<4;i++)for(let j=0;j<2;j++){
+      const v=s+.5+j,y=.21+i*.36
+      box(base,f,y,v,.09,.335,.96)
+      box(iron,f*.96,y+.045,v,.08,.04,.26)
+      box(paper,f*.968,y-.068,v,.04,.075,.17)
+    }
+  }
+  for(const sign of [-1,1])for(let i=0;i<4;i++){
+    const z=2.5+i*4.3
+    box(black,sign*2.84,1.99,z,.08,1.48,3.61)
+    for(let j=0;j<4;j++)box(cold,sign*2.78,2,z-1.32+j*.88,.05,1.26,.82)
+    for(let j=0;j<11;j++)box(iron,sign*2.73,2.57-j*.107,z,.055,.077,3.5).rotation.x=i===1?.038:0
+    box(base,sign*2.74,1.27,z,.28,.085,3.6)
+  }
+  for(let i=0;i<36;i++)box(paper,Math.sin(i*7)*1.64,.009+i*.0002,1+i*.43,.21,.01,.3).rotation.y=i
+}
+const builders={dock,break:breakRoom,offices}
+
+export function millGeometry(scene,kit){
+  const {groups,box,lit,wall,base,black,iron,bulb,casters,hallParts,red,rays}=kit
+  const cold=lit('frosted glass',new Color3(.14,.32,.49))
+  const lamp=lit('dying strips',new Color3(.44,.79,1.1))
+  const ink=lit('safety amber',new Color3(.44,.25,.065))
+  const parts={hall:hallParts},gates=[]
+  const location=document.querySelector('.location')
+  function merge(){
+    const out=[]
+    for(const [m,pieces] of groups){
+      const mesh=Mesh.MergeMeshes(pieces,true,true)
+      mesh.name=m.name
+      if(m instanceof PBRMaterial){mesh.receiveShadows=true;casters.push(mesh)}
+      out.push(mesh)
+    }
+    groups.clear()
+    return out
+  }
+  const preview=buildWorld(0)
+  for(const r of preview.rooms){
+    if(!builders[r.id])continue
+    const {height:h,width:w,length:l}=r
+    box(wall,0,-.1,l/2,w,.2,l)
+    box(wall,0,h+.1,l/2,w,.2,l)
+    for(const side of [-1,1]){
+      box(wall,side*(w/2-.06),h/2,l/2,.12,h,l)
+      box(base,side*(w/2-.13),.58,l/2,.06,1.16,l)
+      box(iron,side*1.28,h-.33,l/2,.08,.1,l)
+      box(ink,side*1.12,.004,l/2,.04,.006,l)
+    }
+    for(const z of [0,l])endWall(box,wall,r,z,true)
+    for(let z=2;z<l;z+=4){
+      box(wall,0,h-.12,z,w,.24,.32)
+      box(black,0,h-.29,z,1.8,.15,.4)
+      for(const offset of [-.1,.1])box(z===6?lamp:iron,0,h-.38,z+offset,1.58,.05,.054)
+    }
+    builders[r.id](r,{...kit,cold})
+    parts[r.id]=merge()
+  }
+  // Label both approaches with the destination. Shared material per room.
+  const labels={}
+  for(const r of preview.rooms){
+    const map=texture(scene,r.id,512,64,c=>{
+      c.fillStyle='#112533';c.fillRect(0,0,512,64)
+      c.strokeStyle='#789096';c.strokeRect(3,3,506,58)
+      c.fillStyle='#cdd9cf';c.font='bold 34px monospace';c.textAlign='center'
+      c.fillText(r.name.toUpperCase(),256,44,475)
+    })
+    labels[r.id]=lit(r.name,new Color3(.76,.86,.89),map)
+  }
+  for(const d of preview.doors){
+    for(const s of [-1,1]){
+      box(iron,s*1.31,1.38,0,.12,2.76,.39)
+      for(let j=0;j<5;j++)box(ink,s*1.31,.19+j*.27,0,.13,.12,.4)
+    }
+    box(black,0,2.96,0,2.8,.52,.39)
+    box(bulb,0,3.15,0,.48,.047,.42)
+    const frame=merge()
+    const signs=[-1,1].map(side=>{
+      const sign=box(labels.hall,0,2.89,side*.21,2.28,.285,.014)
+      groups.clear()
+      return sign
+    })
+    box(black,0,1.35,0,2.5,2.7,.11)
+    for(let i=0;i<18;i++)box(iron,0,.075+i*.15,0,2.48,.129,.158)
+    for(const s of [-1,1])box(black,s*.43,1.12,0,.08,.34,.2)
+    box(iron,0,1.12,0,.91,.079,.24)
+    gates.push({frame,signs,slab:merge()})
+  }
+  let last,detail=true,visible=new Set(),signature=''
+  function show(world,p){
+    const here=roomAt(world,p)
+    if(!here)return false
+    const key=here.id+' '+world.doors.map(d=>d.value).join(',')
+    if(world===last&&key===signature)return false
+    signature=key
+    if(world!==last){
+      for(const r of world.rooms){
+        if(r.id==='hall'||r.locked)continue
+        for(const m of parts[r.id])m.position.set(r.x,0,r.z)
+      }
+      // The terminal room has no south connection. Seal its unused socket.
+      const first=world.rooms[0]
+      cap.position.set(first.x+first.ports.south,lintel/2,first.z)
+      last=world
+    }
+    location.textContent=here.name
+    scene.fogDensity=here.fog
+    scene.imageProcessingConfiguration.exposure=here.light
+    visible=new Set([here.id])
+    for(const d of here.links)if(d.value===OPEN||d.value>JAMMED)
+      visible.add(d.from===here.id?d.to:d.from)
+    for(const [id,list] of Object.entries(parts))for(const m of list)
+      m.setEnabled(visible.has(id)&&(m!==rays||detail))
+    red.setEnabled(visible.has('hall'))
+    cap.setEnabled(visible.has(world.rooms[0].id))
+    for(const [i,d] of world.doors.entries()){
+      const {frame,signs,slab}=gates[i],on=visible.has(d.from)||visible.has(d.to)
+      for(const m of frame){m.position.set(d.x,0,d.z);m.setEnabled(on)}
+      for(const [j,m] of signs.entries()){
+        m.position.set(d.x,2.89,d.z+(j?.21:-.21));m.material=labels[j?d.from:d.to];m.setEnabled(on)
+      }
+      const lift=d.value>JAMMED?1-(d.value-JAMMED)/slideTicks:0
+      for(const m of slab){
+        m.position.set(d.x,lintel*lift,d.z)
+        m.setEnabled(on&&d.value!==OPEN)
+      }
+    }
+    return true
+  }
+  const cap=box(wall,0,0,0,halfDoor*2,lintel,.24)
+  groups.clear();casters.push(cap)
+  show(preview,{x:0,z:2})
+  return {show,reset:()=>show(preview,{x:0,z:2}),detail:on=>{detail=on},
+    hallVisible:()=>visible.has('hall'),inView:p=>visible.has(roomAt(last,p)?.id)}
+}

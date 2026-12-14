@@ -1,3 +1,4 @@
+import {doorLabel} from './sim/world.mjs'
 import {forward,clear} from './sim/navigation.mjs'
 import {rangeFor} from './sim/brain.mjs'
 
@@ -14,17 +15,22 @@ export function drawDebug(canvas,map,night,player,sounds){
   ctx.font='12px monospace';ctx.letterSpacing='0px'
   const text=(s,y,color='#bdd6dd')=>{ctx.fillStyle=color;ctx.fillText(s,12,y)}
   text(clockText(night.seconds)+'    '+(player.crouched?'CROUCH':'STAND'),20)
-  const x=p=>134+p.x*8.7,z=p=>307-p.z*8.7
-  ctx.fillStyle='#0e1d27';ctx.fillRect(64,29,140,278)
+  const [, ,south,north]=map.bounds,scale=273/(north-south)
+  const x=p=>95+p.x*scale,z=p=>32+(north-p.z)*scale
+  for(const r of map.rooms){
+    ctx.fillStyle=r.locked?'#351c22':'#102734'
+    ctx.fillRect(x(r)-r.width*scale/2,z(r)-r.length*scale,r.width*scale,r.length*scale)
+    text(r.id.toUpperCase(),z(r)-r.length*scale/2+4)
+  }
   ctx.fillStyle='#51616a'
-  for(const [l,r,a,b] of map.blocks)ctx.fillRect(134+l*8.7,307-b*8.7,(r-l)*8.7,(b-a)*8.7)
+  for(const [l,r,a,b] of map.blocks)ctx.fillRect(x({x:l}),z({z:b}),Math.max(1,(r-l)*scale),Math.max(1,(b-a)*scale))
   function dot(p,color,size){
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(p),z(p),size,0,Math.PI*2);ctx.fill()
   }
   function line(p){ctx.lineTo(x(p),z(p))}
   function ring(p,r,color,opacity){
     ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.beginPath()
-    ctx.arc(x(p),z(p),r*8.7,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1
+    ctx.arc(x(p),z(p),r*scale,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1
   }
   ctx.save();ctx.beginPath();ctx.rect(0,27,268,284);ctx.clip()
   for(const s of sounds){
@@ -51,7 +57,7 @@ export function drawDebug(canvas,map,night,player,sounds){
         let lo=0,hi=rangeFor(g.config,player)
         for(let k=0;k<8;k++){
           const mid=(lo+hi)/2,p=forward(g,angle,mid)
-          if(Math.abs(p.x)>8||p.z<0||p.z>32||!clear(map,g,p,0,vision.eye,player.crouched?.86:1.64))hi=mid
+          if(!clear(map,g,p,0,vision.eye,player.crouched?.86:1.64))hi=mid
           else lo=mid
         }
         line(forward(g,angle,lo))
@@ -66,10 +72,15 @@ export function drawDebug(canvas,map,night,player,sounds){
     text('Alert '+g.alert+' · Target '+label,346+i*58)
     text('Sight '+(g.seen?'YES':'NO')+' · Heard '+(g.heard?'YES':'NO')+' · Ear '+g.config.hearing.radius+'m',363+i*58)
   }
+  for(const d of map.doors){
+    ctx.fillStyle=['#efae6f','#76f9bb','#ff6556','#f9da76'][d.value]??'#bdd6dd'
+    ctx.fillRect(x(d)-5,z(d)-1.5,10,3)
+    ctx.fillText(doorLabel(d.value).toUpperCase(),158,z(d)+4)
+  }
   dot(player,'#97eeff',4)
   ctx.beginPath();line(player);line(forward(player,player.yaw,1.3));ctx.strokeStyle='#97eeff';ctx.stroke()
   const last=sounds.at(-1)
   text('Light '+(player.light?'ON':'OFF')+' · Noise '+(last?last.kind+' '+last.radius+'m':'—'),454)
-  text('Shift run · E can · Click throw',478)
+  text('SEED '+map.seed+'  ·  E interact',478)
 
 }
