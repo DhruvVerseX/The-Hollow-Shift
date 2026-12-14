@@ -1,28 +1,37 @@
 import {Room} from '@colyseus/core'
 import {randomInt} from 'node:crypto'
-import {ShiftState,Player} from './schema.mjs'
+import {ShiftState,Player,Ghost} from './schema.mjs'
 import {createNight} from '../game/sim/night.mjs'
 import {fixedLoop,DT,HZ} from '../game/sim/fixed.mjs'
-import {clockSettings,punchIn} from '../game/sim/punch-in.mjs'
+import {noise,footfall,handleCan,newCan,fly} from '../game/sim/noise.mjs'
+import {resolveRun,defaultRun} from '../game/sim/listener.mjs'
+import {clockSettings} from '../game/sim/punch-in.mjs'
 import {hallMap,spawn} from '../game/sim/layout.mjs'
 import {movePlayer} from '../game/sim/move.mjs'
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const code=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('')
-export const defaults={capacity:2,minimum:2,reconnectSeconds:20,teamWipeOnCatch:false,restartSeconds:5}
+export const defaults={ghosts:defaultRun,capacity:2,minimum:2,reconnectSeconds:20,teamWipeOnCatch:false,restartSeconds:5}
 
 function decode(m,round){
   if(!Array.isArray(m)||m.length!==9||m[0]!==round||!m.every(Number.isFinite))return
-  const [,seq,a,b,yaw,pitch,crouch,light,noise]=m
+  const [,seq,a,b,yaw,pitch,crouch,light,flags]=m
   if(!Number.isSafeInteger(seq)||seq<1||seq>0xffffffff||Math.abs(a)>1||Math.abs(b)>1||
-    Math.abs(pitch)>1.5||Math.abs(yaw)>Math.PI+.001||![crouch,light,noise].every(v=>v===0||v===1))return
-  return {seq,a,b,yaw,pitch,crouched:!!crouch,light:!!light,noise}
+    Math.abs(pitch)>1.5||Math.abs(yaw)>Math.PI+.001||!Number.isInteger(flags)||flags<0||flags>15||![crouch,light].every(v=>v===0||v===1))return
+  return {seq,a,b,yaw,pitch,crouched:!!crouch,light:!!light,noise:flags&1,sprint:!!(flags&2),item:flags&8?'throw':flags&4?'pickup':null}
 }
 
 export class MillRoom extends Room {
-  async onCreate(){
+  async onCreate(options={}){
     // Rules are supplied by the server, never by the matchmaker request.
     this.rules={...defaults,...this.constructor.rules}
+    this.clockSettings={...clockSettings}
+    if(this.rules.solo){
+      const scale=Number(options.clock)
+      if(scale>=1&&scale<=40)this.clockSettings.secondsPerSecond=scale
+      const selected=this.rules.ghosts.filter(id=>options.ghosts?.includes?.(id))
+      if(selected.length)this.rules.ghosts=selected
+    }
     this.roomId=code()
     this.maxClients=Math.min(4,this.rules.capacity)
     this.inputs=new Map()
@@ -58,10 +67,12 @@ export class MillRoom extends Room {
     if(slot===undefined||this.state.phase!=='lobby')throw new Error('Shift already started')
     players.set(c.sessionId,new Player(slot))
     if(!this.state.host)this.state.host=c.sessionId
+    if(this.rules.solo)this.startShift()
   }
   async onLeave(c,consented){
     const id=c.sessionId,p=this.state.players.get(id)
     if(!p)return
+    if(this.can?.holder===id)this.deferred.push(handleCan(this.can,p,id,'drop',hallMap))
     p.connected=false
     this.inputs.delete(id)
     if(this.state.host===id)this.state.host=this.connected()[0]?.[0]??''
@@ -81,19 +92,25 @@ export class MillRoom extends Room {
     const s=this.state
     this.lock()
     s.phase='running';s.round++;this.startTick=s.tick
-    this.night=createNight(hallMap,[punchIn],clockSettings)
+    this.night=createNight(hallMap,resolveRun(this.rules.ghosts),this.clockSettings)
+    this.can=newCan();this.deferred=[]
+    for(const g of this.night.state.ghosts)if(!s.ghosts.has(g.config.id))s.ghosts.set(g.config.id,new Ghost())
     for(const [id,p] of s.players){
       Object.assign(p,{x:spawn.x+1.45*p.slot,z:spawn.z,yaw:.015,pitch:-.022,
-        crouched:false,light:true,out:false,ack:0})
+        crouched:false,light:true,out:false,ack:0,stamina:100,exhausted:false,sprinting:false})
       this.inputs.set(id,{queue:[],lastNoise:-Infinity})
     }
     this.syncGhost()
   }
   syncGhost(){
-    const {seconds,ghosts:[g]}=this.night.state
+    const {seconds,ghosts}=this.night.state
     this.state.seconds=Math.floor(seconds)
-    Object.assign(this.state.ghost,{x:g.x,z:g.z,yaw:g.yaw,state:g.state,alert:Math.round(g.alert),
-      target:g.target??'',travel:g.travel})
+    const {x,z,y,holder,flight}=this.can
+    Object.assign(this.state.can,{x,z,y,holder,airborne:!!flight})
+    for(const g of ghosts){
+      Object.assign(this.state.ghosts.get(g.config.id),{x:g.x,z:g.z,yaw:g.yaw,state:g.state,
+        alert:Math.round(g.alert),target:g.target??'',travel:g.travel,heard:g.heard,seen:g.seen})
+    }
   }
   simulate(){
     const s=this.state
@@ -104,27 +121,46 @@ export class MillRoom extends Room {
       if(connected.length&&s.tick>=this.resetAt)this.startShift()
       return
     }
-    const players=[],sounds=[]
+    const players=[],sounds=this.deferred.splice(0)
+    const impact=fly(this.can,hallMap)
+    if(impact)sounds.push(impact)
     for(const [id,p] of connected){
       if(p.out)continue
       const b=this.inputs.get(id),input=b.queue.shift()
       // Never integrate more than one sample per player per server tick.
       if(input){
-        movePlayer(p,input);p.ack=input.seq
+        const travel=movePlayer(p,input);p.ack=input.seq
+        const step=footfall(b,p,travel,id)
+        if(step)sounds.push(step)
+        if(input.item){
+          const action=input.item==='pickup'&&this.can.holder===id?'drop':input.item
+          const item=handleCan(this.can,p,id,action,hallMap)
+          if(item)sounds.push(item)
+        }
         if(input.noise&&s.tick-b.lastNoise>=6){
           b.lastNoise=s.tick
-          const sound={type:'clank',kind:'clank',x:p.x,z:p.z}
-          sounds.push(sound);this.broadcast('event',sound)
+          sounds.push(noise('clank',p,id))
+        }
+      }else{
+        p.sprinting=false
+        if(p.stamina<100){
+          p.stamina=Math.min(100,p.stamina+14*DT)
+          if(p.stamina>=25)p.exhausted=false
         }
       }
       players.push({id,x:p.x,z:p.z,crouched:p.crouched,light:p.light})
     }
+    for(const event of sounds)this.broadcast('event',event)
     const events=this.night.step({players,sounds})
     this.syncGhost()
     for(const e of events){
       if(e.type==='caught'){
         const victim=s.players.get(e.playerId)
-        if(victim)victim.out=true
+        if(victim){
+          victim.out=true;victim.sprinting=false
+          if(this.can.holder===e.playerId)this.deferred.push(handleCan(this.can,victim,e.playerId,'drop',hallMap))
+        }
+        this.broadcast('event',e)
         if(this.rules.teamWipeOnCatch)for(const p of s.players.values())p.out=true
       }else this.broadcast('event',e)
     }

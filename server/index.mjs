@@ -11,7 +11,11 @@ export async function serve(port,host='127.0.0.1',rules={}){
   })
   const transport=new WebSocketTransport({server:http,maxPayload:8192,pingInterval:3000,pingMaxRetries:2})
   const server=new Server({transport,greet:false,gracefullyShutdown:false})
-  class ConfiguredRoom extends MillRoom {static rules=rules}
+  const settings={...rules}
+  if(process.env.GHOSTS)settings.ghosts=process.env.GHOSTS.split(',').map(x=>x.trim())
+  class ConfiguredRoom extends MillRoom {static rules=settings}
+  class SoloRoom extends MillRoom {static rules={...settings,capacity:1,minimum:1,solo:true}}
+  server.define('solo',SoloRoom)
   server.define('mill',ConfiguredRoom)
   await server.listen(port,host)
   return {server,port:http.address().port}

@@ -1,5 +1,10 @@
-import {movePlayer} from './sim/move.mjs'
 export function controls(canvas,camera,light,actions){
+  const sprint=document.querySelector('#run')
+  let held=false
+  sprint.onpointerdown=e=>{sprint.setPointerCapture(e.pointerId);held=true;actions.begin()}
+  sprint.onlostpointercapture=()=>{held=false}
+  document.querySelector('#useCan').onclick=()=>{actions.begin();actions.use()}
+  document.querySelector('#toss').onclick=()=>actions.throw()
   const duck=document.querySelector('#duck')
   let crouched=false
   function crouch(on){
@@ -34,9 +39,10 @@ export function controls(canvas,camera,light,actions){
     if(!e.repeat&&e.code==='KeyM'){actions.metrics();return}
     if(!e.repeat&&e.code==='KeyR'){actions.restart();return}
     if(actions.lost())return
-    if(['KeyW','KeyA','KeyS','KeyD','KeyC','KeyN'].includes(e.code))actions.begin()
+    if(['KeyW','KeyA','KeyS','KeyD','KeyC','KeyN','KeyE'].includes(e.code))actions.begin()
     keys.add(e.code)
     if(!e.repeat&&e.code==='KeyG')actions.debug()
+    if(!e.repeat&&e.code==='KeyE')actions.use()
     if(!e.repeat&&e.code==='KeyN')actions.noise('clank')
     if(!e.repeat&&e.code==='KeyC')crouch(!crouched)
     if(!e.repeat&&e.code==='KeyF')toggle()
@@ -55,6 +61,7 @@ export function controls(canvas,camera,light,actions){
   document.onmousemove=e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY)}
   canvas.onpointerdown=e=>{
     actions.begin()
+    if(e.pointerType==='mouse'&&e.button===0)actions.throw()
     if(e.pointerType==='mouse')lock()
     else status.hidden=true
     if(document.pointerLockElement)return
@@ -74,7 +81,7 @@ export function controls(canvas,camera,light,actions){
     const d=Math.max(1,Math.hypot(dx,dz));dx/=d;dz/=d
     stick.firstChild.style.transform='translate('+dx*40+'px,'+(-dz*40)+'px)'
   }
-  function reset(){dx=dz=0;moveId=undefined;stick.firstChild.style.transform=''}
+  function reset(){held=false;dx=dz=0;moveId=undefined;stick.firstChild.style.transform=''}
   stick.onlostpointercapture=reset
   actions.setPose=p=>{
     crouch(p.crouched)
@@ -89,12 +96,8 @@ export function controls(canvas,camera,light,actions){
     a:Math.max(-1,Math.min(1,dx+keys.has('KeyD')-keys.has('KeyA'))),
     b:Math.max(-1,Math.min(1,dz+keys.has('KeyW')-keys.has('KeyS'))),
     yaw:Math.atan2(Math.sin(camera.rotation.y),Math.cos(camera.rotation.y)),
+    sprint:held||keys.has('ShiftLeft')||keys.has('ShiftRight'),
     pitch:camera.rotation.x,crouched,light:light.isEnabled()
   })
-  return dt=>{
-    const p={x:camera.position.x,z:camera.position.z}
-    movePlayer(p,actions.sample(),dt)
-    camera.position.x=p.x;camera.position.z=p.z
-  }
 
 }

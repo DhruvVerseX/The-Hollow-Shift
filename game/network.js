@@ -2,7 +2,7 @@ import {Client} from 'colyseus.js'
 import {movePlayer} from './sim/move.mjs'
 import {DT} from './sim/fixed.mjs'
 import {crewModels} from './crew'
-import {punchIn} from './sim/punch-in.mjs'
+import {roster} from './sim/listener.mjs'
 import {clockText} from './debug'
 
 const $=id=>document.getElementById(id)
@@ -21,7 +21,7 @@ export function multiplayer(scene,cam,actions,audio,model){
   const client=new Client(endpoint)
   const lobby=$('lobby'),team=$('team'),network=$('network'),caught=$('caught')
   const peers=crewModels(scene)
-  let room,state,local,seq=0,acc=0,noise=false,pending=[],history=[],joining=false,retrying=false
+  let item=0,room,state,local,seq=0,acc=0,noise=false,pending=[],history=[],joining=false,retrying=false
   let ping=0,rx=0,tx=0,corrections=0,error=0,previousTick=0,lastSample=now()
   let renderedLabel=''
   let latest=-1,epoch=0,previousInput='',lastSend=0
@@ -59,7 +59,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     $('crew').hidden=true
     team.hidden=false
     const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
-    const label=room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
+    const label=(room.name==='solo'?'Solo':room.roomId)+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
     if(renderedLabel===label&&document.body.classList.contains('lost')===(me().out||s.phase==='over'))return
     renderedLabel=label
     team.querySelector('span').textContent=label
@@ -71,13 +71,15 @@ export function multiplayer(scene,cam,actions,audio,model){
   }
   function accept(snapshot){
     if(!room||!snapshot.players[room.sessionId]||snapshot.tick<latest)return
+    const entering=!state&&room.name==='solo'&&!retrying&&!local&&snapshot.tick<20
     const fresh=!state||snapshot.round!==state.round||!local
     state=snapshot;latest=state.tick
     const player=me()
     if(state.phase!=='lobby'){
       if(fresh){
-        pending=[];history=[];acc=0;noise=false;seq=player.ack;previousInput=''
-        actions.resetInput();actions.setPose(player)
+        pending=[];history=[];acc=0;seq=player.ack;previousInput=''
+        if(!entering){noise=false;item=0;actions.resetInput();actions.setPose(player)}
+        actions.clear()
         cam.position.x=player.x;cam.position.z=player.z
         $('status').hidden=!!document.pointerLockElement
         $('status').textContent=matchMedia('(pointer:coarse)').matches?'Swipe to look':'Click to look'
@@ -115,8 +117,11 @@ export function multiplayer(scene,cam,actions,audio,model){
       else deliver()
     })
     next.onMessage('event',e=>{
-      if(['clank','bell','punch'].includes(e.type))
-        setTimeout(()=>{if(room===next)audio.play(e,cam)},latency())
+      setTimeout(()=>{
+        if(room!==next)return
+        if(e.type==='noise'||e.type==='tap')actions.cue(e)
+        if(['noise','tap','bell','punch'].includes(e.type))audio.play(e,cam)
+      },latency())
     })
     next.onMessage('pong',t=>{ping=Math.round(now()-t+latency())})
     next.onLeave(async()=>{
@@ -144,16 +149,22 @@ export function multiplayer(scene,cam,actions,audio,model){
     })
     if(next.state?.players?.has(next.sessionId))accept(next.state.toJSON())
   }
-  async function join(code){
+  async function join(code,solo=false){
     if(joining)return
     joining=true;audio.enable()
     const key=++epoch
     showMessage('Connecting…')
     try{
-      const next=await (code?client.joinById(code):client.create('mill'))
+      const params=new URLSearchParams(location.search)
+      const next=await (solo?client.create('solo',{clock:Number(params.get('clock')),ghosts:params.get('ghosts')?.split(',')}):
+        code?client.joinById(code):client.create('mill'))
       if(epoch!==key){next.leave();return}
       attach(next)
     }catch{
+      if(epoch===key&&solo){
+        document.exitPointerLock?.()
+        if(!lobby.open)lobby.showModal()
+      }
       if(epoch===key)showMessage(code?'Room unavailable. Check the code and try again.':'Cannot reach the game server.')
     }finally{joining=false}
   }
@@ -161,7 +172,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     epoch++
     try{sessionStorage.removeItem(cacheKey)}catch{}
     $('crew').hidden=false
-    renderedLabel=''
+    renderedLabel='';noise=false;item=0
     const old=room
     room=state=local=null;retrying=false
     if(old?.connection.isOpen)old.leave()
@@ -222,13 +233,13 @@ export function multiplayer(scene,cam,actions,audio,model){
         const signature=[sample.yaw,sample.pitch,sample.crouched,sample.light].join(',')
         // A movement command lasts one tick. Idle clients only need an occasional
         // refresh so a dropped light/crouch change can still be acknowledged.
-        if(!noise&&!sample.a&&!sample.b&&signature===previousInput&&now()-lastSend<450)continue
+        if(!noise&&!item&&!sample.a&&!sample.b&&signature===previousInput&&now()-lastSend<450)continue
         if(pending.length>=128){acc=0;break}
         previousInput=signature;lastSend=now()
         const input={...sample,seq:++seq}
         pending.push(input);movePlayer(local,input)
-        if(!lost())send('input',[state.round,seq,input.a,input.b,input.yaw,input.pitch,+input.crouched,+input.light,+noise])
-        noise=false
+        if(!lost())send('input',[state.round,seq,input.a,input.b,input.yaw,input.pitch,+input.crouched,+input.light,+noise+(input.sprint?2:0)+item])
+        noise=false;item=0
       }
       const ahead={...local}
       movePlayer(ahead,actions.sample(),acc)
@@ -243,11 +254,20 @@ export function multiplayer(scene,cam,actions,audio,model){
     const players={}
     for(const [id,p] of Object.entries(b.players))players[id]=interpolate(a.players[id],p,t)
     peers(players,room.sessionId)
-    const g=interpolate(a.ghost,b.ghost,t)
-    Object.assign(g,{config:punchIn,active:g.state!=='Idle',seen:!!g.target,heard:false})
-    model(g,dt)
-    return {seconds:state.seconds,ghosts:[g]}
+    const ghosts=Object.entries(b.ghosts).map(([id,value])=>{
+      const g=interpolate(a.ghosts[id],value,t)
+      g.config=roster[id];g.active=g.state!=='Idle'
+      return g
+    })
+    const can=interpolate(a.can,b.can,t)
+    if(a.can.airborne&&b.can.airborne)can.y=a.can.y+(b.can.y-a.can.y)*t
+    const view={seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
+    model(view,dt)
+    return view
   }
-  return {get active(){return !!room||lobby.open},frame,toggle,
-    restart(){if(host())send('restart')},noise(){noise=true},lost:()=>me()?.out}
+  return {get active(){return !!room||joining||lobby.open},frame,toggle,
+    solo(){if(!room&&!joining&&!lobby.open)join(null,true)},
+    use(){item=4},
+    throw(){if(room&&state?.can?.holder===room.sessionId)item=8},
+    restart(){if(!room){join(null,true);return}if(host())send('restart')},noise(){noise=true},lost:()=>me()?.out}
 }

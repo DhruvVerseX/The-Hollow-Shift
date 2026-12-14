@@ -18,7 +18,10 @@ export function millAudio(){
       const dx=event.x-camera.position.x,dz=event.z-camera.position.z
       out.pan.value=Math.sin(Math.atan2(dx,dz)-camera.rotation.y)*.82
     }
-    out.connect(ctx.destination)
+    const spatial=ctx.createGain()
+    const d=event.x===undefined?0:Math.hypot(event.x-camera.position.x,event.z-camera.position.z)
+    spatial.gain.value=1/(1+(d/(event.type==='tap'?5.5:10))**2)
+    out.connect(spatial).connect(ctx.destination)
     function hit(delay,freq,volume,length,rough=false){
       const start=ctx.currentTime+delay,gain=ctx.createGain()
       const source=rough?ctx.createBufferSource():ctx.createOscillator()
@@ -37,16 +40,28 @@ export function millAudio(){
       gain.gain.exponentialRampToValueAtTime(.0001,start+length)
       source.start(start);source.stop(start+length)
     }
-    if(event.type==='bell'){
+    const kind=event.kind??event.type
+    if(kind==='tap'){
+      hit(0,1160,.33,.092,true);hit(.004,451,.056,.122);hit(.012,914,.026,.058)
+    }else if(kind==='impact'||kind==='drop'){
+      for(const t of [0,.112,.19]){
+        hit(t,2450,.41/(1+t*18),.1,true);hit(t,1267,.137/(1+t*15),.26)
+      }
+    }else if(kind==='pickup'){
+      hit(0,1700,.21,.12,true);hit(.035,923,.04,.12)
+    }else if(kind==='sprint'){
+      hit(0,215,.52,.18,true);hit(.015,85,.09,.12)
+    }else if(kind==='crouch')hit(0,420,.015,.07,true)
+    else if(kind==='bell'){
       for(const [freq,level] of [[174,.13],[349,.08],[416,.044],[698,.035],[1058,.02]])
         hit(0,freq,level,4.5)
     }else if(event.type==='punch'){
       hit(0,2680,.44,.083,true);hit(.009,809,.065,.11)
       hit(.152,660,.7,.18,true);hit(.154,127,.21,.17)
       hit(.18,1760,.04,.35);hit(.24,1970,.18,.07,true)
-    }else if(event.type==='clank'){
+    }else if(kind==='clank'){
       hit(0,1900,.4,.15,true);hit(0,560,.093,.45)
-    }else if(event.type==='step')hit(0,245,.16,.15,true)
+    }else if(kind==='step')hit(0,245,.16,.15,true)
   }
   return {enable,play}
 }
