@@ -8,7 +8,7 @@ export function createNight(map,configs,clock){
   const queues=ghosts.map(()=>[])
   let tick=0
   const state={seconds:clock.startHour*3600,ghosts,caught:false}
-  function step({player,sounds=[],ledger=false,signals={}}){
+  function step({player,players,sounds=[],ledger=false,signals={}}){
     const events=[]
     if(state.caught)return events
     const previous=state.seconds
@@ -49,9 +49,9 @@ export function createNight(map,configs,clock){
         }
       }
       if(!g.active&&trigger.activate==='clock')continue
-      updateGhost(g,{player,sounds,ledger,signals,map,nav,elapsed:tick*DT,seconds:state.seconds},events)
+      updateGhost(g,{player,players,sounds,ledger,signals,map,nav,elapsed:tick*DT,seconds:state.seconds},events)
     }
-    state.caught=events.some(e=>e.type==='caught')
+    state.caught=!players&&events.some(e=>e.type==='caught')
     return events
   }
   return {state,step}

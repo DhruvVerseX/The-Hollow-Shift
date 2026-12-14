@@ -1,12 +1,26 @@
 {
-  "name":"the-hollow-shift",
-  "private":true,
-  "scripts":{
-    "game":"esbuild game/main.js --bundle --minify --outfile=public/hall.js",
-    "dev":"bun run game && next dev",
-    "build":"bun run game && next build",
-    "start":"next start"
+  "name": "the-hollow-shift",
+  "private": true,
+  "scripts": {
+    "server": "node server/index.mjs",
+    "test": "node --test game/sim/night.test.mjs server/room.test.mjs",
+    "game": "esbuild game/main.js --bundle --minify --outfile=public/hall.js",
+    "dev": "bun run game && next dev",
+    "build": "bun run game && next build",
+    "start": "next start"
   },
-  "dependencies":{"next":"^16.0.0","react":"^19.2.0","react-dom":"^19.2.0","@babylonjs/core":"^8.50.0"},
-  "devDependencies":{"esbuild":"^0.27.0","playwright-core":"^1.57.0"}
+  "dependencies": {
+    "@babylonjs/core": "^8.50.0",
+    "@colyseus/core": "0.16",
+    "@colyseus/schema": "3",
+    "@colyseus/ws-transport": "0.16",
+    "colyseus.js": "0.16",
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.0",
+    "playwright-core": "^1.57.0"
+  }
 }

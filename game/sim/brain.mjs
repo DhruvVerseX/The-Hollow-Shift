@@ -47,10 +47,18 @@ function patrol(g,nav){
 }
 
 export function updateGhost(g,world,events){
-  const {map,nav,player,sounds,ledger,signals={}}=world
+  const {map,nav,sounds,ledger,signals={}}=world
   const c=g.config,{trigger,hearing,movement}=c
   g.age+=DT
-  g.seen=sees(g,player,map)
+  const crew=world.players??[world.player]
+  let player=null,best=Infinity
+  for(const candidate of crew){
+    const d=distance(g,candidate)
+    if(d<best&&sees(g,candidate,map)){player=candidate;best=d}
+  }
+  g.seen=!!player
+  g.target=player?.id??''
+  player??=crew[0]
   const sound=hearing.radius>0&&sounds.find(s=>hearing.sounds.includes(s.kind)&&distance(g,s)<=hearing.radius)
   g.heard=!!sound
   const stimuli={...signals,seen:g.seen&&player,heard:sound,ledger:ledger&&player}
@@ -103,7 +111,7 @@ export function updateGhost(g,world,events){
       }else{
         g.last=point(confirmed)
         if(distance(g,player)<=c.catchRadius&&clear(map,g,player))
-          events.push({type:'caught',id:c.id})
+          events.push({type:'caught',id:c.id,playerId:player.id})
         else move(g,g.last,movement.chase,nav)
       }
   }
