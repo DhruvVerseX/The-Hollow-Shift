@@ -1,0 +1,79 @@
+import {settings,interact,lights} from '../game/sim/objectives.mjs'
+import {noise,handleCan} from '../game/sim/noise.mjs'
+import {unlock,operate} from '../game/sim/world.mjs'
+import {HZ} from '../game/sim/fixed.mjs'
+
+export function drain(p,track,seconds){
+  const capacity=Math.max(600,seconds)*HZ
+  track.charge??=capacity
+  if(p.light&&track.charge>0)track.charge--
+  p.battery=Math.ceil(100*track.charge/capacity)
+  if(!p.battery)p.light=false
+}
+export function cancel(p){
+  p.work='';p.progress=0
+}
+export function spill(room,p,id,sounds){
+  cancel(p)
+  if(room.can.holder===id)sounds.push(handleCan(room.can,p,id,'drop',room.world))
+  for(const item of room.state.items.values())if(item.holder===id){
+    Object.assign(item,{holder:'',x:p.x,z:p.z})
+    sounds.push(noise('drop',p,id))
+  }
+}
+export function task(room,p,id,b,input,sounds){
+  const {state:s,world,can}=room
+  const items=[...s.items.values()]
+  const hold=input.swap?'swap':input.hold?'insert':''
+  if(!hold)b.done=false
+  if(!hold||input.a||input.b||p.work!==hold)cancel(p)
+  if(input.item==='throw'){
+    cancel(p)
+    handleCan(can,p,id,'throw',world)
+    return
+  }
+  const action=input.swap?{act:'swap',item:items.find(i=>i.holder===id&&i.kind==='battery')}:
+    interact(world,p,items,can,id,s.fuses,input.slot)
+  if(!action){cancel(p);return}
+  const {act,item,door}=action
+  if(act===hold&&item&&!input.a&&!input.b){
+    if(b.done)return
+    p.work=act
+    if(++p.progress===1)sounds.push(noise(act,p,id))
+    if(p.progress<settings[act+'Ticks'])return
+    s.items.delete(item.id)
+    cancel(p);b.done=true
+    if(act==='swap'){
+      b.charge=undefined;p.battery=100
+    }else if(++s.fuses===3){
+      room.powerTick=s.tick
+      unlock(world,world.doors.find(d=>d.requires==='power'))
+    }
+    return
+  }
+  cancel(p)
+  if(!input.item)return
+  if(act==='ledger'){
+    s.phase='ledger';s.carrier=id
+  }else if(act==='unlock'&&item){
+    unlock(world,door);s.items.delete(item.id)
+  }else if(act==='door'&&s.tick>=(door.ready??0)){
+    const bodies=[...s.players.values()].filter(p=>!p.out)
+    bodies.push(...room.night.state.ghosts.filter(g=>g.active),...items.filter(i=>!i.holder))
+    if(!can.holder)bodies.push(can)
+    const event=operate(world,door,id,bodies)
+    if(event){sounds.push(event);door.ready=s.tick+8}
+  }else if(act==='pickup'||act==='drop'){
+    if(item.kind==='can'){
+      const event=handleCan(can,p,id,act,world)
+      if(event)sounds.push(event)
+    }else{
+      if(act==='pickup')item.holder=id
+      else Object.assign(item,{holder:'',x:p.x,z:p.z})
+      sounds.push(noise(act,act==='pickup'?item:p,id))
+    }
+  }
+}
+export function powerStage(s,start){
+  return s.fuses===3?Math.min(lights.length,1+Math.floor((s.tick-start)/HZ)):0
+}

@@ -1,0 +1,83 @@
+import {HZ} from './fixed.mjs'
+import {clear,distance,facing,navigator,walkable} from './navigation.mjs'
+import {roomAt,LOCKED,JAMMED,OPEN,doorLabel} from './world.mjs'
+
+export const settings={batterySeconds:900,dawnHour:6,insertTicks:3*HZ,swapTicks:1.5*HZ}
+export const lights=['offices','hall','break','dock','records']
+export const isLit=(world,p,stage)=>lights.slice(0,stage).includes(roomAt(world,p)?.id)
+export const names={fuse:'Fuse',key:'Office key',battery:'Battery',can:'Tin can'}
+export function placeItems(world){
+  let seed=(world.seed^0x87acdef1)>>>0
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+  const rooms=world.rooms.filter(r=>r.id!=='hall'&&!r.locked)
+  const items=[]
+  const keyRoom=rooms[Math.floor(rand()*rooms.length)]
+  for(const r of rooms){
+    const slots=r.items.slice()
+    for(const kind of ['fuse','battery',...(r===keyRoom?['key']:[])]){
+      let roll=rand()*slots.reduce((n,s)=>n+s[2],0)
+      const i=slots.findIndex(s=>(roll-=s[2])<0)
+      const [[x,z]]=slots.splice(i,1)
+      items.push({id:kind+'-'+r.id,kind,x:r.x+x,z:r.z+z,holder:''})
+    }
+  }
+  return items
+}
+
+// Operable shutters can be raised from either side. Prove that all tasks
+// are reachable in order, without mutating any live locks.
+export function validate(world,items){
+  const start=world.spawns[0]
+  const reach=navigator(world.navMap,.37)
+  const fuses=items.filter(i=>i.kind==='fuse')
+  const rooms=new Set(fuses.map(i=>roomAt(world,i)?.id))
+  if(fuses.length!==3||rooms.size!==3||rooms.has('hall')||!items.some(i=>i.kind==='key')||
+      !items.some(i=>i.kind==='battery')||!items.every(i=>reach(start,i).length))return false
+  const panel={x:world.panel.x-1.15,z:world.panel.z}
+  if(!reach(start,panel).length||!clear(world,panel,world.panel))return false
+  // Both portals and the desk approach share the same central aisle.
+  const power=world.doors.find(d=>d.requires==='power'),office=world.doors.find(d=>d.requires==='key')
+  const approach={x:power.x,z:power.z-1},desk={x:world.ledger.x,z:world.ledger.z-1}
+  return !!reach(start,approach).length&&office.z>power.z&&office.z<desk.z&&
+    clear({blocks:world.walls},approach,desk,.37)&&clear(world,desk,world.ledger)
+}
+export function inventory(items,can,id){
+  const pack=items.filter(i=>i.holder===id)
+  if(can.holder===id)pack.push({...can,kind:'can',id:'can'})
+  return pack
+}
+export function interact(world,p,items,can,id,count,slot){
+  const bag=inventory(items,can,id)
+  const has=kind=>bag.find(i=>i.kind===kind)
+  const facingTarget=(t,r=1.85)=>distance(p,t)<r&&(distance(p,t)<.48||Math.cos(facing(p,t)-p.yaw)>.62)
+  const near=t=>facingTarget(t)&&clear(world,p,t)
+  if(count<3&&near(world.panel))return {act:'insert',item:has('fuse'),label:has('fuse')?'Hold E · Insert fuse':'Fuse required'}
+  if(count===3&&near(world.ledger))return {act:'ledger',label:'E · Take Shift Ledger'}
+  const candidates=items.filter(i=>!i.holder&&near(i))
+  if(!can.holder&&!can.flight&&!can.airborne&&near(can))candidates.push({...can,kind:'can',id:'can'})
+  const score=i=>distance(p,i)-Math.cos(facing(p,i)-p.yaw)
+  const item=candidates.sort((a,b)=>score(a)-score(b))[0]
+  if(item&&bag.length<2)return {act:'pickup',item,label:'E · Pick up '+names[item.kind]}
+  const door=world.doors.find(d=>facingTarget(d,2.05)&&Math.abs(p.x-d.x)<1.25&&clear({blocks:world.walls},p,d))
+  if(door){
+    if(door.value===LOCKED){
+      const key=has(door.requires)
+      return {act:'unlock',door,item:key,label:key?'E · Unlock office':door.requires==='power'?'Locked · Restore power':'Office key required'}
+    }
+    return {act:'door',door,label:door.value>JAMMED?doorLabel(door.value):
+      'E · '+(door.value===OPEN?'Close':door.value===JAMMED?'Force jammed door':'Open')}
+  }
+  const drop=bag[slot]??bag[0]
+  if(drop)return {act:'drop',item:drop,label:(item?'Full · ':'')+'E · Drop '+names[drop.kind]}
+}
+
+export function nextTarget(world,items,bag,count){
+  const target=count<3?(bag.some(i=>i.kind==='fuse')?world.panel:items.find(i=>!i.holder&&i.kind==='fuse')):
+    items.find(i=>!i.holder&&i.kind==='key')??world.doors.find(d=>d.requires&&d.value!==OPEN)??world.ledger
+  if(!target)return
+  for(const [dx,dz] of [[0,-1.2],[-1.2,0],[1.2,0],[0,1.2],[0,-.6],[0,.6]]){
+    const p={x:target.x+dx,z:target.z+dz}
+    if(walkable(world,p,.37)&&clear({blocks:world.walls},p,target))
+      return {...p,yaw:facing(p,target),pitch:target.kind?.74:.1}
+  }
+}

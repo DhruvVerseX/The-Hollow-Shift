@@ -7,6 +7,7 @@ import {listen,noise} from './noise.mjs'
 import {resolveRun,listener} from './listener.mjs'
 import {clockSettings,punchIn} from './punch-in.mjs'
 import {createNight} from './night.mjs'
+import {validate,placeItems} from './objectives.mjs'
 import {sees} from './brain.mjs'
 
 test('100 seeds reproduce the same chunks and navigable path to the locked threshold',()=>{
@@ -14,13 +15,15 @@ test('100 seeds reproduce the same chunks and navigable path to the locked thres
   for(let i=0;i<100;i++){
     const seed=randomInt(0x100000000),w=buildWorld(seed)
     assert.deepEqual(w,buildWorld(seed))
+    assert.ok(validate(w,placeItems(w)),String(seed))
+    assert.deepEqual(placeItems(w),placeItems(buildWorld(seed)))
     variations.add(w.rooms.map(r=>r.id).join())
     const nav=navigator(w.navMap,.37)
     for(const p of w.spawns)assert.ok(walkable(w,p,.37))
-    for(const r of w.rooms)for(const [x,z] of [...r.nav,...r.patrol]){
+    for(const r of w.rooms.filter(r=>!r.locked))for(const [x,z] of [...r.nav,...r.patrol]){
       assert.ok(nav(w.spawns[0],{x:r.x+x,z:r.z+z}).length,'seed '+seed+' '+r.id)
     }
-    const d=w.doors.at(-1)
+    const d=w.doors.find(d=>d.requires==='power')
     assert.equal(operate(w,d,'test'),undefined)
     assert.equal(d.value,LOCKED)
     assert.ok(nav(w.spawns[0],{...d,z:d.z-1}).length)
