@@ -35,3 +35,7 @@ Greta Voss, her inspection stick and the tin can use original geometry and mater
 ## Milestone 5A
 
 Loading Dock, Break Room & Lockers, Offices, steel shutters, signs, floor lightmaps and synthesized shutter noises are original project work. The rooms reuse the existing CC0 concrete, rusty metal and night environment listed above.
+
+## Milestone 5B
+
+Records Wing furniture, the ledger, electrical panel, inventory props and labels are original project work. Room surfaces reuse the CC0 materials above. Generator hum, fuse and battery cues use Web Audio synthesis.

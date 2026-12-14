@@ -1,6 +1,6 @@
-# The Hollow Shift · Milestone 5A
+# The Hollow Shift · Milestone 5B
 
-Four playable rooms connect to a locked Records Wing in solo play and two-player co-op. See [the Part A guide](MILESTONE-5A.md) for seed replay, doors, navigation and benchmarks. Next.js serves the client. A separate Colyseus process owns the shared simulation. Read [the co-op guide](MILESTONE-3.md) for tests and [the setup guide](DEPLOY.md) for LAN, Railway and Vercel instructions.
+Restore the mill’s power and reach the ledger before dawn. See [the objective walkthrough](MILESTONE-5B.md) for controls, a reproducible route, Stop ghosts and benchmark results. The [Part A guide](MILESTONE-5A.md) documents the earlier layout. Next.js serves the client. A separate Colyseus process owns the shared simulation. Read [the co-op guide](MILESTONE-3.md) for tests and [the setup guide](DEPLOY.md) for LAN, Railway and Vercel instructions.
 
 See [Greta's playtest guide](MILESTONE-4.md) for sound ranges, decoy controls, stamina, server settings and measurements. The default shift runs both ghosts. The solo room can also run [Greta alone](http://localhost:3000/?ghosts=listener) or [Walter alone](http://localhost:3000/?ghosts=punch-in).
 
@@ -20,6 +20,8 @@ For both solo and co-op, start `bun run server` in a second terminal. The server
 Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. After changes in game/ run `bun run game` and refresh. For production run `bun run build` followed by `bun run start`. The game bundle is generated locally. All seven CC0 assets are included. See [CREDITS.md](CREDITS.md) for authors, licenses, filenames and direct download links.
 
 - Click the canvas for mouse look. Move with WASD, toggle the light with F, release the cursor with Esc. P toggles FPS. C toggles crouch, N makes a clank, G shows patrol debug and R restarts the shift. Esc releases the cursor while the clock continues.
+- Press H to stop or resume ghosts as host, or release the mouse with Esc and use the Stop ghosts button. The clock continues.
+- Select an inventory slot with 1 or 2. Face an object and press E to interact. Look away and press E to drop. Hold E at the fuse panel for 3 seconds. Hold X to replace a battery.
 - Hold Shift to sprint. E operates a nearby shutter or picks up and drops the reusable tin can near spawn. Aim and left-click to throw. G displays ghost targets, hearing and recent noise rings.
 - On touch screens use the left stick and drag the scene to look. Tap the flashlight at bottom right. Landscape gives the widest view.
 - Rendering targets 60 FPS and pauses when the document is hidden. P reports rendered frames, excluding skipped browser callbacks.

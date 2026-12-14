@@ -78,6 +78,6 @@ export function nextTarget(world,items,bag,count){
   for(const [dx,dz] of [[0,-1.2],[-1.2,0],[1.2,0],[0,1.2],[0,-.6],[0,.6]]){
     const p={x:target.x+dx,z:target.z+dz}
     if(walkable(world,p,.37)&&clear({blocks:world.walls},p,target))
-      return {...p,yaw:facing(p,target),pitch:target.kind?.74:.1}
+      return {...p,yaw:facing(p,target),pitch:target.kind ? .74 : target===world.ledger ? .36 : .1}
   }
 }

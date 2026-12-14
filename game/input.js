@@ -42,6 +42,7 @@ export function controls(canvas,camera,light,actions){
   }
   window.onkeydown=e=>{
     if(document.querySelector('#lobby').open||e.target.id==='code')return
+    if(!e.repeat&&e.code==='KeyH'){document.getElementById('freeze').click();return}
     if(!e.repeat&&e.code==='KeyM'){actions.metrics();return}
     if(!e.repeat&&e.code==='KeyR'){actions.restart();return}
     if(actions.lost())return

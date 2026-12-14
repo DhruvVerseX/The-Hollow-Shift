@@ -35,6 +35,8 @@ async function start(){
 }
 try{
   await start()
+  await key('h')
+  await page.locator('#freeze').filter({hasText:'Resume ghosts'}).waitFor()
   await walk('w',5100)
   await walk('a',920)
   await walk('w',()=>prompt('jammed'))
@@ -54,10 +56,15 @@ try{
   await page.click('#leave')
   await start()
   await walk('d',280)
-  await walk('s',()=>prompt('Open'))
+  // Turn to face the south shutter before using it.
+  await page.click('#view',{position:{x:800,y:400}})
+  await page.waitForFunction(()=>!!document.pointerLockElement)
+  await page.evaluate(()=>document.dispatchEvent(new MouseEvent('mousemove',{movementX:1309})))
+  await walk('w',()=>prompt('Open'))
   await key('e');await prompt('Close')
-  await walk('s',()=>room('Break Room'))
-  await walk('s',2550)
+  await walk('w',()=>room('Break Room'))
+  await walk('w',2550)
+  await page.evaluate(()=>document.exitPointerLock())
   await sample('lockers')
   assert.deepEqual(errors,[])
 }finally{

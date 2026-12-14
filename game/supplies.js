@@ -41,7 +41,7 @@ export function supplies(scene,mill){
   for(const x of [-.33,0,.33]){
     part(steel,.25,.65,.07,panel,x,-.08,-.117)
     sockets.push(part(red,.11,.38,.09,panel,x,-.08,-.17))
-    for(const side of [-1,1])part(dark,.17,.09,.09,panel,x,-.08+side*.22,-.17)
+    for(const side of [-1,1])part(dark,.17,.09,.09,panel,x,-.08+side*.22,-.183)
   }
   const book=part(cover,.66,.124,.77)
   part(page,.646,.071,.75,book,0,0,-.018)
