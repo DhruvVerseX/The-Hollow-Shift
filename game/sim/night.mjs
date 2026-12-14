@@ -1,6 +1,6 @@
 import {DT} from './fixed.mjs'
-import {navigator} from './navigation.mjs'
-import {createGhost,updateGhost} from './brain.mjs'
+import {navigator,distance,clear,forward,walkable,point} from './navigation.mjs'
+import {createGhost,updateGhost,enter} from './brain.mjs'
 
 export function createNight(map,configs,clock){
   const nav=navigator(map)
@@ -38,7 +38,8 @@ export function createNight(map,configs,clock){
             job.warned=true
             job.due=Math.max(job.time,state.seconds+(trigger.lead-DT)*clock.secondsPerSecond)
           }
-          if(state.seconds>=job.due){
+          if(state.seconds>=job.due&&!ghosts.some(other=>other!==g&&other.active&&
+            distance(other,movement.route[job.index])<.86)){
             const {index}=pending.shift()
             const alert=g.alert
             Object.assign(g,createGhost(g.config),movement.route[index],{alert,index,active:true,state:'Patrol'})
@@ -49,10 +50,44 @@ export function createNight(map,configs,clock){
         }
       }
       if(!g.active&&trigger.activate==='clock')continue
+      const before=point(g)
       updateGhost(g,{player,players,sounds,ledger,signals,map,nav,elapsed:tick*DT,seconds:state.seconds},events)
+      if(g.active){
+        separate(g,before,ghosts,map)
+        const interval=g.config.taps?.[g.state]
+        if(interval){
+          g.tapAge=(g.tapAge??0)+DT
+          if(g.tapAge>=interval){
+            g.tapAge=0
+            events.push({type:'tap',id:g.config.id,...point(g),state:g.state})
+          }
+        }
+      }
     }
     state.caught=!players&&events.some(e=>e.type==='caught')
     return events
   }
   return {state,step}
+}
+
+// Actors move sequentially. Test each proposed position against all other
+// bodies, including actors that have already moved this tick.
+function separate(g,before,ghosts,map){
+  const free=p=>ghosts.every(other=>other===g||!other.active||distance(p,other)>=.75)
+  if(free(g)){g.blocked=0;return}
+  const stride=distance(g,before)
+  Object.assign(g,before);g.path=[];g.goal=null
+  g.blocked=(g.blocked??0)+DT
+  for(const angle of [1.17,1.65,-1.65,Math.PI]){
+    const p=forward(before,g.yaw+angle,stride)
+    if(free(p)&&walkable(map,p)&&clear(map,before,p,.32)){
+      Object.assign(g,p)
+      break
+    }
+  }
+  if(g.blocked>1.6){
+    if(g.state==='Patrol')g.index=(g.index+1)%g.config.movement.route.length
+    else if(g.state!=='Hunt')enter(g,'Cooldown')
+    g.blocked=0
+  }
 }

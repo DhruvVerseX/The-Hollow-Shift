@@ -1,3 +1,4 @@
+import {listen} from './noise.mjs'
 import {DT} from './fixed.mjs'
 import {distance,point,forward,facing,clear,walkable} from './navigation.mjs'
 
@@ -6,17 +7,18 @@ export function createGhost(config){
   return {config,...route[0],yaw:facing(route[0],route[1]??route[0]),index:0,
     state:'Idle',age:0,alert:0,active:false,travel:0,path:[],last:null,goal:null,search:null,sweep:0,seen:false,heard:false}
 }
-function enter(g,state){
+export function enter(g,state){
   g.state=state;g.age=0;g.path=[];g.goal=null;g.search=null;g.sweep=0
 }
 
 export function rangeFor(config,p){
   const {vision,weakness}=config
+  if(weakness.hiddenWhenDarkAndLow&&p.crouched&&!p.light)return 0
   return vision.enabled?vision.range*(p.light?1:weakness.darkRange)*(p.crouched?weakness.crouchRange:1):0
 }
 export function sees(g,p,map){
   const {vision}=g.config,d=distance(g,p)
-  return vision.enabled&&d<=rangeFor(g.config,p)&&
+  return vision.enabled&&rangeFor(g.config,p)>0&&d<=rangeFor(g.config,p)&&
     (d<.001||Math.cos(facing(g,p)-g.yaw)>=Math.cos(vision.angle*Math.PI/360))&&
     clear(map,g,p,0,vision.eye,p.crouched?.86:1.64)
 }
@@ -59,8 +61,13 @@ export function updateGhost(g,world,events){
   g.seen=!!player
   g.target=player?.id??''
   player??=crew[0]
-  const sound=hearing.radius>0&&sounds.find(s=>hearing.sounds.includes(s.kind)&&distance(g,s)<=hearing.radius)
+  const sound=world.elapsed<(c.investigationGrace??0)?undefined:listen(g,sounds,map)
   g.heard=!!sound
+  if(hearing.memory){
+    // Sight can confirm a recent sound, but never starts an investigation.
+    g.target=g.focus??''
+    if(g.seen&&player.id!==g.focus)g.seen=false
+  }
   const stimuli={...signals,seen:g.seen&&player,heard:sound,ledger:ledger&&player}
   const stimulus=keys=>keys.map(k=>stimuli[k]).find(Boolean)
   if(!g.active){
@@ -73,6 +80,9 @@ export function updateGhost(g,world,events){
   if(c.decide?.(g,world,helper,events))return
   const evidence=stimulus(trigger.investigate),confirmed=stimulus(trigger.hunt)
   g.alert=Math.max(0,Math.min(100,g.alert+DT*(g.seen?25:g.heard?12:-4)+(sound?8:0)))
+  if(hearing.memory&&trigger.investigate.includes('heard')){
+    return investigateSound(g,world,sound,crew,events)
+  }
   if(g.state==='Cooldown'){
     if(g.age>=c.cooldown)enter(g,'Patrol')
     return
@@ -114,5 +124,73 @@ export function updateGhost(g,world,events){
           events.push({type:'caught',id:c.id,playerId:player.id})
         else move(g,g.last,movement.chase,nav)
       }
+  }
+}
+
+// Acoustic pursuit is anchored to the last stimulus. Never seek a silent
+// player's live coordinates unless the short confirmation cone sees them.
+function investigateSound(g,world,sound,crew,events){
+  const {nav,map,elapsed}=world
+  const c=g.config,{hearing,movement}=c
+  const reaction=1+g.alert/100
+  const decoy=sound&&hearing.decoys.includes(sound.kind)
+  if(sound){
+    const focus=decoy?'decoy':sound.source
+    const changed=focus!==g.focus
+    g.focus=g.target=focus
+    g.last=point(sound);g.contact=elapsed
+    if(changed||decoy||g.state==='Patrol'||g.state==='Cooldown'){
+      enter(g,'Suspicious');g.engaged=elapsed
+    }
+  }
+  if(g.state==='Patrol')return patrol(g,nav)
+  if(g.state==='Cooldown'){
+    if(g.age>=c.cooldown)enter(g,'Patrol')
+    return
+  }
+  const target=crew.find(p=>p.id===g.focus)
+  const visible=target&&sees(g,target,map)
+  g.seen=!!visible
+  const concealed=target&&c.weakness.hiddenWhenDarkAndLow&&target.crouched&&!target.light
+  if(visible){g.last=point(target);g.contact=elapsed}
+  const contact=target&&!concealed&&elapsed-g.contact<hearing.memory
+  const close=distance(g,g.last)<hearing.confirmRange
+  if(g.state==='Suspicious'){
+    if(elapsed-g.engaged>hearing.timeout||!walkable(map,g.last)){
+      g.target=g.focus='';enter(g,'Cooldown');return
+    }
+    move(g,g.last,movement.investigate,nav)
+    if(!g.path.length&&distance(g,g.last)>.32){
+      g.target=g.focus='';enter(g,'Cooldown');return
+    }
+    if(distance(g,g.last)<.22||(contact&&close&&g.age>=c.reaction/reaction))enter(g,'Search')
+    return
+  }
+  if(g.state==='Hunt'){
+    if(!contact){
+      enter(g,'Search')
+    }else{
+      if(distance(g,target)<=c.catchRadius&&clear(map,g,target)&&
+        (visible||distance(target,g.last)<c.catchRadius)){
+        events.push({type:'caught',id:c.id,playerId:target.id})
+      }else move(g,g.last,movement.chase,nav)
+      return
+    }
+  }
+  if(g.state==='Search'){
+    if(contact&&close&&g.age>=c.confirm/reaction&&elapsed>=c.graceSeconds){
+      enter(g,'Hunt');return
+    }
+    if(sound&&!close){g.engaged=elapsed;enter(g,'Suspicious');return}
+    if(g.age>=c.searchTime*reaction){
+      g.focus=g.target='';enter(g,'Cooldown');return
+    }
+    if(!g.search||sound||visible)g.search=g.last
+    if(!contact&&distance(g,g.search)<.18){
+      const probe=forward(g.last,++g.sweep*2.4,c.searchRadius*reaction)
+      if(walkable(map,probe))g.search=probe
+    }
+    move(g,g.search,movement.investigate,nav)
+    if(!g.path.length&&distance(g,g.search)>.18)g.search=g.last
   }
 }
