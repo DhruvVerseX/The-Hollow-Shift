@@ -6,16 +6,26 @@ export function noise(kind,position,source){
   if(!Object.hasOwn(radii,kind))throw Error('Unknown noise: '+kind)
   return {type:'noise',kind,source,x:position.x,z:position.z,radius:radii[kind]}
 }
+export function doorGain(map,a,b){
+  if(!map?.barriers?.length)return 1
+  for(const block of map.barriers){
+    // The strike itself radiates to both sides of its own door.
+    if((b.kind==='open'||b.kind==='close')&&b.z===(block[2]+block[3])/2)continue
+    if(!clear({blocks:[block]},a,b))return .18
+  }
+  return 1
+}
 export function listen(g,sounds,map){
   const {hearing}=g.config
   if(!hearing.radius)return
   let best,nearest=Infinity
   for(const sound of sounds){
-    if(!hearing.sounds.includes(sound.kind))continue
+    if(sound.source===g.config.id||!hearing.sounds.includes(sound.kind))continue
     const d=distance(g,sound)
     const reach=Math.min(hearing.radius,sound.radius??radii[sound.kind]??hearing.radius)
     if(d>=nearest||d>reach)continue
-    if(!clear(map,g,sound)&&d>reach*(hearing.occlusion??1))continue
+    const gain=doorGain(map,g,sound)
+    if(d>reach*(gain<1?gain:clear(map,g,sound)?1:hearing.occlusion??1))continue
     best=sound;nearest=d
   }
   return best

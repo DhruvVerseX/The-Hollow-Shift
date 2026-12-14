@@ -1,0 +1,29 @@
+import {blocks,spawn} from './layout.mjs'
+
+// Local x is centred, z runs south to north. Door sockets are aligned
+// during assembly. Obstacles are shared by the renderer and simulation.
+function chunk(id,name,width,length,height,fog,collision,options={}){
+  return {id,name,width,length,height,fog,light:.94,collision,
+    ports:{south:0,north:0},nav:[[0,1],[0,length-1]],
+    patrol:[[0,length/2]],spawns:[],items:[[1,length*.3]],...options}
+}
+export const hall=chunk('hall','Weaving Hall',16,32,6.44,.062,blocks,{
+  ports:{south:-1.6,north:-4.9},nav:[[-1.6,1],[-4.9,31]],
+  spawns:Array.from({length:4},(_,i)=>[spawn.x+1.45*i,spawn.z]),
+  items:[[-1.74,4.43]],patrol:[[-1.6,14],[-4.9,23]]
+})
+export const wings=[
+  chunk('dock','Loading Dock',14,16,5.7,.079,[
+    [-6.6,-3.4,2,5,2.6],[-5.3,-2.3,9,12,1.5],[2,5.8,5,8,2.8],[3.1,6.6,12,14,1.5]
+  ],{light:1.03,patrol:[[-1,7],[1,12]]}),
+  chunk('break','Break Room & Lockers',10,12,3.55,.089,[
+    [-4.9,-4,1,11,2.25],[4,4.9,1,11,2.25],
+    [-3,-1.3,3,6,.94],[1.3,3,6.5,9.5,.94]
+  ],{patrol:[[.4,4],[-.55,8]]}),
+  chunk('offices','Offices',6,18,3.35,.084,[
+    [-2.9,-1.95,3,5,1.49],[1.9,2.9,9,11,1.49],[-2.9,-1.95,14,16,1.49]
+  ],{light:.88,patrol:[[0,6],[.5,13]]})
+]
+export const records=chunk('records','Records Wing',6,5,3.4,.11,[],{
+  ports:{south:0},items:[],nav:[],patrol:[],locked:true
+})

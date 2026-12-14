@@ -32,7 +32,9 @@ function move(g,goal,speed,nav){
   const d=distance(g,next),step=Math.min(d,speed*DT)
   if(d>.0001){
     g.yaw=facing(g,next)
-    Object.assign(g,forward(g,g.yaw,step))
+    const dest=forward(g,g.yaw,step)
+    if(nav.allow&&!nav.allow(g,dest))return
+    Object.assign(g,dest)
     g.travel+=step
   }
   if(step>=d)g.path.shift()
@@ -164,7 +166,7 @@ function investigateSound(g,world,sound,crew,events){
     (c.trigger.hunt.includes('heard')||(visible&&c.trigger.hunt.includes('seen')))
   const close=distance(g,g.last)<hearing.confirmRange
   if(g.state==='Suspicious'){
-    if(elapsed-g.engaged>hearing.timeout||!walkable(map,g.last)){
+    if(elapsed-g.engaged>hearing.timeout||!walkable(map.navMap??map,g.last)){
       g.target=g.focus='';enter(g,'Cooldown');return
     }
     move(g,g.last,movement.investigate,nav)

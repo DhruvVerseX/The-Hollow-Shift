@@ -6,7 +6,7 @@ import {fixedLoop,DT,HZ} from '../game/sim/fixed.mjs'
 import {noise,footfall,handleCan,newCan,fly} from '../game/sim/noise.mjs'
 import {resolveRun,defaultRun} from '../game/sim/listener.mjs'
 import {clockSettings} from '../game/sim/punch-in.mjs'
-import {hallMap,spawn} from '../game/sim/layout.mjs'
+import {buildWorld,routes,nearbyDoor,operate,tickDoors} from '../game/sim/world.mjs'
 import {movePlayer} from '../game/sim/move.mjs'
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -27,6 +27,7 @@ export class MillRoom extends Room {
     this.rules={...defaults,...this.constructor.rules}
     this.clockSettings={...clockSettings}
     if(this.rules.solo){
+      if(Number.isInteger(options.seed)&&options.seed>=0&&options.seed<=0xffffffff)this.rules.seed=options.seed
       const scale=Number(options.clock)
       if(scale>=1&&scale<=40)this.clockSettings.secondsPerSecond=scale
       const selected=this.rules.ghosts.filter(id=>options.ghosts?.includes?.(id))
@@ -72,7 +73,7 @@ export class MillRoom extends Room {
   async onLeave(c,consented){
     const id=c.sessionId,p=this.state.players.get(id)
     if(!p)return
-    if(this.can?.holder===id)this.deferred.push(handleCan(this.can,p,id,'drop',hallMap))
+    if(this.can?.holder===id)this.deferred.push(handleCan(this.can,p,id,'drop',this.world))
     p.connected=false
     this.inputs.delete(id)
     if(this.state.host===id)this.state.host=this.connected()[0]?.[0]??''
@@ -92,11 +93,13 @@ export class MillRoom extends Room {
     const s=this.state
     this.lock()
     s.phase='running';s.round++;this.startTick=s.tick
-    this.night=createNight(hallMap,resolveRun(this.rules.ghosts),this.clockSettings)
-    this.can=newCan();this.deferred=[]
+    s.seed=this.rules.seed??randomInt(0x100000000)
+    this.world=buildWorld(s.seed)
+    this.night=createNight(this.world,routes(this.world,resolveRun(this.rules.ghosts)),this.clockSettings)
+    this.can={...newCan(),...this.world.can};this.deferred=[]
     for(const g of this.night.state.ghosts)if(!s.ghosts.has(g.config.id))s.ghosts.set(g.config.id,new Ghost())
     for(const [id,p] of s.players){
-      Object.assign(p,{x:spawn.x+1.45*p.slot,z:spawn.z,yaw:.015,pitch:-.022,
+      Object.assign(p,{...this.world.spawns[p.slot],yaw:.015,pitch:-.022,
         crouched:false,light:true,out:false,ack:0,stamina:100,exhausted:false,sprinting:false})
       this.inputs.set(id,{queue:[],lastNoise:-Infinity})
     }
@@ -105,6 +108,7 @@ export class MillRoom extends Room {
   syncGhost(){
     const {seconds,ghosts}=this.night.state
     this.state.seconds=Math.floor(seconds)
+    for(const d of this.world.doors)this.state.doors.set(d.id,d.value)
     const {x,z,y,holder,flight}=this.can
     Object.assign(this.state.can,{x,z,y,holder,airborne:!!flight})
     for(const g of ghosts){
@@ -122,20 +126,32 @@ export class MillRoom extends Room {
       return
     }
     const players=[],sounds=this.deferred.splice(0)
-    const impact=fly(this.can,hallMap)
+    tickDoors(this.world)
+    const impact=fly(this.can,this.world)
     if(impact)sounds.push(impact)
     for(const [id,p] of connected){
       if(p.out)continue
       const b=this.inputs.get(id),input=b.queue.shift()
       // Never integrate more than one sample per player per server tick.
       if(input){
-        const travel=movePlayer(p,input);p.ack=input.seq
+        const travel=movePlayer(p,input,DT,this.world);p.ack=input.seq
         const step=footfall(b,p,travel,id)
         if(step)sounds.push(step)
         if(input.item){
-          const action=input.item==='pickup'&&this.can.holder===id?'drop':input.item
-          const item=handleCan(this.can,p,id,action,hallMap)
-          if(item)sounds.push(item)
+          const door=input.item==='pickup'&&nearbyDoor(this.world,p,this.can)
+          if(door){
+            if(s.tick>=(door.ready??0)){
+              const bodies=[...s.players.values()].filter(p=>!p.out)
+              bodies.push(...this.night.state.ghosts.filter(g=>g.active))
+              if(!this.can.holder)bodies.push(this.can)
+              const event=operate(this.world,door,id,bodies)
+              if(event){sounds.push(event);door.ready=s.tick+8}
+            }
+          }else{
+            const action=input.item==='pickup'&&this.can.holder===id?'drop':input.item
+            const item=handleCan(this.can,p,id,action,this.world)
+            if(item)sounds.push(item)
+          }
         }
         if(input.noise&&s.tick-b.lastNoise>=6){
           b.lastNoise=s.tick
@@ -154,11 +170,12 @@ export class MillRoom extends Room {
     const events=this.night.step({players,sounds})
     this.syncGhost()
     for(const e of events){
-      if(e.type==='caught'){
+      if(e.type==='noise')this.deferred.push(e)
+      else if(e.type==='caught'){
         const victim=s.players.get(e.playerId)
         if(victim){
           victim.out=true;victim.sprinting=false
-          if(this.can.holder===e.playerId)this.deferred.push(handleCan(this.can,victim,e.playerId,'drop',hallMap))
+          if(this.can.holder===e.playerId)this.deferred.push(handleCan(this.can,victim,e.playerId,'drop',this.world))
         }
         this.broadcast('event',e)
         if(this.rules.teamWipeOnCatch)for(const p of s.players.values())p.out=true

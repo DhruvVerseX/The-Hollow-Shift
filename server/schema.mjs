@@ -17,8 +17,8 @@ defineTypes(Can,{x:'float32',z:'float32',y:'float32',holder:'string',airborne:'b
 export class ShiftState extends Schema {
   constructor(){
     super()
-    Object.assign(this,{players:new MapSchema(),ghosts:new MapSchema(),can:new Can(),host:'',phase:'lobby',round:0,tick:0,seconds:79200})
+    Object.assign(this,{seed:0,doors:new MapSchema(),players:new MapSchema(),ghosts:new MapSchema(),can:new Can(),host:'',phase:'lobby',round:0,tick:0,seconds:79200})
   }
 }
-defineTypes(ShiftState,{players:{map:Player},ghosts:{map:Ghost},can:Can,host:'string',phase:'string',
+defineTypes(ShiftState,{seed:'uint32',doors:{map:'uint8'},players:{map:Player},ghosts:{map:Ghost},can:Can,host:'string',phase:'string',
   round:'uint32',tick:'uint32',seconds:'uint32'})

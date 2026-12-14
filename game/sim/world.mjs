@@ -1,0 +1,105 @@
+import {hall,wings,records} from './chunks.mjs'
+import {clear,distance} from './navigation.mjs'
+import {noise} from './noise.mjs'
+import {HZ} from './fixed.mjs'
+
+export const halfDoor=1.25
+export const CLOSED=0,OPEN=1,LOCKED=2,JAMMED=3,slideTicks=2*HZ
+export const doorLabel=value=>['Closed','Open','Locked','Jammed'][value]??'Opening'
+const place=(room,[x,z])=>({x:room.x+x,z:room.z+z})
+export function roomAt(world,p){
+  return world.rooms.find(r=>p.z>=r.z&&p.z<r.z+r.length&&Math.abs(p.x-r.x)<=r.width/2)
+}
+export function buildWorld(seed){
+  const order=[...wings]
+  let n=seed>>>0
+  for(let i=order.length-1;i>0;i--){
+    n=(Math.imul(n,1664525)+1013904223)>>>0
+    const j=Math.floor((n/4294967296)*(i+1))
+    ;[order[i],order[j]]=[order[j],order[i]]
+  }
+  const rooms=[order.shift(),hall,...order,records].map(c=>({...c,links:[]}))
+  const doors=[],walls=[]
+  let left=Infinity,right=-Infinity
+  for(const [i,r] of rooms.entries()){
+    const prev=rooms[i-1]
+    r.x=prev?prev.x+prev.ports.north-r.ports.south:hall.ports.south-r.ports.north
+    r.z=prev?prev.z+prev.length:-r.length
+    const {x,z,length,width}=r,a=x-width/2,b=x+width/2,end=z+length
+    left=Math.min(left,a);right=Math.max(right,b)
+    walls.push([a-.12,a+.12,z,end,8],[b-.12,b+.12,z,end,8])
+    for(const [l,h,s,t,y] of r.collision)walls.push([l+x,h+x,s+z,t+z,y])
+    for(const [side,edge,linked] of [['south',z,prev],['north',end,rooms[i+1]]]){
+      if(linked){
+        const mid=x+r.ports[side]
+        walls.push([a,mid-halfDoor,edge-.12,edge+.12,8],[mid+halfDoor,b,edge-.12,edge+.12,8])
+      }else walls.push([a,b,edge-.12,edge+.12,8])
+    }
+    if(prev){
+      const mid=x+r.ports.south
+      const door={id:String(i),x:mid,z,from:prev.id,to:r.id,
+        value:r.locked?LOCKED:r===rooms[2]?JAMMED:CLOSED,
+        block:[mid-halfDoor,mid+halfDoor,z-.12,z+.12,3.2]}
+      doors.push(door);prev.links.push(door);r.links.push(door)
+    }
+  }
+  const bounds=[left,right,rooms[0].z,rooms.at(-1).z+records.length]
+  const navMap={bounds,blocks:[...walls,...doors.filter(d=>d.value===LOCKED).map(d=>d.block)]}
+  const world={seed,rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[1],p)),
+    can:place(rooms[1],hall.items[0])}
+  refresh(world)
+  return world
+}
+function refresh(world){
+  world.barriers=world.doors.filter(d=>d.value!==OPEN).map(d=>d.block)
+  world.blocks=world.walls.concat(world.barriers)
+}
+export function syncDoors(world,values){
+  let changed=false
+  for(const d of world.doors){
+    if(d.value===values[d.id])continue
+    d.value=values[d.id];changed=true
+  }
+  if(changed)refresh(world)
+}
+export function nearbyDoor(world,p,can){
+  if(can&&!can.holder&&!can.airborne&&!can.flight&&distance(can,p)<=1.85&&clear(world,p,can)&&
+    world.doors.some(d=>!clear({blocks:[d.block]},can,can,.4)))return
+  return world.doors.find(d=>distance(p,d)<2.05&&Math.abs(p.x-d.x)<halfDoor&&clear({blocks:world.walls},p,d))
+}
+export function operate(world,d,source,bodies=[]){
+  if(d.value===LOCKED||d.value>JAMMED)return
+  const closing=d.value===OPEN,jammed=d.value===JAMMED
+  if(closing&&bodies.some(p=>!clear({blocks:[d.block]},p,p,.4)))return
+  d.value=closing?CLOSED:jammed?JAMMED+slideTicks:OPEN
+  refresh(world)
+  const event=noise(closing?'close':'open',d,source)
+  if(jammed){event.radius=24;event.jammed=true}
+  return event
+}
+export function tickDoors(world){
+  for(const d of world.doors)if(d.value>JAMMED&&--d.value===JAMMED){
+    d.value=OPEN;refresh(world)
+  }
+}
+// Plan through operable doors. Gate each actual step against the live slab,
+// including when a player closes it after the path was computed.
+export function gateStep(world,g,next,events){
+  for(const d of world.doors){
+    if(d.value===OPEN||clear({blocks:[d.block]},g,next,.32))continue
+    const sound=operate(world,d,g.config.id)
+    if(sound)events.push(sound)
+    return d.value===OPEN
+  }
+  return true
+}
+export function routes(world,configs){
+  const [south,centre,north,far]=world.rooms
+  const points=r=>r.patrol.map(p=>place(r,p))
+  const route=[place(south,south.nav[1]),...points(centre),...points(north),...points(far),...points(south)]
+  return configs.map(c=>{
+    const path=c.trigger.activate==='clock'?route:[...points(north),...points(far),...points(centre).reverse(),...points(south)]
+    const trigger=c.trigger.schedule?{...c.trigger,schedule:c.trigger.schedule.map((s,i)=>({...s,index:[0,3,5][i]??s.index}))}:c.trigger
+    return {...c,trigger,movement:{...c.movement,route:path}}
+  })
+}
