@@ -47,8 +47,20 @@ export function supplies(scene,mill){
   part(page,.646,.071,.75,book,0,0,-.018)
   part(bronze,.047,.136,.78,book,-.27,0,0)
   label('SHIFT LEDGER',.54,.145,book,.035,.065,.065).rotation.x=Math.PI/2
+  const hatch=part(dark,.15,1.6,2.04)
+  for(const z of [-.77,.77])part(steel,.09,1.42,.077,hatch,.081,0,z)
+  for(const y of [-.42,-.21,0,.21,.42])part(bronze,.04,.037,.8,hatch,.084,y,0)
+  label('FURNACE',1.48,.35,hatch,.114,.05,0).rotation.y=-Math.PI/2
+  const gate=label('EXIT',3.2,.8,null,0,0,0)
+  gate.rotation.y=Math.PI
   const meshes=new Map()
   function build(kind){
+    if(kind==='ledger'){
+      const m=part(cover,.36,.46,.11)
+      part(bronze,.037,.47,.13,m,-.134)
+      part(page,.25,.38,.13,m,.03)
+      return m
+    }
     if(kind==='key'){
       const k=part(bronze,.31,.056,.058)
       part(bronze,.135,.066,.15,k,-.15,0)
@@ -66,7 +78,7 @@ export function supplies(scene,mill){
     return b
   }
   function hide(){
-    panel.setEnabled(false);book.setEnabled(false)
+    gate.setEnabled(false);hatch.setEnabled(false);panel.setEnabled(false);book.setEnabled(false)
     for(const m of meshes.values())m.setEnabled(false)
     $('mission').hidden=true
   }
@@ -77,11 +89,16 @@ export function supplies(scene,mill){
     panel.setEnabled(mill.inView(world.panel))
     sockets.forEach((m,i)=>m.material=i<fuses?glass:red)
     book.position.set(world.ledger.x,.99,world.ledger.z+.44)
-    book.setEnabled(mill.inView(world.ledger))
+    const ledger=items.find(i=>i.kind==='ledger')
+    book.setEnabled(!ledger&&!view.ending&&mill.inView(world.ledger))
+    hatch.position.set(world.furnace.x,1.28,world.furnace.z)
+    hatch.setEnabled(!world.furnaceOpen&&mill.inView(world.furnace))
+    gate.position.set(world.exit.x,3.57,world.exit.z-.28)
+    gate.setEnabled(mill.inView(world.exit))
     for(const [id,m] of meshes)if(!items.some(i=>i.id===id))m.setEnabled(false)
     for(const i of items){
       const carrier=i.holder&&players[i.holder]
-      const show=(!i.holder||i.kind==='fuse'&&i.holder!==localId&&carrier)&&mill.inView(carrier||i)
+      const show=(!i.holder||(i.kind==='fuse'||i.kind==='ledger')&&i.holder!==localId&&carrier)&&mill.inView(carrier||i)
       if(!show){meshes.get(i.id)?.setEnabled(false);continue}
       if(!meshes.has(i.id))meshes.set(i.id,build(i.kind))
       const m=meshes.get(i.id)
@@ -90,11 +107,11 @@ export function supplies(scene,mill){
         const a=carrier.yaw
         m.position.set(carrier.x-.27*Math.cos(a)-.14*Math.sin(a),carrier.crouched?.58:1.24,
           carrier.z+.27*Math.sin(a)-.14*Math.cos(a))
-      }else m.position.set(i.x,i.kind==='key'?.05:.16,i.z)
+      }else m.position.set(i.x,i.kind==='ledger'?.24:i.kind==='key'?.05:.16,i.z)
     }
     $('mission').hidden=false
     const inWing=roomAt(world,player)?.id==='records'
-    const goal=fuses<3?'Restore power · '+fuses+'/3 fuses':inWing?'Take the ledger':'Find the Records Wing'
+    const goal=ledger?(ledger.holder===localId?'Burn at furnace or carry out':ledger.holder?'Escort the carrier':'Recover the dropped ledger'):fuses<3?'Restore power · '+fuses+'/3 fuses':inWing?'Take the ledger':'Find the Records Wing'
     text('goal',goal)
     const minutes=Math.max(0,Math.ceil((dawn-seconds)/60))
     text('remaining',Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'m until dawn'+(view.paused?' · Ghosts stopped':''))

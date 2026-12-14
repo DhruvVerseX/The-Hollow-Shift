@@ -51,7 +51,10 @@ export function controls(canvas,camera,light,actions){
     if(!e.repeat&&e.code==='KeyG')actions.debug()
     if(!e.repeat&&e.code==='KeyE')actions.use()
     if(e.code==='Digit1'||e.code==='Digit2')actions.slot=e.code==='Digit1'?0:1
-    if(!e.repeat&&['KeyT','KeyY'].includes(e.code))actions.skip(e.code==='KeyT'?'next':'hour')
+    if(!e.repeat){
+      const debug={KeyT:'next',KeyY:'hour',KeyJ:'spawn',KeyL:'book',KeyK:'boiler',KeyU:'gate'}
+      if(debug[e.code])actions.skip(debug[e.code])
+    }
     if(!e.repeat&&e.code==='KeyN')actions.noise('clank')
     if(!e.repeat&&e.code==='KeyC')crouch(!crouched)
     if(!e.repeat&&e.code==='KeyF')toggle()

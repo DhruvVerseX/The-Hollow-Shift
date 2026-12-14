@@ -1,3 +1,4 @@
+import {foreman} from './sim/foreman.mjs'
 import {Client} from 'colyseus.js'
 import {movePlayer} from './sim/move.mjs'
 import {DT} from './sim/fixed.mjs'
@@ -7,6 +8,17 @@ import {resolveRun} from './sim/listener.mjs'
 import {doorGain} from './sim/noise.mjs'
 import {clockText} from './debug'
 
+const endings={
+  leave:['Leave it','At dawn the mill is demolished. The night shift stays missing. Nothing changes.'],
+  burn:['Burn it','The last signature turns to ash. For the first time in a year, the Hollow are free.'],
+  take:['Take it out','The broker pays the crew in full. One name appears on the next shift. The carrier is bound.']
+}
+function recordEnding(id){
+  try{
+    localStorage.setItem('greywater.ending.'+id,'seen')
+    return Object.keys(endings).filter(k=>localStorage.getItem('greywater.ending.'+k)).length+' / 3 endings seen'
+  }catch{return 'Shift complete'}
+}
 const $=id=>document.getElementById(id)
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const now=()=>performance.now()
@@ -70,12 +82,12 @@ export function multiplayer(scene,cam,actions,audio,model){
     $('freeze').disabled=!host()||dead
     $('freeze').textContent=s.paused?(host()?'Resume ghosts':'Ghosts stopped'):(host()?'Stop ghosts':'Ghosts active')
     team.querySelector('span').textContent=label
-    caught.querySelector('h2').textContent=s.phase==='ledger'?'Shift Ledger recovered':s.phase==='dawn'?'The wrecking crew arrived':'Clocked out'
+    const ending=endings[s.ending]
+    caught.querySelector('small').textContent=ending?recordEnding(s.ending):'Greywater Mill · Timekeeping'
+    caught.querySelector('h2').textContent=ending?.[0]??(s.phase==='dawn'?'The wrecking crew arrived':'Clocked out')
     if(dead&&!document.body.classList.contains('lost'))document.exitPointerLock?.()
     document.body.classList.toggle('lost',dead)
-    caught.querySelector('p').textContent=s.phase==='ledger'?
-      (s.carrier===room.sessionId?'You hold the Shift Ledger.':'Your teammate holds the Shift Ledger.')+' Something in the building has noticed.':
-      s.phase==='dawn'?'Dawn · restarting shortly':s.phase==='over'?'Crew lost · restarting shortly':'You are out · the shift continues'
+    caught.querySelector('p').textContent=ending?.[1]??(s.phase==='dawn'?'Dawn · restarting shortly':s.phase==='over'?'Crew lost · restarting shortly':'You are out · the shift continues')
     caught.querySelector('button').hidden=!host()
   }
   function accept(snapshot){
@@ -87,7 +99,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     if(state.phase!=='lobby'){
       if(fresh){
         world=buildWorld(state.seed)
-        configs=Object.fromEntries(routes(world,resolveRun(Object.keys(state.ghosts))).map(g=>[g.id,g]))
+        configs=Object.fromEntries(routes(world,resolveRun(Object.keys(state.ghosts).filter(id=>id!==foreman.id))).map(g=>[g.id,g]))
         pending=[];history=[];acc=0;seq=player.ack;previousInput=''
         if(!entering){noise=false;item=0;actions.resetInput();actions.setPose(player)}
         actions.clear()
@@ -99,6 +111,7 @@ export function multiplayer(scene,cam,actions,audio,model){
         pending=[];history=[];actions.resetInput();actions.setPose(player)
         cam.position.x=player.x;cam.position.z=player.z
       }
+      world.dark=state.dark;world.furnaceOpen=state.furnaceOpen
       syncDoors(world,state.doors)
       pending=pending.filter(i=>i.seq>player.ack)
       const reconciled={...player}
@@ -136,7 +149,7 @@ export function multiplayer(scene,cam,actions,audio,model){
       setTimeout(()=>{
         if(room!==next)return
         if(e.type==='noise'||e.type==='tap')actions.cue(e)
-        if(['noise','tap','bell','punch'].includes(e.type))audio.play(e,cam,e.x===undefined?1:doorGain(world,cam.position,e))
+        if(['noise','tap','bell','punch','heavy','trip'].includes(e.type))audio.play(e,cam,e.x===undefined?1:doorGain(world,cam.position,e))
       },latency())
     })
     next.onMessage('pong',t=>{ping=Math.round(now()-t+latency())})
@@ -273,12 +286,12 @@ export function multiplayer(scene,cam,actions,audio,model){
     peers(players,room.sessionId,actions.visible)
     const ghosts=Object.entries(b.ghosts).map(([id,value])=>{
       const g=interpolate(a.ghosts[id],value,t)
-      g.config=configs[id];g.active=g.state!=='Idle'
+      g.config=id===foreman.id?foreman:configs[id];g.active=g.state!=='Idle'
       return g
     })
     const can=interpolate(a.can,b.can,t)
     if(a.can.airborne&&b.can.airborne)can.y=a.can.y+(b.can.y-a.can.y)*t
-    const view={world,items:Object.values(state.items),stage:state.stage,fuses:state.fuses,dawn:state.dawn,phase:state.phase,paused:state.paused,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
+    const view={world,ending:state.ending,items:Object.values(state.items),stage:state.stage,fuses:state.fuses,dawn:state.dawn,phase:state.phase,paused:state.paused,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
     model(view,dt)
     return view
   }

@@ -31,13 +31,16 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   const radar=$('radar'),kit=$('kit'),can=canModel(scene),meter=kit.querySelector('meter')
   let sounds=[],lastTap=-Infinity,debugTime=0
   function hide(){
-    props.hide();audio.hum(false);lamp.intensity=420
+    props.hide();audio.hum(false);audio.drone();lamp.intensity=420
     can.setEnabled(false);kit.hidden=true
     for(const draw of Object.values(models))draw({active:false},0)
   }
   function render(view,dt){
     const now=performance.now()
     if(mill.show(view.world,cam.position,view.stage))invalidate()
+    const foreman=view.ghosts.find(g=>g.config.id==='foreman')
+    if(foreman&&!models.foreman)models.foreman=walter(scene,false,true)
+    audio.drone(view.paused||view.phase!=='running'?null:foreman,cam)
     for(const g of view.ghosts)models[g.config.id]?.(mill.inView(g)?g:{active:false},dt,(now-lastTap)/1000)
     const {can:item,player,localId}=view
     can.setEnabled(!item.holder&&mill.inView(item))
@@ -52,7 +55,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     props.draw(view,actions.slot)
     audio.hum(view.stage>0&&view.phase==='running')
     if(player.battery===0){lamp.setEnabled(false);$('lamp').setAttribute('aria-pressed','false')}
-    lamp.intensity=player.battery<=20&&Math.sin(now*.022)+Math.sin(now*.041)>1.48?72:420
+    lamp.intensity=view.ending==='burn'?0:player.battery<=20&&Math.sin(now*.022)+Math.sin(now*.041)>1.48?72:420
     debugTime-=dt
     if(!radar.hidden&&debugTime<=0){
       sounds=sounds.filter(s=>now-s.start<1800)

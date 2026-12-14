@@ -2,13 +2,13 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {MeshBuilder,Mesh,Color3,PBRMaterial} from './babylon'
 
 // Local +Z is forward. Bake vertex colours into one mesh for each moving joint.
-export function walter(scene,inspector=false){
-  const root=new TransformNode(inspector?'Greta Voss':'Walter Pruett',scene)
+export function walter(scene,inspector=false,chief=false){
+  const root=new TransformNode(chief?'Edmund Harlow':inspector?'Greta Voss':'Walter Pruett',scene)
   const cloth=new PBRMaterial('night shift',scene)
   cloth.metallic=0;cloth.roughness=.95
   cloth.albedoColor=new Color3(.36,.4,.41)
   cloth.emissiveColor=new Color3(.006,.012,.017)
-  const navy=inspector?'#59685b':'#27343a',coal='#111920',leather='#251f1c',skin='#969084',brass='#c09b58'
+  const navy=chief?'#402a21':inspector?'#59685b':'#27343a',coal='#111920',leather='#251f1c',skin=chief?'#514d43':'#969084',brass='#c09b58'
   function joint(parent,x,y,z){
     const node=new TransformNode('joint',scene)
     node.parent=parent;node.position.set(x,y,z)
@@ -46,6 +46,13 @@ export function walter(scene,inspector=false){
     torso.push(['taper','#43514a',0,-.145,0,.39,.61,.59],
       ['box','#b2ae95',0,.32,.243,.238,.55,.02])
   }
+  if(chief){
+    root.scaling.set(1.29,1.17,1.24)
+    cloth.emissiveColor=new Color3(.082,.036,.017)
+    torso.push(['taper',navy,0,-.19,0,.37,.7,.61],
+      ['box',leather,0,.54,0,.66,.14,.38],
+      ['box',brass,0,.35,.247,.085,.09,.04])
+  }
   bake(chest,torso)
   const head=joint(chest,0,.79,.077)
   const hair=inspector?[
@@ -58,6 +65,9 @@ export function walter(scene,inspector=false){
     ['round',leather,0,.068,.086,.27,.029,.21],
     ['box',brass,0,.124,.138,.047,.038,.012]
   ]
+  if(chief)hair.push(['taper',leather,0,.15,0,.28,.17,.36],
+    ['round',brass,0,.066,.018,.45,.039,.42],
+    ['box','#ff831e',0,.013,.129,.146,.019,.017])
   bake(head,[
     ['round',skin,0,0,0,.218,.31,.238],
     ['box',coal,0,.009,.107,.171,.055,.024],

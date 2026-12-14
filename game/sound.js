@@ -11,6 +11,21 @@ export function millAudio(){
       motor.connect(gain).connect(ctx.destination);motor.start()
     }
   }
+  let bass,level
+  function drone(g,camera){
+    if(!ctx)return
+    if(!g){
+      if(bass){bass.stop();bass.disconnect();bass=null}
+      return
+    }
+    if(!bass){
+      bass=ctx.createOscillator();bass.type='triangle';bass.frequency.value=44
+      level=ctx.createGain();level.gain.value=0
+      bass.connect(level).connect(ctx.destination);bass.start()
+    }
+    const d=Math.hypot(g.x-camera.position.x,g.z-camera.position.z)
+    level.gain.setTargetAtTime(.105/(1+(d/9)**2),ctx.currentTime,.14)
+  }
   function enable(){
     if(!window.AudioContext)return
     if(!ctx){
@@ -51,7 +66,13 @@ export function millAudio(){
       source.start(start);source.stop(start+length)
     }
     const kind=event.kind??event.type
-    if(kind==='swap'||kind==='insert'){
+    if(kind==='heavy'){
+      hit(0,137,.66,.19,true);hit(.018,62,.14,.4);hit(.16,447,.24,.13,true)
+    }else if(kind==='trip'){
+      hit(0,860,.55,.09,true);hit(.056,190,.34,.15,true)
+    }else if(kind==='burn'){
+      for(let i=0;i<6;i++)hit(i*.15,310+i*120,.38,.2,true)
+    }else if(kind==='swap'||kind==='insert'){
       hit(0,760,.18,.16,true);hit(.095,kind==='insert'?182:397,.08,.2)
       if(kind==='insert')for(const t of [.24,.44,.65])hit(t,980,.28,.12,true)
     }else if(kind==='open'||kind==='close'){
@@ -84,5 +105,5 @@ export function millAudio(){
       hit(0,1900,.4,.15,true);hit(0,560,.093,.45)
     }else if(kind==='step')hit(0,245,.16,.15,true)
   }
-  return {enable,play,hum}
+  return {enable,play,hum,drone}
 }

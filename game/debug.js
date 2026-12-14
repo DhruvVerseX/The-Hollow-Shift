@@ -1,5 +1,5 @@
 import {isLit} from './sim/objectives.mjs'
-import {doorLabel} from './sim/world.mjs'
+import {SEALED,doorLabel} from './sim/world.mjs'
 import {forward,clear} from './sim/navigation.mjs'
 import {rangeFor} from './sim/brain.mjs'
 
@@ -44,7 +44,7 @@ export function drawDebug(canvas,map,night,player,sounds){
   ctx.restore()
   for(const [i,g] of night.ghosts.entries()){
     const {vision,movement,name}=g.config
-    const color=g.config.hearing.radius?'#91efbe':'#ff7256'
+    const color=g.config.id==='foreman'?'#eb99ff':g.config.hearing.radius?'#91efbe':'#ff7256'
     ctx.save();ctx.beginPath();ctx.rect(0,27,268,284);ctx.clip()
     if(g.active&&g.config.hearing.radius)ring(g,g.config.hearing.radius,color,.76)
     ctx.strokeStyle=color;ctx.setLineDash([4,4]);ctx.beginPath()
@@ -69,26 +69,35 @@ export function drawDebug(canvas,map,night,player,sounds){
     ctx.restore()
     const target=night.players[g.target]
     const label=target?'Crew '+(target.slot+1):g.target||'—'
-    text(name+' / '+g.state.toUpperCase(),329+i*58,color)
-    text('Alert '+g.alert+' · Target '+label,346+i*58)
-    text('Sight '+(g.seen?'YES':'NO')+' · Heard '+(g.heard?'YES':'NO')+' · Ear '+g.config.hearing.radius+'m',363+i*58)
+    text(name+' / '+g.state.toUpperCase(),322+i*40,color)
+    text('Alert '+g.alert+' · Target '+label,337+i*40)
+    if(g.config.id==='foreman'){
+      const book=night.items.find(i=>i.kind==='ledger')
+      const pos=night.players[book?.holder]??book
+      if(pos){ctx.strokeStyle=color;ctx.beginPath();line(g);line(pos);ctx.stroke()}
+    }
   }
   for(const d of map.doors){
-    ctx.fillStyle=['#efae6f','#76f9bb','#ff6556','#f9da76'][d.value]??'#bdd6dd'
+    ctx.fillStyle=d.value===SEALED?'#fa539a':['#efae6f','#76f9bb','#ff6556','#f9da76'][d.value]??'#bdd6dd'
     ctx.fillRect(x(d)-5,z(d)-1.5,10,3)
     ctx.fillText(d.value===2?d.requires.toUpperCase()+' LOCK':doorLabel(d.value).toUpperCase(),158,z(d)+4)
   }
-  for(const i of [...night.items,{...map.panel,kind:'panel'},{...map.ledger,kind:'ledger'}]){
+  const book=night.items.find(i=>i.kind==='ledger')
+  const pos=night.players[book?.holder]??book??map.ledger
+  for(const i of [...night.items.filter(i=>i.kind!=='ledger'),{...map.panel,kind:'panel'},
+    {...map.furnace,kind:'oven'},{...map.exit,kind:'exit'}]){
     if(i.holder)continue
-    const color={fuse:'#5bffcf',battery:'#ff8978',key:'#ffdf66',ledger:'#fff2dd',panel:'#b6ccff'}[i.kind]
+    const color={fuse:'#5bffcf',battery:'#ff8978',key:'#ffdf66',ledger:'#fff2dd',panel:'#b6ccff',oven:'#ff8751',exit:'#e3fdb2'}[i.kind]
     dot(i,color,2)
     ctx.fillText(i.kind[0].toUpperCase(),x(i)+4,z(i)+3)
   }
   dot(player,'#97eeff',4)
   ctx.beginPath();line(player);line(forward(player,player.yaw,1.3));ctx.strokeStyle='#97eeff';ctx.stroke()
+  ring(pos,2.9,'#ffe79e',1)
+  ctx.fillStyle='#ffe79e';ctx.fillText('L',x(pos)-14,z(pos)-2)
   const last=sounds.at(-1)
   text('Light '+(player.light?'ON':'OFF')+' · Noise '+(last?last.kind+' '+last.radius+'m':'—'),454)
   text('SEED '+map.seed+' · '+night.fuses+'/3 · '+(night.stage?'ON '+night.stage+'/5':'OFF'),473)
-  text('F fuse  B cell  K key  P box  L book',490)
+  text('L book · O furnace · E exit',490)
 
 }
