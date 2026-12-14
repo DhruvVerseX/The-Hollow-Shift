@@ -1,3 +1,4 @@
+import {isLit} from './sim/objectives.mjs'
 import {doorLabel} from './sim/world.mjs'
 import {forward,clear} from './sim/navigation.mjs'
 import {rangeFor} from './sim/brain.mjs'
@@ -18,7 +19,7 @@ export function drawDebug(canvas,map,night,player,sounds){
   const [, ,south,north]=map.bounds,scale=273/(north-south)
   const x=p=>95+p.x*scale,z=p=>32+(north-p.z)*scale
   for(const r of map.rooms){
-    ctx.fillStyle=r.locked?'#351c22':'#102734'
+    ctx.fillStyle=isLit(map,r,night.stage)?'#274649':r.locked?'#351c22':'#102734'
     ctx.fillRect(x(r)-r.width*scale/2,z(r)-r.length*scale,r.width*scale,r.length*scale)
     text(r.id.toUpperCase(),z(r)-r.length*scale/2+4)
   }
@@ -54,7 +55,7 @@ export function drawDebug(canvas,map,night,player,sounds){
       ctx.beginPath();line(g)
       for(let j=0;j<=48;j++){
         const angle=g.yaw+(j/48-.5)*vision.angle*Math.PI/180
-        let lo=0,hi=rangeFor(g.config,player)
+        let lo=0,hi=rangeFor(g.config,{...player,lit:isLit(map,player,night.stage)})
         for(let k=0;k<8;k++){
           const mid=(lo+hi)/2,p=forward(g,angle,mid)
           if(!clear(map,g,p,0,vision.eye,player.crouched?.86:1.64))hi=mid
@@ -75,12 +76,19 @@ export function drawDebug(canvas,map,night,player,sounds){
   for(const d of map.doors){
     ctx.fillStyle=['#efae6f','#76f9bb','#ff6556','#f9da76'][d.value]??'#bdd6dd'
     ctx.fillRect(x(d)-5,z(d)-1.5,10,3)
-    ctx.fillText(doorLabel(d.value).toUpperCase(),158,z(d)+4)
+    ctx.fillText(d.value===2?d.requires.toUpperCase()+' LOCK':doorLabel(d.value).toUpperCase(),158,z(d)+4)
+  }
+  for(const i of [...night.items,{...map.panel,kind:'panel'},{...map.ledger,kind:'ledger'}]){
+    if(i.holder)continue
+    const color={fuse:'#5bffcf',battery:'#ff8978',key:'#ffdf66',ledger:'#fff2dd',panel:'#b6ccff'}[i.kind]
+    dot(i,color,2)
+    ctx.fillText(i.kind[0].toUpperCase(),x(i)+4,z(i)+3)
   }
   dot(player,'#97eeff',4)
   ctx.beginPath();line(player);line(forward(player,player.yaw,1.3));ctx.strokeStyle='#97eeff';ctx.stroke()
   const last=sounds.at(-1)
   text('Light '+(player.light?'ON':'OFF')+' · Noise '+(last?last.kind+' '+last.radius+'m':'—'),454)
-  text('SEED '+map.seed+'  ·  E interact',478)
+  text('SEED '+map.seed+' · '+night.fuses+'/3 · '+(night.stage?'ON '+night.stage+'/5':'OFF'),473)
+  text('F fuse  B cell  K key  P box  L book',490)
 
 }

@@ -1,5 +1,6 @@
-import {Mesh,Color3,PBRMaterial} from './babylon'
-import {wings} from './sim/chunks.mjs'
+import {isLit} from './sim/objectives.mjs'
+import {Mesh,Color3,PBRMaterial,PointLight,Vector3} from './babylon'
+import {wings,records} from './sim/chunks.mjs'
 import {texture} from './textures'
 import {buildWorld,roomAt,halfDoor,OPEN,JAMMED,slideTicks} from './sim/world.mjs'
 
@@ -82,7 +83,29 @@ function offices(r,{box,base,black,iron,paper,cold}){
   }
   for(let i=0;i<36;i++)box(paper,Math.sin(i*7)*1.64,.009+i*.0002,1+i*.43,.21,.01,.3).rotation.y=i
 }
-const builders={dock,break:breakRoom,offices}
+function archive(r,{box,iron,black,base,paper,wall}){
+  for(const side of [-1,1]){
+    box(wall,side*2.625,1.8,6,2.75,3.6,.24)
+    box(black,side*3.45,1.1,3,.9,2.2,4)
+    for(let row=0;row<5;row++)for(let i=0;i<4;i++){
+      const z=1.5+i,y=.24+row*.43
+      box(base,side*3,y,z,.09,.4,.96)
+      box(paper,side*2.94,y+.08,z,.04,.09,.26)
+      box(iron,side*2.9,y-.04,z,.12,.05,.29)
+    }
+    box(base,side*1.15,.44,10.12,.66,.88,.96)
+    for(let j=0;j<5;j++)box(paper,side*.98,.94+j*.021,10,.46,.02,.45).rotation.y=.07*j
+    for(let i=0;i<6;i++){
+      const z=7.6+i*.6
+      box(iron,side*3.48,1.19,z,.76,2.38,.13)
+      for(let j=0;j<4;j++)box(base,side*3.48,.18+j*.62,z,.78,.08,.6)
+    }
+  }
+  box(wall,0,3.15,6,2.5,.9,.24)
+  box(iron,0,.88,10.12,3,.08,1.05)
+  box(black,0,.56,10.48,2.45,.55,.08)
+}
+const builders={dock,break:breakRoom,offices,records:archive}
 
 export function millGeometry(scene,kit){
   const {groups,box,lit,wall,base,black,iron,bulb,casters,hallParts,red,rays}=kit
@@ -103,7 +126,7 @@ export function millGeometry(scene,kit){
     return out
   }
   const preview=buildWorld(0)
-  for(const r of wings){
+  for(const r of [...wings,records]){
     const {height:h,width:w,length:l}=r
     const ground=kit.floor(r)
     groups.set(ground.material,[ground])
@@ -114,7 +137,7 @@ export function millGeometry(scene,kit){
       box(iron,side*1.28,h-.33,l/2,.08,.1,l)
       box(ink,side*1.12,.004,l/2,.04,.006,l)
     }
-    for(const z of [0,l])endWall(box,wall,r,z,true)
+    for(const z of [0,l])endWall(box,wall,r,z,!z||r.ports.north!==undefined)
     for(let z=2;z<l;z+=4){
       box(wall,0,h-.12,z,w,.24,.32)
       box(black,0,h-.29,z,1.8,.15,.4)
@@ -125,7 +148,7 @@ export function millGeometry(scene,kit){
   }
   // Label both approaches with the destination. Shared material per room.
   const labels={}
-  for(const r of [...wings,...preview.rooms.filter(r=>!builders[r.id])]){
+  for(const r of [...wings,records,preview.rooms[1],{id:'office',name:'Records Office'}]){
     const map=texture(scene,r.id,512,64,c=>{
       c.fillStyle='#112533';c.fillRect(0,0,512,64)
       c.strokeStyle='#789096';c.strokeRect(3,3,506,58)
@@ -154,15 +177,19 @@ export function millGeometry(scene,kit){
     gates.push({frame,signs,slab:merge()})
   }
   let last,detail=true,visible=new Set(),signature=''
-  function show(world,p){
+  const powerLight=new PointLight('mains',new Vector3(),scene)
+  powerLight.diffuse=new Color3(.56,.77,.87)
+  powerLight.range=11;powerLight.intensity=0
+  function show(world,p,stage=0){
     const here=roomAt(world,p)
     if(!here)return false
-    const key=here.id+' '+world.doors.map(d=>d.value).join(',')
+    const zone=Math.floor((p.z-here.z)/6)
+    const key=here.id+' '+stage+' '+zone+' '+world.doors.map(d=>d.value).join(',')
     if(world===last&&key===signature)return false
     signature=key
     if(world!==last){
       for(const r of world.rooms){
-        if(r.id==='hall'||r.locked)continue
+        if(r.id==='hall')continue
         for(const m of parts[r.id])m.position.set(r.x,0,r.z)
       }
       // The terminal room has no south connection. Seal its unused socket.
@@ -172,9 +199,12 @@ export function millGeometry(scene,kit){
     }
     location.textContent=here.name
     scene.fogDensity=here.fog
-    scene.imageProcessingConfiguration.exposure=here.light
+    const litHere=isLit(world,p,stage)
+    powerLight.position.set(here.x,Math.min(4,here.height-.54),here.z+Math.min(here.length-1,zone*6+3))
+    powerLight.intensity=litHere?27:0
+    scene.imageProcessingConfiguration.exposure=here.light*(litHere?1.25:1)
     visible=new Set([here.id])
-    for(const d of here.links)if(d.value===OPEN||d.value>JAMMED)
+    for(const d of here.links)if((d.value===OPEN||d.value>JAMMED)&&Math.abs(here.z+zone*6+3-d.z)<18)
       visible.add(d.from===here.id?d.to:d.from)
     for(const [id,list] of Object.entries(parts))for(const m of list)
       m.setEnabled(visible.has(id)&&(m!==rays||detail))
@@ -184,7 +214,7 @@ export function millGeometry(scene,kit){
       const {frame,signs,slab}=gates[i],on=visible.has(d.from)||visible.has(d.to)
       for(const m of frame){m.position.set(d.x,0,d.z);m.setEnabled(on)}
       for(const [j,m] of signs.entries()){
-        m.position.set(d.x,2.89,d.z+(j?.21:-.21));m.material=labels[j?d.from:d.to];m.setEnabled(on)
+        m.position.set(d.x,2.89,d.z+(j?.21:-.21));m.material=labels[j?d.from:d.name?d.id:d.to];m.setEnabled(on)
       }
       const lift=d.value>JAMMED?1-(d.value-JAMMED)/slideTicks:0
       for(const m of slab){

@@ -4,9 +4,9 @@ import {millAudio} from './sound'
 import {drawDebug,clockText} from './debug'
 import {walter} from './walter'
 import {MeshBuilder,StandardMaterial,Color3} from './babylon'
-import {nearbyDoor,doorLabel,OPEN,CLOSED,JAMMED} from './sim/world.mjs'
+import {supplies} from './supplies'
 import {spawn} from './sim/layout.mjs'
-import {distance} from './sim/navigation.mjs'
+
 
 function canModel(scene){
   const body=MeshBuilder.CreateCylinder('tin',{height:.24,diameter:.15,tessellation:14},scene)
@@ -26,17 +26,18 @@ function canModel(scene){
 }
 
 export function shift(canvas,cam,lamp,scene,mill,invalidate){
-  const audio=millAudio(),models={'punch-in':walter(scene),listener:walter(scene,true)}
+  const props=supplies(scene,mill),audio=millAudio(),models={'punch-in':walter(scene),listener:walter(scene,true)}
   const $=id=>document.getElementById(id)
   const radar=$('radar'),kit=$('kit'),can=canModel(scene),meter=kit.querySelector('meter')
   let sounds=[],lastTap=-Infinity,debugTime=0
   function hide(){
+    props.hide();audio.hum(false);lamp.intensity=420
     can.setEnabled(false);kit.hidden=true
     for(const draw of Object.values(models))draw({active:false},0)
   }
   function render(view,dt){
     const now=performance.now()
-    if(mill.show(view.world,cam.position))invalidate()
+    if(mill.show(view.world,cam.position,view.stage))invalidate()
     for(const g of view.ghosts)models[g.config.id]?.(mill.inView(g)?g:{active:false},dt,(now-lastTap)/1000)
     const {can:item,player,localId}=view
     can.setEnabled(!item.holder&&mill.inView(item))
@@ -48,11 +49,10 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     if($('pace').textContent!==pace)$('pace').textContent=pace
     const held=item.holder===localId
     $('toss').hidden=!held
-    const door=nearbyDoor(view.world,player,item)
-    $('useCan').hidden=!door&&!held&&(!!item.holder||item.airborne||distance(item,player)>1.85)
-    const verb=door&&(door.value===OPEN?'E · Close':door.value===CLOSED?'E · Open':door.value===JAMMED?'E · Force jammed door':doorLabel(door.value))
-    const prompt=door?verb:held?'E · Drop can':'E · Pick up can'
-    if($('useCan').textContent!==prompt)$('useCan').textContent=prompt
+    props.draw(view,actions.slot)
+    audio.hum(view.stage>0&&view.phase==='running')
+    if(player.battery===0){lamp.setEnabled(false);$('lamp').setAttribute('aria-pressed','false')}
+    lamp.intensity=player.battery<=20&&Math.sin(now*.022)+Math.sin(now*.041)>1.48?72:420
     debugTime-=dt
     if(!radar.hidden&&debugTime<=0){
       sounds=sounds.filter(s=>now-s.start<1800)
@@ -61,6 +61,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     }
   }
   const actions={
+    slot:0,skip:key=>{if(!radar.hidden)net.debugKey(key)},
     audio:audio.enable,visible:mill.inView,
     begin(){audio.enable();net.solo()},
     solo(){

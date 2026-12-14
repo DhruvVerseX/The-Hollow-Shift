@@ -1,0 +1,115 @@
+import {MeshBuilder,StandardMaterial,Color3} from './babylon'
+import {inventory,interact,names,settings} from './sim/objectives.mjs'
+import {roomAt} from './sim/world.mjs'
+import {texture} from './textures'
+
+const $=id=>document.getElementById(id)
+function text(id,value){
+  if($(id).textContent!==value)$(id).textContent=value
+}
+export function supplies(scene,mill){
+  const material=(name,r,g,b)=>{
+    const m=new StandardMaterial(name,scene)
+    m.disableLighting=true;m.emissiveColor=new Color3(r,g,b)
+    return m
+  }
+  const bronze=material('aged brass',1.32,.73,.17),steel=material('steel',.24,.32,.34)
+  const glass=material('fuse glass',.26,1.8,1.47),red=material('flat cell',1.27,.18,.08)
+  const dark=material('enamel',.038,.071,.082),page=material('vellum',.94,.75,.5)
+  const cover=material('oxblood',.49,.057,.028)
+  function part(m,w,h,d,parent,x=0,y=0,z=0){
+    const mesh=MeshBuilder.CreateBox(m.name,{width:w,height:h,depth:d},scene)
+    mesh.material=m;mesh.parent=parent;mesh.position.set(x,y,z)
+    return mesh
+  }
+  function label(title,w,h,parent,x,y,z){
+    const m=material(title,.96,.89,.76)
+    m.diffuseTexture=texture(scene,title,512,128,c=>{
+      c.fillStyle='#241d1a';c.fillRect(0,0,512,128)
+      c.strokeStyle='#cb9861';c.lineWidth=5;c.strokeRect(9,9,494,110)
+      c.fillStyle='#fff4ca';c.font='bold 54px Georgia';c.textAlign='center'
+      c.fillText(title,256,84,460)
+    })
+    const sign=MeshBuilder.CreatePlane(title,{width:w,height:h},scene)
+    sign.parent=parent;sign.position.set(x,y,z);sign.material=m
+    return sign
+  }
+  const panel=part(dark,1.13,1.32,.21)
+  panel.rotation.y=Math.PI/2
+  label('MILL POWER',.98,.245,panel,0,.46,-.111)
+  const sockets=[]
+  for(const x of [-.33,0,.33]){
+    part(steel,.25,.65,.07,panel,x,-.08,-.117)
+    sockets.push(part(red,.11,.38,.09,panel,x,-.08,-.17))
+    for(const side of [-1,1])part(dark,.17,.09,.09,panel,x,-.08+side*.22,-.17)
+  }
+  const book=part(cover,.66,.124,.77)
+  part(page,.646,.071,.75,book,0,0,-.018)
+  part(bronze,.047,.136,.78,book,-.27,0,0)
+  label('SHIFT LEDGER',.54,.145,book,.035,.065,.065).rotation.x=Math.PI/2
+  const meshes=new Map()
+  function build(kind){
+    if(kind==='key'){
+      const k=part(bronze,.31,.056,.058)
+      part(bronze,.135,.066,.15,k,-.15,0)
+      part(bronze,.05,.057,.102,k,.13,0,.045)
+      return k
+    }
+    if(kind==='fuse'){
+      const f=part(glass,.115,.25,.115)
+      for(const side of [-1,1])part(steel,.145,.061,.145,f,0,.13*side)
+      return f
+    }
+    const b=part(red,.19,.21,.143)
+    part(dark,.2,.064,.15,b,0,.11)
+    for(const x of [-.05,.05])part(steel,.043,.039,.05,b,x,.155)
+    return b
+  }
+  function hide(){
+    panel.setEnabled(false);book.setEnabled(false)
+    for(const m of meshes.values())m.setEnabled(false)
+    $('mission').hidden=true
+  }
+  hide()
+  return {hide,draw(view,slot){
+    const {world,player,players,localId,items,can,fuses,dawn,seconds}=view
+    panel.position.set(world.panel.x,1.49,world.panel.z)
+    panel.setEnabled(mill.inView(world.panel))
+    sockets.forEach((m,i)=>m.material=i<fuses?glass:red)
+    book.position.set(world.ledger.x,.99,world.ledger.z+.44)
+    book.setEnabled(mill.inView(world.ledger))
+    for(const [id,m] of meshes)if(!items.some(i=>i.id===id))m.setEnabled(false)
+    for(const i of items){
+      const carrier=i.holder&&players[i.holder]
+      const show=(!i.holder||i.kind==='fuse'&&i.holder!==localId&&carrier)&&mill.inView(carrier||i)
+      if(!show){meshes.get(i.id)?.setEnabled(false);continue}
+      if(!meshes.has(i.id))meshes.set(i.id,build(i.kind))
+      const m=meshes.get(i.id)
+      m.setEnabled(true)
+      if(carrier){
+        const a=carrier.yaw
+        m.position.set(carrier.x-.27*Math.cos(a)-.14*Math.sin(a),carrier.crouched?.58:1.24,
+          carrier.z+.27*Math.sin(a)-.14*Math.cos(a))
+      }else m.position.set(i.x,i.kind==='key'?.05:.16,i.z)
+    }
+    $('mission').hidden=false
+    const inWing=roomAt(world,player)?.id==='records'
+    const goal=fuses<3?'Restore power · '+fuses+'/3 fuses':inWing?'Take the ledger':'Find the Records Wing'
+    text('goal',goal)
+    const minutes=Math.max(0,Math.ceil((dawn-seconds)/60))
+    text('remaining',Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'m until dawn'+(view.paused?' · Ghosts stopped':''))
+    const bag=inventory(items,can,localId)
+    for(let i=0;i<2;i++){
+      text('slot'+i,(i+1)+' · '+(names[bag[i]?.kind]??'Empty'))
+      $('slot'+i).setAttribute('aria-pressed',String(i===(bag[slot]?slot:0)))
+    }
+    text('charge','F · '+player.battery+'%')
+    $('charge').classList.toggle('low',player.battery<=20)
+    $('swap').hidden=!bag.some(i=>i.kind==='battery')
+    $('work').hidden=!player.work
+    if(player.work)$('work').value=100*player.progress/settings[player.work+'Ticks']
+    const action=interact(world,player,items,can,localId,fuses,slot)
+    $('useCan').hidden=!action
+    if(action)text('useCan',action.label)
+  }}
+}
