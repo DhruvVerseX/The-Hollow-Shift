@@ -14,7 +14,7 @@ export function enter(g,state){
 export function rangeFor(config,p){
   const {vision,weakness}=config
   if(weakness.hiddenWhenDarkAndLow&&p.crouched&&!p.light)return 0
-  return vision.enabled?vision.range*(p.light?1:weakness.darkRange)*(p.crouched?weakness.crouchRange:1):0
+  return vision.enabled?vision.range*(p.lit?vision.litMultiplier??1:1)*(p.light?1:weakness.darkRange)*(p.crouched?weakness.crouchRange:1):0
 }
 export function sees(g,p,map){
   const {vision}=g.config,d=distance(g,p)

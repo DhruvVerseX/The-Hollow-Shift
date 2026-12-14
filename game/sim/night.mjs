@@ -4,17 +4,23 @@ import {navigator,distance,clear,forward,walkable,point} from './navigation.mjs'
 import {createGhost,updateGhost,enter} from './brain.mjs'
 
 export function createNight(map,configs,clock){
-  const nav=navigator(map.navMap??map)
+  let geometry=map.navMap??map,nav=navigator(geometry),skip=0
   const ghosts=configs.map(createGhost)
   const queues=ghosts.map(()=>[])
   let tick=0
   const state={seconds:clock.startHour*3600,ghosts,caught:false}
   function step({player,players,sounds=[],ledger=false,signals={}}){
     const events=[]
+    if(map.navMap&&geometry!==map.navMap){
+      geometry=map.navMap;nav=navigator(geometry)
+      for(const g of ghosts){
+        g.path=[];g.goal=null
+      }
+    }
     if(map.doors)nav.allow=(g,next)=>gateStep(map,g,next,events)
     if(state.caught)return events
     const previous=state.seconds
-    state.seconds=clock.startHour*3600+(++tick)*DT*clock.secondsPerSecond
+    state.seconds=clock.startHour*3600+skip+(++tick)*DT*clock.secondsPerSecond
     const hour=Math.floor(state.seconds/3600)
     const bell=hour>Math.floor(previous/3600)
     if(bell)events.push({type:'bell'})
@@ -69,7 +75,7 @@ export function createNight(map,configs,clock){
     state.caught=!players&&events.some(e=>e.type==='caught')
     return events
   }
-  return {state,step}
+  return {state,step,advanceHour(){skip+=3600}}
 }
 
 // Actors move sequentially. Test each proposed position against all other

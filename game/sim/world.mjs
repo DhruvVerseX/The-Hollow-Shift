@@ -38,17 +38,33 @@ export function buildWorld(seed){
     if(prev){
       const mid=x+r.ports.south
       const door={id:String(i),x:mid,z,from:prev.id,to:r.id,
-        value:r.locked?LOCKED:r===rooms[2]?JAMMED:CLOSED,
+        requires:r.locked?'power':null,value:r.locked?LOCKED:r===rooms[2]?JAMMED:CLOSED,
         block:[mid-halfDoor,mid+halfDoor,z-.12,z+.12,3.2]}
       doors.push(door);prev.links.push(door);r.links.push(door)
     }
   }
+  const end=rooms.at(-1)
+  for(const lock of end.locks){
+    const x=end.x+lock.x,z=end.z+lock.z
+    doors.push({...lock,x,z,from:end.id,to:end.id,requires:lock.key,value:LOCKED,
+      block:[x-halfDoor,x+halfDoor,z-.12,z+.12,3.2]})
+  }
   const bounds=[left,right,rooms[0].z,rooms.at(-1).z+records.length]
   const navMap={bounds,blocks:[...walls,...doors.filter(d=>d.value===LOCKED).map(d=>d.block)]}
-  const world={seed,rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[1],p)),
+  const offices=rooms.find(r=>r.id==='offices')
+  const world={seed,panel:place(offices,[2.62,6]),ledger:place(end,[0,9.49]),rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[1],p)),
     can:place(rooms[1],hall.items[0])}
   refresh(world)
   return world
+}
+export function unlock(world,door){
+  if(door.value!==LOCKED)return
+  door.value=CLOSED
+  const end=world.rooms.at(-1)
+  const anchor=end.patrol[door.requires==='power'?0:1]
+  for(const config of world.roster??[])config.movement.route.push(place(end,anchor))
+  world.navMap={bounds:world.bounds,blocks:world.walls.concat(world.doors.filter(d=>d.value===LOCKED).map(d=>d.block))}
+  refresh(world)
 }
 function refresh(world){
   world.barriers=world.doors.filter(d=>d.value!==OPEN).map(d=>d.block)
@@ -58,6 +74,7 @@ export function syncDoors(world,values){
   let changed=false
   for(const d of world.doors){
     if(d.value===values[d.id])continue
+    if(d.value===LOCKED)unlock(world,d)
     d.value=values[d.id];changed=true
   }
   if(changed)refresh(world)
@@ -101,9 +118,10 @@ export function routes(world,configs){
   route.push(...points(north))
   slots.push(route.length)
   route.push(...points(far),...points(south))
-  return configs.map(c=>{
+  world.roster=configs.map(c=>{
     const path=c.trigger.activate==='clock'?route:[...points(north),...points(far),...points(centre).reverse(),...points(south)]
     const trigger=c.trigger.schedule?{...c.trigger,schedule:c.trigger.schedule.map((s,i)=>({...s,index:slots[i]??s.index}))}:c.trigger
     return {...c,trigger,movement:{...c.movement,route:path}}
   })
+  return world.roster
 }

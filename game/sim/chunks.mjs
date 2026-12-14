@@ -15,15 +15,19 @@ export const hall=chunk('hall','Weaving Hall',16,32,6.44,.062,blocks,{
 export const wings=[
   chunk('dock','Loading Dock',14,16,5.7,.079,[
     [-6.6,-3.4,2,5,2.6],[-5.3,-2.3,9,12,1.5],[2,5.8,5,8,2.8],[3.1,6.6,12,14,1.5]
-  ],{light:1.03,patrol:[[-1,7],[1,12]]}),
+  ],{items:[[-2,3,4],[1,9,3],[2,13,2],[-3,7,1]],light:1.03,patrol:[[-1,7],[1,12]]}),
   chunk('break','Break Room & Lockers',10,12,3.55,.089,[
     [-4.9,-4,1,11,2.25],[4,4.9,1,11,2.25],
     [-3,-1.3,3,6,.94],[1.3,3,6.5,9.5,.94]
-  ],{patrol:[[.4,4],[-.55,8]]}),
+  ],{items:[[2,3,4],[-2,8,3],[.3,6,2],[.6,10,1]],patrol:[[.4,4],[-.55,8]]}),
   chunk('offices','Offices',6,18,3.35,.084,[
     [-2.9,-1.95,3,5,1.49],[1.9,2.9,9,11,1.49],[-2.9,-1.95,14,16,1.49]
-  ],{light:.88,patrol:[[0,6],[.5,13]]})
+  ],{items:[[1,3,2],[-1,12,4],[1,15,3],[-1,6,2]],light:.88,patrol:[[0,6],[.5,13]]})
 ]
-export const records=chunk('records','Records Wing',6,5,3.4,.11,[],{
-  ports:{south:0},items:[],nav:[],patrol:[],locked:true
+export const records=chunk('records','Records Wing',8,12,3.6,.067,[
+  [-3.9,-3,1,5,2.2],[3,3.9,1,5,2.2],[-1.5,1.5,9.6,10.65,.92],
+  [-4,-1.25,5.88,6.12,4],[1.25,4,5.88,6.12,4]
+],{
+  ports:{south:0},items:[],nav:[],patrol:[[0,3],[0,8]],locked:true,
+  locks:[{id:'office',key:'key',x:0,z:6,name:'Records Office'}]
 })

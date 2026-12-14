@@ -1,7 +1,7 @@
 import {distance,clear,forward,walkable} from './navigation.mjs'
 import {DT} from './fixed.mjs'
 
-export const radii={crouch:.22,step:5,sprint:19,open:18,close:18,pickup:8,drop:10,clank:22,impact:24}
+export const radii={insert:11,swap:4,crouch:.22,step:5,sprint:19,open:18,close:18,pickup:8,drop:10,clank:22,impact:24}
 export function noise(kind,position,source){
   if(!Object.hasOwn(radii,kind))throw Error('Unknown noise: '+kind)
   return {type:'noise',kind,source,x:position.x,z:position.z,radius:radii[kind]}

@@ -1,7 +1,7 @@
 export const clockSettings={startHour:22,secondsPerSecond:12}
 export const punchIn={
   id:'punch-in',name:'Walter Pruett',role:'Timekeeper',
-  vision:{enabled:true,angle:34,range:16,eye:1.72},
+  vision:{enabled:true,angle:34,range:16,litMultiplier:1.35,eye:1.72},
   hearing:{radius:0,sounds:[]},
   weakness:{darkRange:.48,crouchRange:.72},
   movement:{
