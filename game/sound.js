@@ -1,6 +1,16 @@
 // Short synthesized strikes. Audio is only initialized by a player gesture.
 export function millAudio(){
-  let ctx,noise
+  let ctx,noise,motor
+  function hum(on){
+    if(!ctx)return
+    if(!on&&motor){motor.stop();motor.disconnect();motor=null}
+    if(on&&!motor){
+      motor=ctx.createOscillator()
+      motor.type='triangle';motor.frequency.value=59
+      const gain=ctx.createGain();gain.gain.value=.028
+      motor.connect(gain).connect(ctx.destination);motor.start()
+    }
+  }
   function enable(){
     if(!window.AudioContext)return
     if(!ctx){
@@ -41,7 +51,10 @@ export function millAudio(){
       source.start(start);source.stop(start+length)
     }
     const kind=event.kind??event.type
-    if(kind==='open'||kind==='close'){
+    if(kind==='swap'||kind==='insert'){
+      hit(0,760,.18,.16,true);hit(.095,kind==='insert'?182:397,.08,.2)
+      if(kind==='insert')for(const t of [.24,.44,.65])hit(t,980,.28,.12,true)
+    }else if(kind==='open'||kind==='close'){
       const count=event.jammed?15:3
       for(let i=0;i<count;i++){
         const t=i*(event.jammed?.13:.06)
@@ -71,5 +84,5 @@ export function millAudio(){
       hit(0,1900,.4,.15,true);hit(0,560,.093,.45)
     }else if(kind==='step')hit(0,245,.16,.15,true)
   }
-  return {enable,play}
+  return {enable,play,hum}
 }

@@ -18,7 +18,13 @@ export default function Hall() {
     <div className="dot"/>
     <div id="status" role="status">Entering the mill…</div>
     <footer><span><kbd>W A S D</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>C</kbd> Crouch</span><span><kbd>G</kbd> Debug</span><span><kbd>Esc</kbd> Release</span></footer>
+    <section id="mission" hidden>
+      <strong id="goal"/><span id="remaining"/>
+    </section>
     <div id="kit" hidden>
+      <div id="pack"><button id="slot0"/><button id="slot1"/><span id="charge"/></div>
+      <button id="swap" hidden>Hold X · Swap battery</button>
+      <progress id="work" hidden max="100" aria-label="Interaction progress"/>
       <div><span id="pace">Stamina</span><meter min="0" max="100" value="100" aria-label="Stamina"/></div>
       <button id="run">Sprint</button>
       <button id="useCan">E · Pick up can</button>
@@ -54,7 +60,7 @@ export default function Hall() {
       <p id="message" role="status"/>
       <button id="back">Back to solo</button>
     </dialog>
-    <div id="team" hidden><span/><button id="netToggle">Net · M</button><button id="leave">Leave</button></div>
+    <div id="team" hidden><span/><button id="freeze">Stop ghosts</button><button id="netToggle">Net · M</button><button id="leave">Leave</button></div>
     <section id="network" hidden>
       <pre/>
       <label>Latency <input id="delay" type="range" min="0" max="400" step="10" defaultValue="0"/><output>0 ms</output></label>

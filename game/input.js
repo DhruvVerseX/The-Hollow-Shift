@@ -3,7 +3,13 @@ export function controls(canvas,camera,light,actions){
   let held=false
   sprint.onpointerdown=e=>{sprint.setPointerCapture(e.pointerId);held=true;actions.begin()}
   sprint.onlostpointercapture=()=>{held=false}
-  document.querySelector('#useCan').onclick=()=>{actions.begin();actions.use()}
+  let using=false,swapping=false
+  const use=document.querySelector('#useCan'),swap=document.querySelector('#swap')
+  use.onpointerdown=e=>{use.setPointerCapture(e.pointerId);using=true;actions.begin();actions.use()}
+  use.onlostpointercapture=()=>{using=false}
+  swap.onpointerdown=e=>{swap.setPointerCapture(e.pointerId);swapping=true}
+  swap.onlostpointercapture=()=>{swapping=false}
+  for(const i of [0,1])document.getElementById('slot'+i).onclick=()=>{actions.slot=i}
   document.querySelector('#toss').onclick=()=>actions.throw()
   const duck=document.querySelector('#duck')
   let crouched=false
@@ -43,6 +49,8 @@ export function controls(canvas,camera,light,actions){
     keys.add(e.code)
     if(!e.repeat&&e.code==='KeyG')actions.debug()
     if(!e.repeat&&e.code==='KeyE')actions.use()
+    if(e.code==='Digit1'||e.code==='Digit2')actions.slot=e.code==='Digit1'?0:1
+    if(!e.repeat&&['KeyT','KeyY'].includes(e.code))actions.skip(e.code==='KeyT'?'next':'hour')
     if(!e.repeat&&e.code==='KeyN')actions.noise('clank')
     if(!e.repeat&&e.code==='KeyC')crouch(!crouched)
     if(!e.repeat&&e.code==='KeyF')toggle()
@@ -82,7 +90,7 @@ export function controls(canvas,camera,light,actions){
     const d=Math.max(1,Math.hypot(dx,dz));dx/=d;dz/=d
     stick.firstChild.style.transform='translate('+dx*40+'px,'+(-dz*40)+'px)'
   }
-  function reset(){held=false;dx=dz=0;moveId=undefined;stick.firstChild.style.transform=''}
+  function reset(){using=swapping=held=false;dx=dz=0;moveId=undefined;stick.firstChild.style.transform=''}
   stick.onlostpointercapture=reset
   actions.setPose=p=>{
     crouch(p.crouched)
@@ -97,6 +105,7 @@ export function controls(canvas,camera,light,actions){
     a:Math.max(-1,Math.min(1,dx+keys.has('KeyD')-keys.has('KeyA'))),
     b:Math.max(-1,Math.min(1,dz+keys.has('KeyW')-keys.has('KeyS'))),
     yaw:Math.atan2(Math.sin(camera.rotation.y),Math.cos(camera.rotation.y)),
+    hold:using||keys.has('KeyE'),swap:swapping||keys.has('KeyX'),slot:actions.slot,
     sprint:held||keys.has('ShiftLeft')||keys.has('ShiftRight'),
     pitch:camera.rotation.x,crouched,light:light.isEnabled()
   })

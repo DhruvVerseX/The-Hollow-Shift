@@ -47,6 +47,9 @@ export class MillRoom extends Room {
     this.onMessage('restart',c=>{
       if(c.sessionId===this.state.host&&this.state.phase!=='lobby'&&this.state.tick-this.startTick>=HZ)this.startShift()
     })
+    this.onMessage('pause',(c,value)=>{
+      if(this.state.host===c.sessionId&&typeof value==='boolean'&&this.state.phase==='running')this.state.paused=value
+    })
     this.onMessage('debug',(c,key)=>{
       const id=c.sessionId,p=this.state.players.get(id)
       if(!(this.rules.solo||this.rules.debug)||!p?.connected||p.out||this.state.phase!=='running')return
@@ -114,7 +117,7 @@ export class MillRoom extends Room {
     if(!validate(this.world,items))throw Error('Unreachable objectives for seed '+s.seed)
     s.items.clear()
     for(const item of items)s.items.set(item.id,Object.assign(new Item(),item))
-    s.fuses=s.stage=0;s.carrier=''
+    s.paused=false;s.fuses=s.stage=0;s.carrier=''
     s.dawn=(this.rules.dawnHour+(this.rules.dawnHour<=this.clockSettings.startHour?24:0))*3600
     this.night=createNight(this.world,routes(this.world,resolveRun(this.rules.ghosts)),this.clockSettings)
     this.can={...newCan(),...this.world.can};this.deferred=[]
@@ -183,7 +186,7 @@ export class MillRoom extends Room {
     for(const event of sounds)this.broadcast('event',event)
     s.stage=powerStage(s,this.powerTick)
     if(s.phase==='ledger'){this.syncGhost();return}
-    const events=this.night.step({players,sounds})
+    const events=this.night.step({players,sounds,paused:s.paused})
     this.syncGhost()
     if(s.seconds>=s.dawn){
       s.seconds=s.dawn;s.phase='dawn';this.resetAt=s.tick+HZ*this.rules.restartSeconds

@@ -124,6 +124,19 @@ test('two clients share power, lock stages, ledger and dawn restart',async t=>{
   await until(()=>a.state.phase==='dawn'&&b.state.phase==='dawn')
   await until(()=>a.state.round===3)
 })
+test('only the host can pause both ghosts, time keeps running, resume restores movement',async t=>{
+  const [a,b]=await pair(t,{})
+  b.send('pause',true)
+  await wait(180);assert.equal(a.state.paused,false)
+  a.send('pause',true)
+  await until(()=>a.state.paused&&b.state.paused)
+  const before=b.state.ghosts.toJSON(),seconds=b.state.seconds
+  await wait(400)
+  assert.deepEqual(b.state.ghosts.toJSON(),before)
+  assert.ok(b.state.seconds>seconds)
+  a.send('pause',false)
+  await until(()=>!b.state.paused&&b.state.ghosts.get('listener').travel>before.listener.travel)
+})
 test('one player carries a fuse while Greta investigates their teammate',async t=>{
   const [a,b]=await pair(t,{ghosts:['listener']})
   await warp(a);input(a,4)

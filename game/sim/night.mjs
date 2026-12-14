@@ -7,9 +7,9 @@ export function createNight(map,configs,clock){
   let geometry=map.navMap??map,nav=navigator(geometry),skip=0
   const ghosts=configs.map(createGhost)
   const queues=ghosts.map(()=>[])
-  let tick=0
+  let tick=0,activeTicks=0
   const state={seconds:clock.startHour*3600,ghosts,caught:false}
-  function step({player,players,sounds=[],ledger=false,signals={}}){
+  function step({player,players,paused=false,sounds=[],ledger=false,signals={}}){
     const events=[]
     if(map.navMap&&geometry!==map.navMap){
       geometry=map.navMap;nav=navigator(geometry)
@@ -24,18 +24,26 @@ export function createNight(map,configs,clock){
     const hour=Math.floor(state.seconds/3600)
     const bell=hour>Math.floor(previous/3600)
     if(bell)events.push({type:'bell'})
+    if(!paused)activeTicks++
     for(const [i,g] of ghosts.entries()){
       const pending=queues[i]
       const free=g.state==='Idle'||g.state==='Patrol'
       const {trigger,movement,id}=g.config
-      if(bell&&trigger.resetHourly)pending.push({reset:true})
+      if(bell&&trigger.resetHourly){
+        if(paused)pending.length=0
+        pending.push({reset:true})
+      }
       for(const slot of trigger.schedule??[]){
         const time=hour*3600+slot.at
         const cue=time-trigger.lead*clock.secondsPerSecond
-        if(previous<cue&&cue<=state.seconds)pending.push({index:slot.index,time})
+        if(previous<cue&&cue<=state.seconds){
+          if(paused)pending.length=0
+          pending.push({index:slot.index,time})
+        }
       }
       const job=pending[0]
-      if(job&&!free)job.warned=false
+      if(job&&(!free||paused))job.warned=false
+      if(paused)continue
       if(job&&free){
         if(job.reset){
           Object.assign(g,createGhost(g.config))
@@ -59,7 +67,7 @@ export function createNight(map,configs,clock){
       }
       if(!g.active&&trigger.activate==='clock')continue
       const before=point(g)
-      updateGhost(g,{player,players,sounds,ledger,signals,map,nav,elapsed:tick*DT,seconds:state.seconds},events)
+      updateGhost(g,{player,players,sounds,ledger,signals,map,nav,elapsed:activeTicks*DT,seconds:state.seconds},events)
       if(g.active){
         separate(g,before,ghosts,map)
         const interval=g.config.taps?.[g.state]

@@ -63,13 +63,19 @@ export function multiplayer(scene,cam,actions,audio,model){
     const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
     const label=room.name==='solo'?'Solo · '+clockText(s.seconds):
       room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
-    if(renderedLabel===label&&document.body.classList.contains('lost')===(me().out||s.phase==='over'))return
-    renderedLabel=label
+    const dead=me().out||s.phase!=='running'
+    const key=label+s.phase+dead+s.paused+host()
+    if(renderedLabel===key)return
+    renderedLabel=key
+    $('freeze').disabled=!host()||dead
+    $('freeze').textContent=s.paused?(host()?'Resume ghosts':'Ghosts stopped'):(host()?'Stop ghosts':'Ghosts active')
     team.querySelector('span').textContent=label
-    const dead=me().out||s.phase==='over'
+    caught.querySelector('h2').textContent=s.phase==='ledger'?'Shift Ledger recovered':s.phase==='dawn'?'The wrecking crew arrived':'Clocked out'
     if(dead&&!document.body.classList.contains('lost'))document.exitPointerLock?.()
     document.body.classList.toggle('lost',dead)
-    caught.querySelector('p').textContent=s.phase==='over'?'Crew lost · restarting shortly':'You are out · the shift continues'
+    caught.querySelector('p').textContent=s.phase==='ledger'?
+      (s.carrier===room.sessionId?'You hold the Shift Ledger.':'Your teammate holds the Shift Ledger.')+' Something in the building has noticed.':
+      s.phase==='dawn'?'Dawn · restarting shortly':s.phase==='over'?'Crew lost · restarting shortly':'You are out · the shift continues'
     caught.querySelector('button').hidden=!host()
   }
   function accept(snapshot){
@@ -88,6 +94,10 @@ export function multiplayer(scene,cam,actions,audio,model){
         cam.position.x=player.x;cam.position.z=player.z
         $('status').hidden=!!document.pointerLockElement
         $('status').textContent=matchMedia('(pointer:coarse)').matches?'Swipe to look':'Click to look'
+      }
+      if(!fresh&&player.warp!==local.warp){
+        pending=[];history=[];actions.resetInput();actions.setPose(player)
+        cam.position.x=player.x;cam.position.z=player.z
       }
       syncDoors(world,state.doors)
       pending=pending.filter(i=>i.seq>player.ack)
@@ -212,6 +222,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     if(!/^[A-Z2-9]{6}$/.test(code)){showMessage('Enter the six-character room code.');return}
     join(code)
   }
+  $('freeze').onclick=()=>{if(host())send('pause',!state.paused)}
   $('startRoom').onclick=()=>send('start')
   $('netToggle').onclick=toggle
   $('back').onclick=$('leave').onclick=leave
@@ -236,15 +247,15 @@ export function multiplayer(scene,cam,actions,audio,model){
       while(acc>=DT){
         acc-=DT
         const sample=actions.sample()
-        const signature=[sample.yaw,sample.pitch,sample.crouched,sample.light].join(',')
+        const signature=[sample.yaw,sample.pitch,sample.crouched,sample.light,sample.hold,sample.swap].join(',')
         // A movement command lasts one tick. Idle clients only need an occasional
         // refresh so a dropped light/crouch change can still be acknowledged.
-        if(!noise&&!item&&!sample.a&&!sample.b&&signature===previousInput&&now()-lastSend<450)continue
+        if(!noise&&!item&&!sample.hold&&!sample.swap&&!sample.a&&!sample.b&&signature===previousInput&&now()-lastSend<450)continue
         if(pending.length>=128){acc=0;break}
         previousInput=signature;lastSend=now()
         const input={...sample,seq:++seq}
         pending.push(input);movePlayer(local,input,DT,world)
-        if(!lost())send('input',[state.round,seq,input.a,input.b,input.yaw,input.pitch,+input.crouched,+input.light,+noise+(input.sprint?2:0)+item])
+        if(!lost())send('input',[state.round,seq,input.a,input.b,input.yaw,input.pitch,+input.crouched,+input.light,+noise+(input.sprint?2:0)+item+(input.hold?16:0)+(input.swap?32:0)+64*input.slot])
         noise=false;item=0
       }
       const ahead={...local}
@@ -267,12 +278,13 @@ export function multiplayer(scene,cam,actions,audio,model){
     })
     const can=interpolate(a.can,b.can,t)
     if(a.can.airborne&&b.can.airborne)can.y=a.can.y+(b.can.y-a.can.y)*t
-    const view={world,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
+    const view={world,items:Object.values(state.items),stage:state.stage,fuses:state.fuses,dawn:state.dawn,phase:state.phase,paused:state.paused,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
     model(view,dt)
     return view
   }
   return {get active(){return !!room||joining||lobby.open},frame,toggle,
     solo(){if(!room&&!joining&&!lobby.open)join(null,true)},
+    debugKey(key){if(room?.name==='solo')send('debug',key)},
     use(){item=4},
     throw(){if(room&&state?.can?.holder===room.sessionId)item=8},
     restart(){if(!room){join(null,true);return}if(host())send('restart')},noise(){noise=true},lost:()=>me()?.out}
