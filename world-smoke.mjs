@@ -1,0 +1,66 @@
+import {chromium} from 'playwright-core'
+import {mkdir} from 'node:fs/promises'
+import assert from 'node:assert/strict'
+await mkdir('test-results',{recursive:true})
+const browser=await chromium.launch({channel:'chrome'})
+const page=await browser.newPage({viewport:{width:1920,height:1080}})
+page.setDefaultTimeout(14000)
+const errors=[]
+page.on('pageerror',e=>{errors.push(e);console.error(e)})
+const key=k=>page.keyboard.press(k)
+const wait=t=>page.waitForTimeout(t)
+async function walk(k,duration){
+  await page.keyboard.down(k)
+  try{await (typeof duration==='number'?wait(duration):duration())}finally{await page.keyboard.up(k)}
+}
+const prompt=text=>page.locator('#useCan').filter({hasText:text}).waitFor()
+const room=name=>page.locator('.location').filter({hasText:name}).waitFor()
+const snap=name=>page.screenshot({path:'test-results/'+name+'.jpg'})
+async function sample(name){
+  await wait(400)
+  await snap(name)
+  for(const tier of ['Low','Medium']){
+    await page.click('[data-tier='+tier+']')
+    await wait(1700)
+    const fps=[]
+    for(let i=0;i<3;i++){await wait(1020);fps.push(await page.innerText('#fps'))}
+    console.log(name,tier,fps)
+  }
+}
+async function start(){
+  await page.goto('http://127.0.0.1:3000/?seed=1994&ghosts=punch-in&clock=1')
+  await page.waitForSelector('canvas[data-ready=true]')
+  await key('p');await key('n')
+  await page.waitForSelector('#team')
+}
+try{
+  await start()
+  await walk('w',5100)
+  await walk('a',920)
+  await walk('w',()=>prompt('jammed'))
+  await key('g');await snap('jammed');await key('g')
+  await key('e');await prompt('Opening');await prompt('Close')
+  await walk('w',()=>room('Offices'))
+  await walk('w',950)
+  await sample('offices')
+  await walk('w',()=>prompt('Open'))
+  await key('e');await prompt('Close')
+  await walk('w',()=>room('Loading Dock'))
+  await walk('w',820)
+  await sample('dock')
+  await walk('w',()=>prompt('Locked'))
+  await key('e');await wait(250);await prompt('Locked')
+  await snap('records')
+  await page.click('#leave')
+  await start()
+  await walk('d',280)
+  await walk('s',()=>prompt('Open'))
+  await key('e');await prompt('Close')
+  await walk('s',()=>room('Break Room'))
+  await walk('s',2550)
+  await sample('lockers')
+  assert.deepEqual(errors,[])
+}finally{
+  await snap('end-world').catch(()=>{})
+  await browser.close()
+}

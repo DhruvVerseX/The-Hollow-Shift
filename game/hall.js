@@ -209,13 +209,32 @@ export function hall(scene){
   }
   const rays=Mesh.MergeMeshes(cards,true,true)
   rays.freezeWorldMatrix()
+  const floors=[]
+  function floor(r){
+    const set={}
+    for(const [key,t] of Object.entries(maps.concrete)){
+      const tile=set[key]=t.clone()
+      tile.uScale=r.width/3;tile.vScale=r.length/3
+    }
+    set.normal.level=.3
+    const m=pbr(r.id+' slab','#919fa6',1,set)
+    floors.push(m)
+    m.roughness=.46
+    m.environmentIntensity=.06
+    m.emissiveColor=new C(.87,.94,1)
+    m.emissiveTexture=maps.spill(r)
+    const mesh=MeshBuilder.CreateGround(r.id+' ground',{width:r.width,height:r.length},scene)
+    mesh.position.z=r.length/2
+    mesh.material=m
+    return mesh
+  }
   const hallParts=scene.meshes.slice()
   groups.clear()
-  const mill=millGeometry(scene,{groups,box,lit,wall,base,black,iron,paper,bulb,casters,hallParts,red,rays})
+  const mill=millGeometry(scene,{groups,box,lit,floor,wall,base,black,iron,paper,bulb,casters,hallParts,red,rays})
   function setDetail(enabled){
     mill.detail(enabled)
-    for(const m of [wall,iron,black,base,paper,slab])m.disableBumpMap=!enabled
-    slab.reflectionTexture=enabled?maps.night:null
+    for(const m of [wall,iron,black,base,paper,slab,...floors])m.disableBumpMap=!enabled
+    for(const m of [slab,...floors])m.reflectionTexture=enabled?maps.night:null
     rays.setEnabled(enabled&&mill.hallVisible())
   }
   return {mill,casters,beam:maps.beam,setDetail}

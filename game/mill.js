@@ -1,4 +1,5 @@
 import {Mesh,Color3,PBRMaterial} from './babylon'
+import {wings} from './sim/chunks.mjs'
 import {texture} from './textures'
 import {buildWorld,roomAt,halfDoor,OPEN,JAMMED,slideTicks} from './sim/world.mjs'
 
@@ -21,7 +22,8 @@ function dock(r,{box,iron,black,base,paper,cold}){
       const u=x+w*(j-.5)/2,v=z+l*(k-.5)/2
       box(base,u,(h+.18)/2,v,w*.48,h-.18,l*.48)
       for(const sign of [-1,1])box(black,u+w*.14*sign,(h+.18)/2,v,.058,h-.16,l*.49)
-      box(paper,u,h*.63,v-l*.244,.32,.2,.014)
+      box(cold,u,h*.63,v-l*.244,.32,.2,.014)
+      box(cold,u-Math.sign(x)*w*.244,h*.63,v,.014,.2,.32)
     }
   }
   for(let i=0;i<3;i++){
@@ -101,10 +103,10 @@ export function millGeometry(scene,kit){
     return out
   }
   const preview=buildWorld(0)
-  for(const r of preview.rooms){
-    if(!builders[r.id])continue
+  for(const r of wings){
     const {height:h,width:w,length:l}=r
-    box(wall,0,-.1,l/2,w,.2,l)
+    const ground=kit.floor(r)
+    groups.set(ground.material,[ground])
     box(wall,0,h+.1,l/2,w,.2,l)
     for(const side of [-1,1]){
       box(wall,side*(w/2-.06),h/2,l/2,.12,h,l)
@@ -123,7 +125,7 @@ export function millGeometry(scene,kit){
   }
   // Label both approaches with the destination. Shared material per room.
   const labels={}
-  for(const r of preview.rooms){
+  for(const r of [...wings,...preview.rooms.filter(r=>!builders[r.id])]){
     const map=texture(scene,r.id,512,64,c=>{
       c.fillStyle='#112533';c.fillRect(0,0,512,64)
       c.strokeStyle='#789096';c.strokeRect(3,3,506,58)

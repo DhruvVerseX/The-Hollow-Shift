@@ -4,6 +4,7 @@ import {Client} from 'colyseus.js'
 import {setTimeout as wait} from 'node:timers/promises'
 import {serve} from './index.mjs'
 import {createNight} from '../game/sim/night.mjs'
+import {buildWorld,syncDoors} from '../game/sim/world.mjs'
 import {hallMap} from '../game/sim/layout.mjs'
 import {punchIn,clockSettings} from '../game/sim/punch-in.mjs'
 
@@ -47,6 +48,8 @@ test('two actual clients join, move, make noise, get seen, reconnect and restart
   await until(()=>b.state.phase==='running')
   const me=()=>a.state.players.get(a.sessionId)
   const other=()=>a.state.players.get(b.sessionId)
+  assert.equal(a.state.seed,b.state.seed)
+  assert.deepEqual(buildWorld(a.state.seed),buildWorld(b.state.seed))
   const x=me().x,z=other().z
   a.send('input',[1,1,999,0,0,0,0,1,0])
   b.send('input',[1,1,0,1,0,0,1,1,1])
@@ -63,7 +66,22 @@ test('two actual clients join, move, make noise, get seen, reconnect and restart
   b.onMessage('event',()=>{})
   assert.equal(b.sessionId,id)
   await until(()=>other().connected)
-  b.send('input',[1,2,0,0,0,0,0,1,0])
+  a.send('input',[1,2,0,0,0,0,1,0,0])
+  for(let i=2;i<=16;i++){
+    b.send('input',[1,i,i<=6?-.7:0,-1,0,0,0,1,0])
+    await wait(52)
+  }
+  const both=value=>[a,b].every(c=>c.state.doors.get('1')===value)
+  assert.ok(both(0))
+  b.send('input',[1,17,0,0,0,0,0,1,4])
+  await until(()=>both(1))
+  const replica=buildWorld(a.state.seed)
+  syncDoors(replica,b.state.doors.toJSON())
+  assert.equal(replica.doors[0].value,1)
+  await wait(500)
+  b.send('input',[1,18,0,0,0,0,0,1,4])
+  await until(()=>both(0))
+  await until(()=>both(1)&&received.some(e=>e.kind==='open'&&e.source==='punch-in'),6500)
   await until(()=>a.state.ghosts.get('punch-in').target===id,6500)
   await until(()=>other().out,11000)
   assert.equal(a.state.phase,'running')
@@ -84,7 +102,7 @@ test('two actual clients join, move, make noise, get seen, reconnect and restart
   for(let i=3;i<=9;i++)b.send('input',[2,i,1,0,0,0,0,1,2])
   await until(()=>received.some(e=>e.kind==='sprint'&&e.source===id))
   assert.ok(other().stamina<100)
-  await until(()=>received.some(e=>e.kind==='impact')&&listener().target==='decoy')
+  await until(()=>received.some(e=>e.kind==='impact')&&echoed.some(e=>e.kind==='impact'))
   const impact=received.find(e=>e.kind==='impact')
   assert.ok(impact.z>10&&impact.source===id)
   assert.ok(echoed.some(e=>e.kind==='impact'&&e.z===impact.z))

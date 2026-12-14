@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {randomInt} from 'node:crypto'
+import {buildWorld,routes,operate,tickDoors,roomAt,LOCKED,JAMMED,OPEN,CLOSED,slideTicks} from './world.mjs'
+import {navigator,walkable,clear,distance} from './navigation.mjs'
+import {listen,noise} from './noise.mjs'
+import {resolveRun,listener} from './listener.mjs'
+import {clockSettings,punchIn} from './punch-in.mjs'
+import {createNight} from './night.mjs'
+import {sees} from './brain.mjs'
+
+test('100 seeds reproduce the same chunks and navigable path to the locked threshold',()=>{
+  const variations=new Set()
+  for(let i=0;i<100;i++){
+    const seed=randomInt(0x100000000),w=buildWorld(seed)
+    assert.deepEqual(w,buildWorld(seed))
+    variations.add(w.rooms.map(r=>r.id).join())
+    const nav=navigator(w.navMap,.37)
+    for(const p of w.spawns)assert.ok(walkable(w,p,.37))
+    for(const r of w.rooms)for(const [x,z] of [...r.nav,...r.patrol]){
+      assert.ok(nav(w.spawns[0],{x:r.x+x,z:r.z+z}).length,'seed '+seed+' '+r.id)
+    }
+    const d=w.doors.at(-1)
+    assert.equal(operate(w,d,'test'),undefined)
+    assert.equal(d.value,LOCKED)
+    assert.ok(nav(w.spawns[0],{...d,z:d.z-1}).length)
+    assert.equal(nav(w.spawns[0],{...d,z:d.z+1}).length,0)
+  }
+  assert.ok(variations.size>1)
+})
+test('door blocks movement, sight and distant noise, but its own strikes reach Greta',()=>{
+  const w=buildWorld(9),d=w.doors[0],a={x:d.x,z:-4,yaw:0,config:punchIn}
+  const b={x:d.x,z:4,light:true},g={...a,config:listener}
+  assert.ok(!sees(a,b,w)&&!walkable(w,d))
+  const clank=noise('clank',b,'P')
+  assert.ok(!listen(g,[clank],w))
+  const strike=operate(w,d,'P')
+  assert.equal(listen(g,[strike],w),strike)
+  assert.ok(sees(a,b,w)&&walkable(w,d)&&listen(g,[clank],w))
+  assert.equal(operate(w,d,'P',[d]),undefined)
+  assert.equal(d.value,OPEN)
+  assert.equal(listen(g,[operate(w,d,'P')],w).kind,'close')
+  assert.equal(d.value,CLOSED)
+  const jam=w.doors[1]
+  assert.equal(jam.value,JAMMED)
+  assert.ok(operate(w,jam,'P').radius>strike.radius)
+  for(let i=1;i<slideTicks;i++){tickDoors(w);assert.ok(!walkable(w,jam))}
+  tickDoors(w);assert.equal(jam.value,OPEN)
+})
+test('both ghosts visit every unlocked chunk without crossing a solid door, even after replanning',()=>{
+  const seen=new Set()
+  for(let seed=0;seed<100000&&seen.size<6;seed+=103){
+    const w=buildWorld(seed),key=w.rooms.map(r=>r.id).join()
+    if(seen.has(key))continue
+    seen.add(key)
+    const night=createNight(w,routes(w,resolveRun()),clockSettings)
+    const ghosts=night.state.ghosts,visited=ghosts.map(()=>new Set())
+    assert.equal(new Set([...ghosts,...w.spawns].map(g=>roomAt(w,g).id)).size,3)
+    let sounds=[],reclosed=false
+    for(let i=0;i<5999;i++){
+      tickDoors(w)
+      if(i===15)operate(w,w.doors[0],'A')
+      if(i===103){operate(w,w.doors[0],'B',ghosts);reclosed=w.doors[0].value===CLOSED}
+      const before=ghosts.map(g=>({x:g.x,z:g.z}))
+      const events=night.step({players:[],sounds})
+      sounds=events.filter(e=>e.type==='noise')
+      for(const [j,g] of ghosts.entries())if(g.active){
+        visited[j].add(roomAt(w,g).id)
+        if(distance(g,before[j])<1)assert.ok(clear(w,before[j],g,.3199),key+' tick '+i)
+      }
+      if(ghosts.every(g=>g.active))assert.ok(distance(...ghosts)>=.75)
+      if(visited.every(v=>v.size===4))break
+    }
+    assert.ok(reclosed)
+    for(const v of visited)assert.deepEqual([...v].sort(),['break','dock','hall','offices'],key)
+  }
+  assert.equal(seen.size,6)
+})

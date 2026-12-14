@@ -18,7 +18,7 @@ export function buildWorld(seed){
     const j=Math.floor((n/4294967296)*(i+1))
     ;[order[i],order[j]]=[order[j],order[i]]
   }
-  const rooms=[order.shift(),hall,...order,records].map(c=>({...c,links:[]}))
+  const rooms=[order.shift(),hall,...order.slice(0,2),records].map(c=>({...c,links:[]}))
   const doors=[],walls=[]
   let left=Infinity,right=-Infinity
   for(const [i,r] of rooms.entries()){
@@ -96,10 +96,14 @@ export function gateStep(world,g,next,events){
 export function routes(world,configs){
   const [south,centre,north,far]=world.rooms
   const points=r=>r.patrol.map(p=>place(r,p))
-  const route=[place(south,south.nav[1]),...points(centre),...points(north),...points(far),...points(south)]
+  const route=[place(south,south.nav[1]),...points(centre)]
+  const slots=[0,route.length]
+  route.push(...points(north))
+  slots.push(route.length)
+  route.push(...points(far),...points(south))
   return configs.map(c=>{
     const path=c.trigger.activate==='clock'?route:[...points(north),...points(far),...points(centre).reverse(),...points(south)]
-    const trigger=c.trigger.schedule?{...c.trigger,schedule:c.trigger.schedule.map((s,i)=>({...s,index:[0,3,5][i]??s.index}))}:c.trigger
+    const trigger=c.trigger.schedule?{...c.trigger,schedule:c.trigger.schedule.map((s,i)=>({...s,index:slots[i]??s.index}))}:c.trigger
     return {...c,trigger,movement:{...c.movement,route:path}}
   })
 }

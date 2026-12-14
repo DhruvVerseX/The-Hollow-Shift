@@ -119,5 +119,33 @@ export function surfaces(scene){
     const v=255*Math.max(0,1-r**2)*(.85+.23*grain(x,y)+.09*Math.cos(32*r)+.09*Math.cos(Math.atan2(y-128,x-128)*12))
     return [v,v*.96,v*.87]
   })
-  return {concrete,rust,night,floor,glass,beam}
+  // One small lightmap per wing. The lamp pools and wet highlights stay
+  // on the slab, with no extra real-time lights or screen-space passes.
+  function spill(r){
+    return pixels(r.id+' light',256,512,(i,j)=>{
+      const x=(i/256-.5)*r.width,z=(1-j/512)*r.length
+      const g=grain(i,j),wet=Math.max(0,.46-1.3*g)
+      const streak=Math.abs(x+g*.9)
+      const edge=Math.min(z,r.length-z)
+      const red=185*wet*Math.exp(-streak*1.9-edge*.42)
+      const pool=Math.exp(-.23*(z-6)**2-.24*x*x)
+      let blue=14+pool*(75+55*wet)
+      if(r.id==='offices'){
+        const pane=(z+x*.42+4.05)%4.3
+        blue+=Math.max(0,Math.min(1,(1.65-Math.abs(pane-2.15))*3))*
+          (48+38*Math.cos(19*pane))*(.72+.4*wet)
+      }
+      if(r.id==='dock'){
+        const gap=Math.abs((z-.24*x+4.5)%5-2.5)
+        blue+=Math.max(0,Math.min(1,(2-gap)*2.4))*145*Math.exp(-.185*(x+7))
+      }
+      for(const [a,b,s,t] of r.collision){
+        const d=Math.hypot(Math.max(a-x,0,x-b),Math.max(s-z,0,z-t))
+        if(d<.65)blue*=.19+1.24*d
+      }
+      blue*=.93+g*.65
+      return [blue*.42+red,blue*.76+red*.24,blue+red*.06]
+    })
+  }
+  return {concrete,rust,night,floor,glass,beam,spill}
 }
