@@ -23,6 +23,7 @@ export function multiplayer(scene,cam,actions,audio,model){
   const peers=crewModels(scene)
   let room,state,local,seq=0,acc=0,noise=false,pending=[],history=[],joining=false,retrying=false
   let ping=0,rx=0,tx=0,corrections=0,error=0,previousTick=0,lastSample=now()
+  let renderedLabel=''
   let latest=-1,epoch=0,previousInput='',lastSend=0
   const cacheKey='mill:'+endpoint
   const latency=()=>Number($('delay').value)
@@ -58,7 +59,10 @@ export function multiplayer(scene,cam,actions,audio,model){
     $('crew').hidden=true
     team.hidden=false
     const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
-    team.querySelector('span').textContent=room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
+    const label=room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
+    if(renderedLabel===label&&document.body.classList.contains('lost')===(me().out||s.phase==='over'))return
+    renderedLabel=label
+    team.querySelector('span').textContent=label
     const dead=me().out||s.phase==='over'
     if(dead&&!document.body.classList.contains('lost'))document.exitPointerLock?.()
     document.body.classList.toggle('lost',dead)
@@ -117,7 +121,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     next.onMessage('pong',t=>{ping=Math.round(now()-t+latency())})
     next.onLeave(async()=>{
       if(room!==next)return
-      retrying=true
+      retrying=true;renderedLabel=''
       const key=epoch
       team.querySelector('span').textContent='Reconnecting…'
       showMessage('Reconnecting…')
@@ -157,6 +161,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     epoch++
     try{sessionStorage.removeItem(cacheKey)}catch{}
     $('crew').hidden=false
+    renderedLabel=''
     const old=room
     room=state=local=null;retrying=false
     if(old?.connection.isOpen)old.leave()
@@ -218,7 +223,7 @@ export function multiplayer(scene,cam,actions,audio,model){
         // A movement command lasts one tick. Idle clients only need an occasional
         // refresh so a dropped light/crouch change can still be acknowledged.
         if(!noise&&!sample.a&&!sample.b&&signature===previousInput&&now()-lastSend<450)continue
-        if(pending.length>=128)break
+        if(pending.length>=128){acc=0;break}
         previousInput=signature;lastSend=now()
         const input={...sample,seq:++seq}
         pending.push(input);movePlayer(local,input)

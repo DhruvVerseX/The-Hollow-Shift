@@ -43,12 +43,13 @@ function start(){
       shadow=new ShadowGenerator(1024,lamp)
       for(const mesh of room.casters)shadow.addShadowCaster(mesh)
       shadow.usePercentageCloserFiltering=true
+      shadow.filteringQuality=ShadowGenerator.QUALITY_MEDIUM
       shadow.bias=.0002;shadow.normalBias=.025
       if(engine.webGLVersion>1&&engine.getCaps().drawBuffersExtension){
         ao=new SSAO2RenderingPipeline('ao',scene,{ssaoRatio:.5,blurRatio:.5},[cam])
-        ao.samples=8;ao.radius=.55;ao.totalStrength=.85
+        ao.samples=6;ao.radius=.55;ao.totalStrength=.85
         ssr=new SSRRenderingPipeline('reflections',scene,[cam])
-        ssr.ssrDownsample=1;ssr.blurDownsample=1;ssr.maxSteps=32
+        ssr.ssrDownsample=1;ssr.blurDownsample=1;ssr.maxSteps=24
       }
     }else if(tier!=='High'&&shadow){
       ssr?.dispose();ao?.dispose();shadow.dispose()
