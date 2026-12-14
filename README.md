@@ -1,6 +1,6 @@
-# The Hollow Shift · Milestone 4
+# The Hollow Shift · Milestone 5A
 
-The Weaving Hall supports solo play and two-player co-op. Next.js serves the client. A separate Colyseus process owns the shared simulation. Read [the co-op guide](MILESTONE-3.md) for tests and [the setup guide](DEPLOY.md) for LAN, Railway and Vercel instructions.
+Four playable rooms connect to a locked Records Wing in solo play and two-player co-op. See [the Part A guide](MILESTONE-5A.md) for seed replay, doors, navigation and benchmarks. Next.js serves the client. A separate Colyseus process owns the shared simulation. Read [the co-op guide](MILESTONE-3.md) for tests and [the setup guide](DEPLOY.md) for LAN, Railway and Vercel instructions.
 
 See [Greta's playtest guide](MILESTONE-4.md) for sound ranges, decoy controls, stamina, server settings and measurements. The default shift runs both ghosts. The solo room can also run [Greta alone](http://localhost:3000/?ghosts=listener) or [Walter alone](http://localhost:3000/?ghosts=punch-in).
 
@@ -20,7 +20,7 @@ For both solo and co-op, start `bun run server` in a second terminal. The server
 Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. After changes in game/ run `bun run game` and refresh. For production run `bun run build` followed by `bun run start`. The game bundle is generated locally. All seven CC0 assets are included. See [CREDITS.md](CREDITS.md) for authors, licenses, filenames and direct download links.
 
 - Click the canvas for mouse look. Move with WASD, toggle the light with F, release the cursor with Esc. P toggles FPS. C toggles crouch, N makes a clank, G shows patrol debug and R restarts the shift. Esc releases the cursor while the clock continues.
-- Hold Shift to sprint. E picks up or drops the reusable tin can near spawn. Aim and left-click to throw. G displays ghost targets, hearing and recent noise rings.
+- Hold Shift to sprint. E operates a nearby shutter or picks up and drops the reusable tin can near spawn. Aim and left-click to throw. G displays ghost targets, hearing and recent noise rings.
 - On touch screens use the left stick and drag the scene to look. Tap the flashlight at bottom right. Landscape gives the widest view.
 - Rendering targets 60 FPS and pauses when the document is hidden. P reports rendered frames, excluding skipped browser callbacks.
 - Medium is the default at 75% of CSS pixel dimensions. The scale slider changes both dimensions. Try Low at 60% first on a weak GPU.
@@ -33,6 +33,7 @@ Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. Afte
 - game/sim/ holds the standalone clock, perception, decision making, shared obstacle data and tests.
 - game/shift.js connects input, audio, the debug map and both animated ghost models to the simulation.
 - game/main.js sets up the render loop, fog, flashlight and quality settings.
+- game/sim/chunks.mjs and game/sim/world.mjs define the seed layout, portals and door rules. game/mill.js builds and hides the wings.
 - game/hall.js builds geometry, static collision rectangles, lighting and the reflection probe. One world unit represents one meter.
 - game/textures.js loads local PBR textures and the HDRI, then generates window artwork, projected window lighting and the flashlight mask.
 - game/input.js collects controls. game/sim/move.mjs provides the common movement and collision rules.
@@ -46,7 +47,7 @@ Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. Afte
 3. Cycle quality several times. Low keeps vignette, fog and the roughness maps. Medium adds normal maps, the night reflection probe, rays, grain, bloom and slight chromatic aberration. High adds flashlight shadows and, on WebGL2 with multiple render targets, SSAO and SSR.
 4. On a weak laptop and a phone, measure FPS while looking across the full hall and then toward a wall. Watch for dips below 60 FPS, shader compilation pauses, touch cancellation, overheating and memory growth after repeated preset changes.
 
-The procedural floor lighting is generated at startup and is specific to this layout. It approximates reflections even when SSR is disabled. Moving windows or the shutter requires updating the projection. A future Blender bake could replace it. High is the most GPU-intensive preset. Screen-space effects can miss objects outside the viewport. The one-room test cannot predict performance for a full run.
+The procedural floor lighting is generated at startup and is specific to this layout. It approximates reflections even when SSR is disabled. Moving windows or the shutter requires updating the projection. A future Blender bake could replace it. High is the most GPU-intensive preset. Screen-space effects can miss objects outside the viewport. Room benchmarks cover the current five-chunk layout.
 
 ## Measuring frame rate
 

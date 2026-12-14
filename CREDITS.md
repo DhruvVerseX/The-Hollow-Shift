@@ -31,3 +31,7 @@ Walter's model, joint animation, trolley and debug graphics are original project
 ## Milestone 4
 
 Greta Voss, her inspection stick and the tin can use original geometry and materials. The stick taps, can pickup, drop, impact and movement sounds are original Web Audio synthesis. There are no additional media downloads.
+
+## Milestone 5A
+
+Loading Dock, Break Room & Lockers, Offices, steel shutters, signs, floor lightmaps and synthesized shutter noises are original project work. The rooms reuse the existing CC0 concrete, rusty metal and night environment listed above.
