@@ -4,7 +4,7 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {Client} from 'colyseus.js'
 import {serve} from './index.mjs'
 import {buildWorld,wetAt,roomAt,routes} from '../game/sim/world.mjs'
-import {choose,direct} from '../game/sim/director.mjs'
+import {choose,direct,nudge} from '../game/sim/director.mjs'
 import {noise,listen,newCan} from '../game/sim/noise.mjs'
 import {listener,resolveRun} from '../game/sim/listener.mjs'
 import {intercom,ping,scan} from '../game/sim/intercom.mjs'
@@ -93,6 +93,12 @@ test('all ten combinations use the same traversable map and difficulty controls 
   assert.equal(sets.size,10)
 })
 test('director raises and lowers tension and grants relief',()=>{
+  const map=buildWorld(1994),g={config:listener,state:'Hunt',active:true}
+  assert.ok(!nudge(map,[g],map.spawns[0]))
+  g.state='Patrol'
+  assert.ok(nudge(map,[g],map.spawns[0]))
+  assert.equal(roomAt(map,g.nudge).id,'hall')
+  assert.notDeepEqual(g.nudge,map.spawns[0])
   const d={chase:0,safe:0,tension:0,cooldown:0},events=[]
   for(let i=0;i<1200;i++)events.push(direct(d,false))
   assert.ok(events.includes('rattle'))

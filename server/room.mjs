@@ -5,7 +5,7 @@ import {createNight} from '../game/sim/night.mjs'
 import {fixedLoop,DT,HZ} from '../game/sim/fixed.mjs'
 import {noise,footfall,newCan,fly} from '../game/sim/noise.mjs'
 import {intercom,ping,messages,words,scan,recorder} from '../game/sim/intercom.mjs'
-import {choose,direct,pool} from '../game/sim/director.mjs'
+import {choose,direct,pool,nudge} from '../game/sim/director.mjs'
 import {wetAt} from '../game/sim/world.mjs'
 import {resolveRun} from '../game/sim/listener.mjs'
 import {difficultyName,difficulties} from '../game/sim/balance.mjs'
@@ -253,7 +253,7 @@ export class MillRoom extends Room {
       const result=direct(this.director,this.night.state.ghosts.some(g=>g.active&&g.state==='Hunt'))
       s.tension=Math.round(this.director.tension)
       const p=players.reduce((a,b)=>s.players.get(a.id).battery<s.players.get(b.id).battery?a:b)
-      if(result==='rattle')this.broadcast('event',{type:'rattle',x:p.x+2,z:p.z-3})
+      if(result==='rattle'&&!nudge(this.world,this.night.state.ghosts,p))this.broadcast('event',{type:'rattle',x:p.x+2,z:p.z-3})
       if(result==='battery'&&!s.items.has('reserve')){
         s.items.set('reserve',Object.assign(new Item(),position(p),{id:'reserve',kind:'battery',holder:''}))
         this.broadcast('event',{type:'reserve',...position(p)})

@@ -9,6 +9,7 @@ export function createGhost(config){
     state:'Idle',age:0,alert:0,active:false,travel:0,path:[],last:null,goal:null,search:null,sweep:0,seen:false,heard:false}
 }
 export function enter(g,state){
+  if(state!=='Patrol')g.nudge=null
   g.state=state;g.age=0;g.path=[];g.goal=null;g.search=null;g.sweep=0
 }
 
@@ -42,6 +43,11 @@ function move(g,goal,speed,nav){
 }
 function patrol(g,nav){
   const {route,walk,wander}=g.config.movement
+  if(g.nudge){
+    move(g,g.nudge,walk,nav)
+    if(!g.path.length)g.nudge=null
+    return
+  }
   if(wander>0){
     // Visit anchors across the room, varying the approach on each pass.
     // Skip a blocked sample and fall back to its anchor before moving on.

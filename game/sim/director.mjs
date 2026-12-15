@@ -1,3 +1,4 @@
+import {roomAt} from './world.mjs'
 import {DT} from './fixed.mjs'
 
 export const pool=['punch-in','listener','echo','dyer']
@@ -10,6 +11,16 @@ export function choose(seed,difficulty){
     ;[ids[i],ids[j]]=[ids[j],ids[i]]
   }
   return ids.slice(0,difficulty==='Relaxed'?2:difficulty==='Hard'?3:2+(n>>>31))
+}
+// Route a free patrol to an existing anchor, never to a hidden player's exact position.
+export function nudge(map,ghosts,player){
+  const room=roomAt(map,player)
+  const g=ghosts.find(g=>g.active&&g.state==='Patrol'&&!g.config.decide)
+  if(!room||!g)return false
+  const [x,z]=room.patrol[0]
+  g.nudge={x:room.x+x,z:room.z+z}
+  g.path=[];g.goal=null
+  return true
 }
 export const pacing={safe:55,chase:18,cooldown:75,rise:5,fall:2}
 export function direct(d,hunted,tune=pacing){
