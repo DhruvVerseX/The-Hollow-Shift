@@ -92,8 +92,9 @@ function start(){
     const now=performance.now()
     if(document.hidden||(canvas.dataset.ready&&!document.getElementById('welcome').hidden)||(!bench.active&&now+.5<next))return
     next=bench.active?now:Math.max(next+interval,now+interval*.5)
-    step(Math.min(.25,(now-last)/1000))
+    const cut=step(Math.min(.25,(now-last)/1000))
     last=now
+    if(cut){cut.render();return}
     updateShadow()
     scene.render()
     bench.record(now,currentTier,scale.value)

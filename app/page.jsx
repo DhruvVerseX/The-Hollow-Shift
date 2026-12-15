@@ -5,6 +5,14 @@ export default function Hall() {
   return <main data-server={process.env.NEXT_PUBLIC_GAME_URL || ''}>
     <Title/>
     <canvas id="view" aria-label="Weaving Hall, click for mouse look" />
+    <section id="arrival" hidden>
+      <p id="caption" role="status"/>
+      <button id="skip">Skip <kbd>Space</kbd></button>
+    </section>
+    <section id="cell" hidden>
+      <div id="tumbler" hidden><div id="pins"/><div id="track"><div id="zone"/><div id="needle"/></div></div>
+      <button id="pickAction"><kbd>E</kbd> <span id="cellHint"/></button>
+    </section>
     <header>
       <div className="location">Weaving Hall</div>
     </header>

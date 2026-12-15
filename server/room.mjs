@@ -1,3 +1,4 @@
+import {DOWN,SEARCH,OPEN,movementMap,tryPick} from '../game/sim/cell.mjs'
 import {identify} from '../game/sim/absent.mjs'
 import {placeArchive,findPage} from '../game/sim/archive.mjs'
 import {Room} from '@colyseus/core'
@@ -41,6 +42,7 @@ export class MillRoom extends Room {
       const scale=Number(options.clock)
       if(scale>=1&&scale<=40)this.clockSettings.secondsPerSecond=scale
     }
+    this.story=options.story===true
     this.roomId=code()
     this.maxClients=Math.min(4,this.rules.capacity)
     this.inputs=new Map()
@@ -56,8 +58,11 @@ export class MillRoom extends Room {
     this.onMessage('start',c=>{
       if(c.sessionId===this.state.host&&this.state.phase==='lobby'&&this.connected().length>=this.rules.minimum)this.startShift()
     })
+    this.onMessage('arrived',c=>{
+      if(this.state.phase==='arrival')this.arrived.add(c.sessionId)
+    })
     this.onMessage('restart',c=>{
-      if(c.sessionId===this.state.host&&this.state.phase!=='lobby'&&(this.state.phase==='ended'||this.state.tick-this.startTick>=HZ))this.startShift()
+      if(c.sessionId===this.state.host&&!['arrival','lobby'].includes(this.state.phase)&&(this.state.phase==='ended'||this.state.tick-this.startTick>=HZ))this.startShift()
     })
     this.onMessage('pause',(c,value)=>{
       if(this.state.host===c.sessionId&&typeof value==='boolean'&&this.state.phase==='running')this.state.paused=value
@@ -102,7 +107,7 @@ export class MillRoom extends Room {
     this.onMessage('ping',(c,t)=>{if(Number.isFinite(t))c.send('pong',t)})
     this.onMessage('input',(c,data)=>{
       const p=this.state.players.get(c.sessionId)
-      if(!p?.connected||p.out||this.state.phase!=='running')return
+      if(!p?.connected||(p.out&&p.cell<SEARCH)||this.state.phase!=='running')return
       const m=decode(data,this.state.round)
       if(!m||m.seq<=p.ack||m.seq>p.ack+256)return
       const buffer=this.inputs.get(c.sessionId)
@@ -158,7 +163,9 @@ export class MillRoom extends Room {
   startShift(){
     const s=this.state
     this.lock()
-    s.phase='running';s.round++;this.startTick=s.tick
+    s.phase=this.story&&!s.round?'arrival':'running'
+    this.arrived=new Set()
+    s.round++;this.startTick=s.tick
     s.seed=this.rules.seed??randomInt(0x100000000)
     this.playerCount=this.connected().length
     this.world=buildWorld(s.seed,this.rules)
@@ -189,7 +196,7 @@ export class MillRoom extends Room {
     for(const g of this.night.state.ghosts)if(!s.ghosts.has(g.config.id))s.ghosts.set(g.config.id,new Ghost())
     for(const [id,p] of s.players){
       Object.assign(p,{impostor:false,code:words[(first+p.slot)%words.length],recorder:false,static:false,signal:0,...this.world.spawns[p.slot],yaw:.015,pitch:-.022,
-        warp:0,progress:0,work:'',battery:100,crouched:false,light:true,out:false,ack:0,stamina:100,exhausted:false,sprinting:false})
+        cell:0,warp:0,progress:0,work:'',battery:100,crouched:false,light:true,out:false,ack:0,stamina:100,exhausted:false,sprinting:false})
       this.inputs.set(id,{queue:[],lastNoise:-Infinity})
     }
     this.syncGhost()
@@ -214,6 +221,12 @@ export class MillRoom extends Room {
     if(s.phase==='lobby'||s.phase==='ended')return
     s.tick++
     const connected=this.connected()
+    if(s.phase==='arrival'){
+      if(connected.length&&(connected.every(([id])=>this.arrived.has(id))||s.tick-this.startTick>=HZ*40)){
+        s.phase='running';this.startTick=s.tick
+      }
+      return
+    }
     if(s.phase==='over'||s.phase==='dawn'){
       if(connected.length&&s.tick>=this.resetAt)this.startShift()
       return
@@ -228,8 +241,29 @@ export class MillRoom extends Room {
     if(impact)sounds.push(impact)
     for(const [id,p] of connected){
       if(s.phase!=='running')break
-      if(p.out)continue
       const b=this.inputs.get(id),input=b.queue.shift()
+      if(p.cell){
+        if(p.cell===DOWN&&s.tick>=b.wake){
+          Object.assign(p,{cell:SEARCH,x:0,z:.62,yaw:0,pitch:.14,light:false,crouched:false})
+          p.warp++
+        }else if(p.cell>=SEARCH&&input){
+          movePlayer(p,input,DT,movementMap(p))
+          p.ack=input.seq
+          if(input.item==='pickup'&&s.tick>=(b.pickAt??0)){
+            tryPick(p,s.tick)
+            b.pickAt=s.tick+5
+          }
+          if(p.cell===OPEN&&p.z>5.17){
+            const spawn=this.world.spawns[p.slot]
+            Object.assign(p,spawn,{out:false,cell:0,yaw:0,pitch:0,crouched:false,light:p.battery>0})
+            p.warp++
+            b.queue.length=0;b.safeUntil=s.tick+HZ*6
+            this.record('escaped_cell',{player:p.slot+1})
+          }
+        }
+        continue
+      }
+      if(p.out)continue
       b.moving=false
       // Never integrate more than one sample per player per server tick.
       if(input){
@@ -254,6 +288,7 @@ export class MillRoom extends Room {
       }
       if(p.recorder&&!b.moving&&!((b.still??0)%(recorder.hissEvery*HZ)))sounds.push(noise('hiss',p,id))
       drain(p,b,this.rules.batterySeconds)
+      if(s.tick<(b.safeUntil??0))continue
       players.push({id,lit:isLit(this.world,p,s.stage),x:p.x,z:p.z,yaw:p.yaw,crouched:p.crouched,light:p.light})
     }
     const cues=!s.paused&&this.replay?this.replay(sounds):[]
@@ -295,6 +330,11 @@ export class MillRoom extends Room {
           this.record('capture',{player:victim.slot+1,cause:e.id})
           victim.out=true;victim.sprinting=false
           spill(this,victim,e.playerId,this.deferred)
+          if(!this.rules.ghosts&&!this.rules.teamWipeOnCatch){
+            victim.cell=DOWN
+            const track=this.inputs.get(e.playerId)
+            track.queue.length=0;track.done=false;track.wake=s.tick+HZ*3
+          }
         }
         this.broadcast('event',e)
         if(this.rules.teamWipeOnCatch)for(const p of s.players.values())p.out=true
@@ -307,7 +347,7 @@ export class MillRoom extends Room {
       if(s.phase==='ended')return
     }
     checkExit(this)
-    if(connected.length&&connected.every(([,p])=>p.out)){
+    if(connected.length&&connected.every(([,p])=>p.out&&!p.cell)){
       s.phase='over'
       this.record('ending',{ending:'wipe'})
       this.resetAt=s.tick+HZ*this.rules.restartSeconds

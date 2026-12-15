@@ -48,6 +48,11 @@ export function controls(canvas,camera,light,actions){
   }
   window.onkeydown=e=>{
     if(e.defaultPrevented||document.querySelector('dialog[open],#welcome:not([hidden]),#loading:not([hidden])')||e.target.id==='code')return
+    if(!document.getElementById('arrival').hidden){
+      if(e.code==='Space'||e.code==='Escape'){e.preventDefault();document.getElementById('skip').click()}
+      return
+    }
+    if(!document.getElementById('cell').hidden&&!['KeyW','KeyA','KeyS','KeyD','KeyE'].includes(e.code))return
     if(!e.repeat&&e.code==='KeyH'){document.getElementById('freeze').click();return}
     if(!e.repeat&&e.code==='KeyM'){actions.metrics();return}
     if(!e.repeat&&e.code==='KeyR'){actions.restart();return}
@@ -84,6 +89,7 @@ export function controls(canvas,camera,light,actions){
   }
   document.onmousemove=e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY)}
   canvas.onpointerdown=e=>{
+    if(!document.getElementById('arrival').hidden)return
     showDetails(false)
     actions.begin()
     if(e.pointerType==='mouse'&&e.button===0)actions.throw()

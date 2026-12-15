@@ -1,0 +1,20 @@
+main:has(#arrival:not([hidden])) > :not(#view,#arrival,#loading,dialog),
+main:has(#cell:not([hidden])) > :not(#view,#cell,#stick,#loading,dialog){visibility:hidden!important}
+#caught.abducted .resultActions{display:none}
+#arrival{position:fixed;inset:0;z-index:7;background:linear-gradient(#0007,transparent 30%,transparent 60%,#000a);border-block:6vh solid black}
+#caption{position:absolute;bottom:4%;width:100%;text-align:center;font:clamp(16px,1.5vw,24px)/1.4 Georgia,serif;text-transform:none;letter-spacing:.02em;color:#efe8da;padding:0 8vw;text-shadow:0 2px 6px black}
+#skip{position:absolute;right:3vw;top:3vh;border:none;background:#0006;padding:12px;color:#ded6c9}
+#skip kbd,#cell kbd{padding:3px 5px;margin-right:6px}
+#cell{position:absolute;bottom:9vh;left:50%;transform:translateX(-50%);text-align:center;color:#f6e7c8;z-index:5;width:min(90vw,415px);pointer-events:none}
+#cell button{font:13px/1.6 'Courier New',monospace;text-transform:none;letter-spacing:.025em;background:#060708e3;padding:12px 16px;pointer-events:auto}
+#cell button:disabled{color:#d3cabd;cursor:default;border-color:transparent}
+#cell button:disabled kbd{display:none}
+#tumbler{background:#090a0bef;padding:16px 23px 24px;margin-bottom:8px;border:1px solid #bca47c70}
+#pins{font-size:16px;letter-spacing:.6em;margin-bottom:14px}
+#track{height:10px;background:#58514a;position:relative}
+#zone,#needle{position:absolute;height:100%;background:#dfa95d}
+#needle{background:white;top:-5px;height:20px;width:3px;box-shadow:0 0 6px white;transition:left 50ms linear}
+@media(pointer:coarse),(max-width:730px){
+  #cell{bottom:15vh;left:auto;right:3vw;transform:none;width:min(49vw,320px)}
+  #skip kbd,#cell kbd{display:none}
+}

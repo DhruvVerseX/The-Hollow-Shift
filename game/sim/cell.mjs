@@ -1,0 +1,19 @@
+import {distance} from './navigation.mjs'
+import {HZ} from './fixed.mjs'
+
+// Each captive occupies a private copy of this room, outside the AI map.
+export const DOWN=1,SEARCH=2,PICK=3,OPEN=6
+export const bench={x:-1.52,z:2.08},door={x:0,z:5}
+const blocks=[[-2.4,-1.23,1.54,2.62],[1.55,2.4,.3,2.58]]
+export const cellMap={bounds:[-1.96,1.96,.37,4.64],blocks}
+export const openMap={bounds:[-1.96,1.96,.37,5.65],blocks:[...blocks,[-2.4,-.79,5,6],[.79,2.4,5,6]]}
+export const movementMap=(p,world)=>p.cell>=SEARCH?(p.cell===OPEN?openMap:cellMap):world
+export const nearPick=p=>distance(p,bench)<1.32
+export const nearLock=p=>distance(p,door)<1.46
+export const needle=tick=>Math.abs(tick%(HZ*3)/(HZ*1.5)-1)
+export const target=stage=>[.3,.71,.46][stage-PICK]
+export const tolerance=.156
+export function tryPick(p,tick){
+  if(p.cell===SEARCH&&nearPick(p))p.cell=PICK
+  else if(p.cell>=PICK&&p.cell<OPEN&&nearLock(p)&&Math.abs(needle(tick)-target(p.cell))<=tolerance)p.cell++
+}

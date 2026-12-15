@@ -1,3 +1,4 @@
+import {story} from './story'
 import {journal} from './journal'
 import {water} from './water'
 import {wetAt,roomAt} from './sim/world.mjs'
@@ -123,6 +124,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   for(const button of dial.querySelectorAll('button'))button.onclick=()=>actions.tool(Number(button.dataset.radio))
   controls(canvas,cam,lamp,actions)
   const net=multiplayer(scene,cam,actions,audio,render)
-  return dt=>net.frame(dt)
+  const sequence=story(scene,cam,net)
+  return dt=>sequence(net.frame(dt),dt)
 
 }

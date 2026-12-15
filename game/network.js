@@ -1,3 +1,4 @@
+import {movementMap,SEARCH,DOWN} from './sim/cell.mjs'
 import {titleMenu} from './title'
 import {difficulties} from './sim/balance.mjs'
 import {preferences,playtest} from './settings'
@@ -86,12 +87,14 @@ export function multiplayer(scene,cam,actions,audio,model){
     if(lobby.open)lobby.close()
     if(team.hidden)$('hudMenu').setAttribute('aria-expanded','false')
     team.hidden=false
-    const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
+    if(s.phase==='arrival')return
+    const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.cell?'Captured':p.out?'Out':'Live')
     const count=crew.filter(([,p])=>p.connected&&!p.out).length+Number(!!s.ghosts.absent)
     const label=room.name==='solo'?'Solo · '+clockText(s.seconds):
       room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
     $('activeDifficulty').textContent=s.difficulty
-    const dead=me().out||s.phase!=='running'
+    const dead=(me().out&&me().cell<SEARCH)||s.phase!=='running'
+    caught.classList.toggle('abducted',me().cell===DOWN&&s.phase==='running')
     const key=label+count+s.phase+dead+s.paused+host()
     if(renderedLabel===key)return
     renderedLabel=key
@@ -114,6 +117,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     if(!room||!snapshot.players[room.sessionId]||snapshot.tick<latest)return
     const entering=!state&&room.name==='solo'&&!retrying&&!local&&snapshot.tick<20
     const fresh=!state||snapshot.round!==state.round||!local
+    const arrived=state?.phase==='arrival'&&snapshot.phase==='running'
     state=snapshot;latest=state.tick
     const player=me()
     if(state.phase!=='lobby'){
@@ -128,7 +132,8 @@ export function multiplayer(scene,cam,actions,audio,model){
         $('status').hidden=!!document.pointerLockElement
         $('status').textContent=matchMedia('(pointer:coarse)').matches?'Swipe to look':'Click to look'
       }
-      if(!fresh&&player.warp!==local.warp){
+      if(!fresh&&(arrived||player.warp!==local.warp)){
+        if(player.cell!==local.cell||arrived){actions.clear();noise=false;item=0;acc=0}
         pending=[];history=[];actions.resetInput();actions.setPose(player)
         cam.position.x=player.x;cam.position.z=player.z
       }
@@ -136,7 +141,7 @@ export function multiplayer(scene,cam,actions,audio,model){
       syncDoors(world,state.doors)
       pending=pending.filter(i=>i.seq>player.ack)
       const reconciled={...player}
-      for(const i of pending)movePlayer(reconciled,i,DT,world)
+      for(const i of pending)movePlayer(reconciled,i,DT,movementMap(reconciled,world))
       if(!fresh){
         error=Math.hypot(reconciled.x-local.x,reconciled.z-local.z)
         if(error>.015)corrections++
@@ -212,8 +217,8 @@ export function multiplayer(scene,cam,actions,audio,model){
     showMessage('Connecting…')
     try{
       const params=new URLSearchParams(location.search)
-      const next=await (solo?client.create('solo',{name,difficulty:preferences.difficulty,seed:params.has('seed')?Number(params.get('seed')):undefined,clock:Number(params.get('clock'))}):
-        code?client.joinById(code,{name}):client.create('mill',{name,difficulty:preferences.difficulty}))
+      const next=await (solo?client.create('solo',{name,story:true,difficulty:preferences.difficulty,seed:params.has('seed')?Number(params.get('seed')):undefined,clock:Number(params.get('clock'))}):
+        code?client.joinById(code,{name}):client.create('mill',{name,story:true,difficulty:preferences.difficulty}))
       if(epoch!==key){next.leave();return}
       attach(next)
     }catch{
@@ -283,7 +288,7 @@ export function multiplayer(scene,cam,actions,audio,model){
   },1000)
   function frame(dt){
     if(!local||retrying||!state||!history.length)return
-    const active=!me().out&&state.phase==='running'
+    const active=(!me().out||me().cell>=SEARCH)&&state.phase==='running'
     if(active){
       acc+=dt
       while(acc>=DT){
@@ -296,16 +301,18 @@ export function multiplayer(scene,cam,actions,audio,model){
         if(pending.length>=128){acc=0;break}
         previousInput=signature;lastSend=now()
         const input={...sample,seq:++seq}
-        pending.push(input);movePlayer(local,input,DT,world)
+        pending.push(input);movePlayer(local,input,DT,movementMap(local,world))
         if(!lost())send('input',[state.round,seq,input.a,input.b,input.yaw,input.pitch,+input.crouched,+input.light,+noise+(input.sprint?2:0)+item+(input.hold?16:0)+(input.swap?32:0)+64*input.slot])
         noise=false;item=0
       }
       const ahead={...local}
-      movePlayer(ahead,actions.sample(),acc,world)
+      movePlayer(ahead,actions.sample(),acc,movementMap(ahead,world))
       const smoothing=error>.015?1-Math.exp(-dt*22):1
       cam.position.x+=(ahead.x-cam.position.x)*smoothing
       cam.position.z+=(ahead.z-cam.position.z)*smoothing
     }
+    if(state.phase==='arrival'||(state.phase==='running'&&local.cell>=SEARCH))
+      return {sequence:state.phase==='arrival'?'arrival':'cell',player:local,tick:state.tick}
     const time=now()-100
     while(history.length>2&&history[1].time<=time)history.shift()
     const a=history[0],b=history[1]??a
@@ -328,10 +335,11 @@ export function multiplayer(scene,cam,actions,audio,model){
   }
   return {get active(){return !!room||joining||lobby.open},frame,toggle,
     solo(){if(!room&&!joining&&!lobby.open)join(null,true)},
+    arrived:()=>send('arrived'),
     debugKey(key){if(room?.name==='solo')send('debug',key)},
     tool(action){if(state?.phase==='running')send('tool',action)},
     drop(){item=128},
     use(){item=4},
     throw(){if(room&&state?.can?.holder===room.sessionId)item=8},
-    restart(){if(!room){join(null,true);return}if(host())send('restart')},noise(){noise=true},lost:()=>me()?.out}
+    restart(){if(!room){join(null,true);return}if(host())send('restart')},noise(){noise=true},lost:()=>me()?.out&&me()?.cell<SEARCH}
 }
