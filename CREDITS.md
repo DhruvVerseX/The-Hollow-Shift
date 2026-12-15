@@ -74,3 +74,5 @@ The CC0 1K glTF models in `public/assets/works` are from Poly Haven. The game pl
 The original generated portrait in `public/assets/veil.png` supplies Greta's facial texture.
 
 The original generated landscape in `public/assets/mill-horizon.png` is projected behind the weaving hall windows and the gatehouse yard.
+
+The title and story endings use original generated illustrations in `last-shift.png`, `ashes.png` and `bound.png`.

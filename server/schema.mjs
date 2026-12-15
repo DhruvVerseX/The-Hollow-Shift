@@ -7,7 +7,7 @@ export class Player extends Schema {
   }
 }
 const pose={x:'float32',z:'float32',yaw:'float32'}
-defineTypes(Player,{...pose,impostor:'boolean',code:'string',recorder:'boolean',signal:'uint8',static:'boolean',warp:'uint16',work:'string',progress:'uint8',battery:'uint8',slot:'uint8',pitch:'float32',crouched:'boolean',light:'boolean',
+defineTypes(Player,{...pose,name:'string',impostor:'boolean',code:'string',recorder:'boolean',signal:'uint8',static:'boolean',warp:'uint16',work:'string',progress:'uint8',battery:'uint8',slot:'uint8',pitch:'float32',crouched:'boolean',light:'boolean',
   sprinting:'boolean',stamina:'float32',exhausted:'boolean',connected:'boolean',out:'boolean',ack:'uint32'})
 
 export class Ghost extends Schema {}

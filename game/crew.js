@@ -30,14 +30,14 @@ export function crewModels(scene){
     let phase=0,code
     root.onDisposeObservable.add(()=>ink.dispose(false,true))
     return {root,update(p){
-      if(code!==p.code||!ink.diffuseTexture){
-        code=p.code
+      if(code!==(p.name||p.code)||!ink.diffuseTexture){
+        code=p.name||p.code
         ink.diffuseTexture?.dispose()
         ink.diffuseTexture=texture(scene,'name',512,128,c=>{
           c.font='bold 76px Arial';c.textAlign='center'
           c.lineWidth=9;c.strokeStyle='#081015';c.fillStyle='#edf5f7'
           const title=code||'Crew'
-          c.strokeText(title,256,91);c.fillText(title,256,91)
+          c.strokeText(title,256,91,480);c.fillText(title,256,91,480)
         })
         ink.diffuseTexture.hasAlpha=true
       }

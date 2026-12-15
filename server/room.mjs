@@ -123,11 +123,15 @@ export class MillRoom extends Room {
   connected(){
     return [...this.state.players].filter(([,p])=>p.connected)
   }
-  onJoin(c){
+  onJoin(c,options={}){
     const {players}=this.state
     const slot=[0,1,2,3].find(i=>![...players.values()].some(p=>p.slot===i))
     if(slot===undefined||this.state.phase!=='lobby')throw new Error('Shift already started')
-    players.set(c.sessionId,new Player(slot))
+    const player=new Player(slot)
+    const raw=typeof options?.name==='string'?options.name.slice(0,64):''
+    const clean=raw.normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} ._-]/gu,'').trim()
+    player.name=Array.from(clean).slice(0,16).join('')||'Crew 0'+(slot+1)
+    players.set(c.sessionId,player)
     if(!this.state.host)this.state.host=c.sessionId
     if(this.rules.solo)this.startShift()
   }
