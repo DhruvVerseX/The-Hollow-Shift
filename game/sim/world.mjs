@@ -2,7 +2,7 @@ import {hallDoor,door as cellDoor,cellMap} from './cell.mjs'
 import {partition} from './layout.mjs'
 import {normal} from './balance.mjs'
 import {hall,wings,dye,records,boiler,yard} from './chunks.mjs'
-import {clear,distance} from './navigation.mjs'
+import {clear} from './navigation.mjs'
 import {noise} from './noise.mjs'
 import {HZ} from './fixed.mjs'
 
@@ -126,11 +126,6 @@ export function syncDoors(world,values){
 }
 export function withinDoor(p,d){
   return Math.abs(d.sideways?p.z-d.z:p.x-d.x)<(d.halfWidth??halfDoor)
-}
-export function nearbyDoor(world,p,can){
-  if(can&&!can.holder&&!can.airborne&&!can.flight&&distance(can,p)<=1.85&&clear(world,p,can)&&
-    world.doors.some(d=>!clear({blocks:[d.block]},can,can,.4)))return
-  return world.doors.find(d=>distance(p,d)<2.05&&withinDoor(p,d)&&clear({blocks:world.walls},p,d))
 }
 export function seal(world,d,ticks,bodies){
   if(d.internal||![OPEN,CLOSED].includes(d.value)||bodies.some(p=>!clear({blocks:[d.block]},p,p,.41)))return false

@@ -1,5 +1,5 @@
 import {hallDoor} from './sim/cell.mjs'
-import {PointLight,Vector3,Color3} from './babylon'
+import {PointLight,Vector3} from './babylon'
 
 // Three stationary sources leave the fourth material light slot for the torch.
 // Local coordinates follow the shuffled rooms. Colours are linear RGB.

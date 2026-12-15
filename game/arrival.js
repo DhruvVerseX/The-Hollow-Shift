@@ -1,4 +1,4 @@
-import {MeshBuilder,Color3 as C} from './babylon'
+import {MeshBuilder} from './babylon'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {random,texture} from './textures'
 import {exterior} from './exterior'
