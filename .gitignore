@@ -1,5 +1,10 @@
 node_modules/
 .next/
 public/hall.js
+public/audio/index.json
 test-results/
 *.log
+.env*
+!.env.example
+.DS_Store
+Thumbs.db
