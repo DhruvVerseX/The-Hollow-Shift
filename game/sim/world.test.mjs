@@ -60,7 +60,8 @@ test('both ghosts visit every unlocked chunk without crossing a solid door, even
     const ghosts=night.state.ghosts,visited=ghosts.map(()=>new Set())
     assert.equal(new Set([...ghosts,...w.spawns].map(g=>roomAt(w,g).id)).size,3)
     let sounds=[],reclosed=false
-    for(let i=0;i<5999;i++){
+    // Allow two clock cycles for Greta to finish the longer loop after investigations.
+    for(let i=0;i<12000;i++){
       tickDoors(w)
       if(i===15)operate(w,w.doors[1],'A')
       if(i===103){operate(w,w.doors[1],'B',ghosts);reclosed=w.doors[1].value===CLOSED}

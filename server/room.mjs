@@ -70,10 +70,11 @@ export class MillRoom extends Room {
         if(key==='spawn'&&this.state.items.has('ledger'))this.force=true
         return
       }
-      if(!['next','boiler','gate'].includes(key))return
+      if(!['next','boiler','gate','dye'].includes(key))return
       const items=[...this.state.items.values()]
       const {furnace,exit}=this.world
-      const pose=key==='boiler'?{x:furnace.x+1.2,z:furnace.z,yaw:-Math.PI/2,pitch:.1}:
+      const dye=this.world.rooms.find(r=>r.id==='dye')
+      const pose=key==='dye'?{x:dye.x,z:dye.z+.65,yaw:0,pitch:.12}:key==='boiler'?{x:furnace.x+1.2,z:furnace.z,yaw:-Math.PI/2,pitch:.1}:
         key==='gate'?{x:exit.x,z:exit.z+2.4,yaw:Math.PI,pitch:0}:nextTarget(this.world,items,inventory(items,this.can,id),this.state.fuses)
       if(!pose)return
       const track=this.inputs.get(id)

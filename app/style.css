@@ -97,7 +97,7 @@ input{width:54px}
 #settings button:disabled{opacity:.5;cursor:default}
 #settings div{display:flex;justify-content:space-between;gap:6px}
 #closeSettings,#acknowledge{background:#d5dee2;color:#0a151d;width:100%}
-#recording{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:#090e13db;color:#ffab91;padding:5px;pointer-events:none}
+#recording{position:fixed;bottom:8%;left:var(--edge);background:#090e13db;color:#ffab91;padding:5px;pointer-events:none}
 
 #chemistry{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,transparent 35%,#00977788);transition:opacity .35s}
 #comms{position:fixed;left:var(--edge);bottom:15%;width:min(350px,46vw);font:11px/1.55 monospace;letter-spacing:1px;color:#b9d6da;pointer-events:none}
@@ -108,5 +108,4 @@ input{width:54px}
 #transmission:not(:empty){color:#ffe4ac;border-color:#f4af60}
 #scan meter{width:38%;margin-right:12px}
 #scan b{color:#92f3da}
-main:has(#radar:not([hidden])) #comms{left:auto;right:3vw}
 @media(max-height:590px),(max-width:650px){#comms{left:8px;bottom:29%;font-size:9px}#comms button{padding:4px}}

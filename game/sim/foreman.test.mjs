@@ -31,7 +31,8 @@ test('warning precedes a relentless pursuit, handoff, drop, decoy immunity, paus
   step({sounds:[noise('impact',g,'B')]})
   assert.equal(g.target,'ledger')
   assert.equal(g.last.z,-4)
-  for(let i=0;i<650&&distance(g,ledger)>.25;i++)step()
+  const extraTicks=Math.ceil(map.rooms.find(r=>r.id==='dye').length*HZ/pressure.startSpeed)
+  for(let i=0;i<650+extraTicks&&distance(g,ledger)>.25;i++)step()
   assert.ok(distance(g,ledger)<.3)
   Object.assign(ledger,{holder:'B',x:map.ledger.x,z:map.ledger.z-1})
   let caught=false,sealed=false

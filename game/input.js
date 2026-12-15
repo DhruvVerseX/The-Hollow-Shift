@@ -56,7 +56,7 @@ export function controls(canvas,camera,light,actions){
     if(!e.repeat&&e.code==='KeyE')actions.use()
     if(e.code==='Digit1'||e.code==='Digit2')actions.slot=e.code==='Digit1'?0:1
     if(!e.repeat){
-      const debug={KeyT:'next',KeyY:'hour',KeyJ:'spawn',KeyL:'book',KeyK:'boiler',KeyU:'gate'}
+      const debug={KeyI:'dye',KeyT:'next',KeyY:'hour',KeyJ:'spawn',KeyL:'book',KeyK:'boiler',KeyU:'gate'}
       if(debug[e.code])actions.skip(debug[e.code])
     }
     if(!e.repeat&&e.code==='KeyN')actions.noise('clank')
