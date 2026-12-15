@@ -109,3 +109,18 @@ input{width:54px}
 #scan meter{width:38%;margin-right:12px}
 #scan b{color:#92f3da}
 @media(max-height:590px),(max-width:650px){#comms{left:8px;bottom:29%;font-size:9px}#comms button{padding:4px}}
+
+#broker,#journalButton,#read{position:fixed;z-index:2;background:#050e15de;padding:10px 14px;line-height:1.65}
+#broker{top:62%;left:50%;transform:translateX(-50%);width:min(88vw,460px);text-align:center;color:#e8d4ac;pointer-events:none}
+#journalButton{left:3vw;top:24%}
+#read{left:50%;top:59%;transform:translateX(-50%);color:#ffe3a2}
+#journal{background:#101c22;color:#dae5e4;width:min(92vw,690px);max-height:86dvh;border:1px solid #5f7f87;padding:22px;overflow:auto;touch-action:pan-y}
+#journal::backdrop{background:#020608dc}
+#journal h2,#journal h3{font:26px Georgia,serif;text-transform:none}
+#fileList{max-height:23vh;overflow:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:4px}
+#fileList button{text-align:left;letter-spacing:0;padding:10px}
+#fileList [aria-pressed=true]{background:#253d46;color:#ffdfa8}
+#journal article{background:#ded5bd;color:#202324;padding:16px;margin:16px 0;font:16px/1.55 Georgia;text-transform:none;letter-spacing:0}
+#journal h3{margin:0}
+#playTape{color:#fff}
+#caught p{white-space:pre-line}

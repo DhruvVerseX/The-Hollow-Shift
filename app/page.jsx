@@ -47,6 +47,16 @@ export default function Hall() {
         <div id="codes"/>
       </div>
     </section>
+    <section id="broker">Unlisted caller · 21:59<br/>“Bring me the Shift Ledger before dawn. Cash at the gate. Keep the book closed.”</section>
+    <button id="journalButton" hidden>Journal · Tab</button>
+    <button id="read" hidden>8 · File note</button>
+    <dialog id="journal" aria-label="Crew journal">
+      <div className="place" id="night"/>
+      <h2>Shift journal</h2>
+      <nav id="fileList"/>
+      <article><h3 id="fileName"/><p id="fileText"/><button id="playTape" hidden>Play cassette</button></article>
+      <button id="fileClose">Return · Esc</button>
+    </dialog>
     <div className="dot"/>
     <div id="status" role="status">Entering the mill…</div>
     <footer><span><kbd>W A S D</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>C</kbd> Crouch</span><span><kbd>G</kbd> Debug</span><span><kbd>Esc</kbd> Release</span></footer>

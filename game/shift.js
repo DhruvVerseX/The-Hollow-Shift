@@ -1,3 +1,4 @@
+import {journal} from './journal'
 import {water} from './water'
 import {wetAt} from './sim/world.mjs'
 import {multiplayer} from './network'
@@ -32,12 +33,14 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   const $=id=>document.getElementById(id)
   const radar=$('radar'),kit=$('kit'),can=canModel(scene),meter=kit.querySelector('meter')
   let sounds=[],lastTap=-Infinity,debugTime=0
+  const files=journal(scene,mill,audio,()=>actions.tool('read'))
   const runoff=water(scene,mill),radio=$('comms'),dial=$('dial')
   const warnings={'punch-in':'Clock punches after closing.',listener:'Keep the aisles quiet.',echo:'Intercom repeats calls. Verify codes.',dyer:'Green runoff moves. Stay on grating.'}
   let briefUntil=0,transmissions=[]
   const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
   function signals(view,dt,now){
     const {player:p,players}=view
+    files.draw(view)
     runoff.draw(view,dt)
     radio.hidden=p.out||view.phase!=='running'
     if(now>briefUntil)write($('briefing'),'')
@@ -46,7 +49,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     if(p.recorder){
       $('scan').querySelector('meter').value=p.signal
       const moving=actions.sample()
-      write($('scan').querySelector('b'),moving.a||moving.b?'Hold still':p.static?'STATIC · COPY':'Listening')
+      write($('scan').querySelector('b'),moving.a||moving.b?'Hold still':p.impostor?'NO PULSE · EXTRA':p.static?'STATIC · COPY':'Listening')
     }
     if(!dial.hidden)write($('codes'),Object.values(players).map(o=>'Crew 0'+(o.slot+1)+' / '+o.code).join(' · '))
     transmissions=transmissions.filter(e=>now<e.until)
@@ -61,6 +64,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     write($('transmission'),lines.join('\n'))
   }
   function hide(){
+    files.hide()
     radio.hidden=true;dial.hidden=true;runoff.hide();transmissions=[]
     props.hide();audio.hum(false);audio.drone();lamp.intensity=420
     can.setEnabled(false);kit.hidden=true
@@ -110,7 +114,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     clear(){sounds=[];lastTap=-Infinity;hide()},
     brief(roster){
       briefUntil=performance.now()+12000
-      write($('briefing'),['Shift notice',...roster.split(',').map(id=>warnings[id])].join('\n'))
+      write($('briefing'),['Shift notice',...roster.split(',').map(id=>warnings[id]).filter(Boolean)].join('\n'))
     },
     tool(action){
       net.tool(action)

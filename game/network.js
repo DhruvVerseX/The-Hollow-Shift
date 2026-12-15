@@ -15,6 +15,16 @@ const endings={
   burn:['Burn it','The last signature turns to ash. For the first time in a year, the Hollow are free.'],
   take:['Take it out','The broker pays the crew in full. One name appears on the next shift. The carrier is bound.']
 }
+const farewell={
+  'punch-in':'Walter — “Clock me out.”',listener:'Greta — “All clear.”',
+  echo:'Lila — “You can hang up now.”',dyer:'Tomas — “I can feel the sun.”',
+  foreman:'Harlow — “Open the gates.”',absent:'The clerk — “Leave my line blank.”'
+}
+function epilogue(s){
+  if(s.ending==='leave')return 'By noon only the clock tower remains. The paper calls it a walkout again. Nobody prints the names.'
+  if(s.ending==='take')return 'The broker leaves cash under the gate. At ten that night the carrier wakes to the sound of a time clock. A new line in the ledger bears their name.'
+  return ['The Hollow are released. For the first time, each voice answers only once.',...s.roster.split(',').concat('foreman').map(id=>farewell[id])].join('\n')
+}
 function recordEnding(id){
   try{
     localStorage.setItem('greywater.ending.'+id,'seen')
@@ -75,22 +85,24 @@ export function multiplayer(scene,cam,actions,audio,model){
     $('crew').hidden=true
     team.hidden=false
     const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
+    $('broker').hidden=true
+    const count=crew.filter(([,p])=>p.connected&&!p.out).length+Number(!!s.ghosts.absent)
     const label=room.name==='solo'?'Solo · '+clockText(s.seconds):
       room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
     $('activeDifficulty').textContent=s.difficulty
     const dead=me().out||s.phase!=='running'
-    const key=label+s.phase+dead+s.paused+host()
+    const key=label+count+s.phase+dead+s.paused+host()
     if(renderedLabel===key)return
     renderedLabel=key
     $('freeze').disabled=!host()||dead
     $('freeze').textContent=s.paused?(host()?'Resume ghosts':'Ghosts stopped'):(host()?'Stop ghosts':'Ghosts active')
-    team.querySelector('span').textContent=label
+    team.querySelector('span').textContent=label+' · '+count+' present'
     const ending=endings[s.ending]
     caught.querySelector('small').textContent=ending?recordEnding(s.ending):'Greywater Mill · Timekeeping'
     caught.querySelector('h2').textContent=ending?.[0]??(s.phase==='dawn'?'The wrecking crew arrived':'Clocked out')
     if(dead&&!document.body.classList.contains('lost'))document.exitPointerLock?.()
     document.body.classList.toggle('lost',dead)
-    caught.querySelector('p').textContent=ending?.[1]??(s.phase==='dawn'?'Dawn · restarting shortly':s.phase==='over'?'Crew lost · restarting shortly':'You are out · the shift continues')
+    caught.querySelector('p').textContent=ending?epilogue(s):(s.phase==='dawn'?'Dawn · restarting shortly':s.phase==='over'?'Crew lost · restarting shortly':'You are out · the shift continues')
     caught.querySelector('button').hidden=!host()
   }
   function accept(snapshot){
@@ -210,6 +222,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     $('crew').hidden=false
     renderedLabel='';noise=false;item=0
     const old=room
+    $('broker').hidden=false
     $('activeDifficulty').textContent='None'
     room=state=local=null;retrying=false
     if(old?.connection.isOpen)old.leave()
@@ -291,7 +304,9 @@ export function multiplayer(scene,cam,actions,audio,model){
     const t=Math.max(0,Math.min(1,(time-a.time)/Math.max(1,b.time-a.time)))
     const players={}
     for(const [id,p] of Object.entries(b.players))players[id]=interpolate(a.players[id],p,t)
-    peers(players,room.sessionId,actions.visible)
+    const extra=b.ghosts.absent
+    const crew=extra?{...players,extra:{...interpolate(a.ghosts.absent,extra,t),connected:true,extra:true,light:true,pitch:0}}:players
+    peers(crew,room.sessionId,actions.visible)
     const ghosts=Object.entries(b.ghosts).map(([id,value])=>{
       const g=interpolate(a.ghosts[id],value,t)
       g.config=id===foreman.id?foreman:configs[id];g.active=g.state!=='Idle'
@@ -299,7 +314,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     })
     const can=interpolate(a.can,b.can,t)
     if(a.can.airborne&&b.can.airborne)can.y=a.can.y+(b.can.y-a.can.y)*t
-    const view={world,roster:state.roster,tension:state.tension,ending:state.ending,items:Object.values(state.items),stage:state.stage,fuses:state.fuses,dawn:state.dawn,phase:state.phase,paused:state.paused,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
+    const view={world,pages:state.pages,run:room.roomId+'-'+state.round,roster:state.roster,tension:state.tension,ending:state.ending,items:Object.values(state.items),stage:state.stage,fuses:state.fuses,dawn:state.dawn,phase:state.phase,paused:state.paused,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
     model(view,dt)
     return view
   }

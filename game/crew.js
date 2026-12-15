@@ -1,3 +1,4 @@
+import {disguise} from './sim/absent.mjs'
 import {MeshBuilder,StandardMaterial,Color3,Engine} from './babylon'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {texture} from './textures'
@@ -16,7 +17,9 @@ export function crewModels(scene){
     ctx.fillStyle=grad;ctx.fillRect(0,0,w,h)
   })
   haze.opacityTexture.hasAlpha=true;haze.alphaMode=Engine.ALPHA_ADD;haze.alpha=.42
-  function build(){
+  const shade=new StandardMaterial('floor shadow',scene)
+  shade.disableLighting=true;shade.alpha=.74
+  function build(extra){
     const root=new TransformNode('crew',scene)
     function part(parent,x,y,z,width,height,depth,material=suit){
       const m=MeshBuilder.CreateBox('gear',{width,height,depth},scene)
@@ -34,10 +37,19 @@ export function crewModels(scene){
     const lens=part(aim,0,0,.415,.11,.11,.02,stripe)
     const cone=MeshBuilder.CreateCylinder('beam',{height:5,diameterBottom:.09,diameterTop:2.3,tessellation:12},scene)
     cone.parent=aim;cone.rotation.x=Math.PI/2;cone.position.z=2.93;cone.material=haze
+    const shadow=MeshBuilder.CreateDisc('shadow',{radius:.32,tessellation:12,sideOrientation:2},scene)
+    shadow.material=shade;shadow.parent=root;shadow.rotation.x=Math.PI/2;shadow.scaling.y=extra?4:2
+    const eyes=part(root,0,1.69,.134,.15,.022,.012,stripe)
     let phase=0
     return {root,update(p){
       phase+=Math.hypot(root.position.x-p.x,root.position.z-p.z)*4
       root.position.set(p.x,0,p.z);root.rotation.y=p.yaw;root.scaling.y=p.crouched?.58:1
+      const angle=extra?disguise.shadowAngle:0
+      shadow.position.set(Math.sin(angle)*.62,.049,-Math.cos(angle)*.62)
+      shadow.rotation.y=-angle
+      const blink=(!extra||disguise.blink)&&performance.now()%4200<140
+      eyes.setEnabled(!blink)
+      eyes.position.y=1.69+((!extra||disguise.flinch)&&p.sprinting?.018*Math.sin(phase):0)
       legs[0].rotation.x=Math.sin(phase)*.3;legs[1].rotation.x=-legs[0].rotation.x
       aim.rotation.x=p.pitch+.18
       cone.setEnabled(p.light);lens.setEnabled(p.light)
@@ -49,7 +61,7 @@ export function crewModels(scene){
     }
     for(const [id,p] of Object.entries(players)){
       if(id===local||p.out||!p.connected)continue
-      if(!actors.has(id))actors.set(id,build())
+      if(!actors.has(id))actors.set(id,build(p.extra))
       const actor=actors.get(id)
       actor.root.setEnabled(visible(p))
       actor.update(p)
