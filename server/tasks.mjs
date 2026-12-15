@@ -112,6 +112,8 @@ export function task(room,p,id,b,input,sounds){
     if(event){sounds.push(event);door.ready=s.tick+8}
     else foley('locked')
   }else if(act==='pickup'||act==='drop'){
+    // A second drop can arrive after the last item has already left the bag.
+    if(!item)return
     if(item.kind==='can'){
       const event=handleCan(can,p,id,act,world)
       if(event)sounds.push(event)
