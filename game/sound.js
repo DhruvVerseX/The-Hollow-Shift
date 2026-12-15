@@ -125,5 +125,28 @@ export function millAudio(){
       hit(0,1900,.4,.15,true);hit(0,560,.093,.45)
     }else if(kind==='step')hit(0,245,.16,.15,true)
   }
-  return {enable,play,hum,drone}
+  let tape,request=0
+  function eject(){
+    request++
+    tape?.stop();tape=null
+  }
+  async function cassette(night){
+    enable();eject()
+    if(!ctx)return false
+    const id=request
+    try{
+      const data=await fetch('/tapes/'+night+'.wav')
+      const buffer=await ctx.decodeAudioData(await data.arrayBuffer())
+      if(id!==request)return true
+      tape=ctx.createBufferSource()
+      tape.buffer=buffer;tape.playbackRate.value=.96
+      const filter=ctx.createBiquadFilter()
+      filter.type='bandpass';filter.frequency.value=1350;filter.Q.value=.62
+      tape.connect(filter).connect(effects)
+      play({type:'crackle'})
+      tape.start(ctx.currentTime+.22)
+      return true
+    }catch{return false}
+  }
+  return {enable,play,hum,drone,cassette,eject}
 }
