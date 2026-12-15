@@ -80,7 +80,7 @@ function dashboard({scene,mat,set,box,black,rod}){
 }
 
 const ease=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
-export function arrival(kit,net){
+export function arrival(kit,net,audio){
   const {scene,cam,box,rod,mat,light,black,steel,red,brick,cement}=kit
   const sky=exterior(scene,true)
   box(sky,0,10,32,98,56,.05)
@@ -136,6 +136,7 @@ export function arrival(kit,net){
   millAir(scene)({id:'yard',x:-2,z:1,width:12,length:12},true)
   const caption=document.getElementById('caption'),skip=document.getElementById('skip')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  let nextStep=6.3
   let elapsed=0,sent=false,ready=false
   skip.hidden=false
   function finish(){
@@ -147,6 +148,15 @@ export function arrival(kit,net){
     if(!ready)ready=scene.isReady()
     if(!sent&&ready)elapsed+=dt
     const t=elapsed
+    audio.bed(t<3.67?'car':t<14.3?'yard':'hall')
+    if(!sent&&ready){
+      if(t>=3.67&&t-dt<3.67)audio.play({kind:'car'})
+      if(t>=12.02&&t-dt<12.02)audio.play({kind:'open'})
+      if(t>=nextStep&&t<14.7){
+        audio.play({kind:t<12&&Math.random()<.34?'splash':'step'})
+        nextStep+=.61
+      }
+    }
     if(t>=15.6)finish()
     if(!sent){
       const line=t<4.7?'10 PM. My first night on duty at Greywater Mill.':

@@ -37,6 +37,7 @@ export function journal(scene,mill,audio,read){
   }
   hide()
   function select(id){
+    audio.play({kind:'page'})
     audio.eject()
     const item=archive[id]
     $('fileName').textContent=item?.title??'No files yet'
@@ -63,7 +64,7 @@ export function journal(scene,mill,audio,read){
   }
   $('journalButton').onclick=open
   $('fileClose').onclick=()=>dialog.close()
-  dialog.onclose=()=>audio.eject()
+  dialog.onclose=()=>{audio.eject();audio.play({kind:'paper'})}
   prompt.onclick=read
   window.addEventListener('keydown',e=>{
     if(e.repeat||document.querySelector('dialog[open]'))return

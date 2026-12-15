@@ -53,7 +53,7 @@ export function figure(scene,name){
   return {root,pose:(...args)=>pose(...args)}
 }
 
-export function apparition(scene,cam,mill){
+export function apparition(scene,cam,mill,audio){
   const {root,pose}=figure(scene,'greta')
   // Model the brow, bridge and recessed mouth on a curved facial shell.
   const face=new Mesh('Greta • veil',scene)
@@ -92,9 +92,10 @@ export function apparition(scene,cam,mill){
     const p=view.player,g=view.ghosts.find(g=>g.active)
     const caught=view.sequence!=='cell'&&p.out&&!view.ending&&view.phase!=='dawn'
     const close=view.sequence!=='cell'&&g&&g.state==='Hunt'&&g.target===view.localId&&distance(p,g)<3.2&&clear(view.world,p,g)
+    if(caught&&!dead&&!view.paused)audio.scare(true)
     if(!reduced.matches&&!view.paused){
       if(caught&&!dead)until=now+830
-      else if(close&&!near&&!caught&&now>ready){ready=now+45000}
+      else if(close&&!near&&!caught&&now>ready){ready=now+45000;audio.scare(false)}
     }
     near=close;dead=caught
     const scare=now<until&&!view.paused

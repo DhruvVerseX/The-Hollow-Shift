@@ -1,4 +1,4 @@
-import {DOWN,SEARCH,OPEN,movementMap,tryPick,hallExit} from '../game/sim/cell.mjs'
+import {DOWN,SEARCH,PICK,OPEN,nearLock,movementMap,tryPick,hallExit} from '../game/sim/cell.mjs'
 import {identify} from '../game/sim/absent.mjs'
 import {placeArchive,findPage} from '../game/sim/archive.mjs'
 import {Room} from '@colyseus/core'
@@ -248,10 +248,18 @@ export class MillRoom extends Room {
           Object.assign(p,{cell:SEARCH,x:0,z:.62,yaw:0,pitch:.14,light:false,crouched:false})
           p.warp++
         }else if(p.cell>=SEARCH&&input){
-          movePlayer(p,input,DT,movementMap(p))
+          const travel=movePlayer(p,input,DT,movementMap(p))
+          const step=footfall(b,p,travel,id)
+          const privateCue=kind=>this.clients.find(c=>c.sessionId===id)?.send('event',{type:'cell',kind})
+          if(step)privateCue(step.kind)
           p.ack=input.seq
           if(input.item==='pickup'&&s.tick>=(b.pickAt??0)){
+            const before=p.cell
             tryPick(p,s.tick)
+            if(p.cell!==before){
+              privateCue(p.cell===PICK?'pickup':p.cell===OPEN?'open':'unlock')
+              if(p.cell===OPEN)privateCue('insert')
+            }else if(nearLock(p)&&p.cell!==OPEN)privateCue('locked')
             b.pickAt=s.tick+5
           }
           if(p.cell===OPEN&&p.z>5.17){

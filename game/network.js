@@ -177,8 +177,14 @@ export function multiplayer(scene,cam,actions,audio,model){
     next.onMessage('event',e=>{
       setTimeout(()=>{
         if(room!==next)return
+        if(e.type==='cell'){audio.play(e);return}
+        if(me()?.cell>=SEARCH)return
         if(e.type==='noise'||e.type==='tap'||e.type==='drip'||e.type==='reserve')actions.cue(e)
-        if(['noise','tap','bell','punch','heavy','trip','crackle','drip','rattle','reserve'].includes(e.type))audio.play(e,cam,e.x===undefined||e.kind==='radio'?1:doorGain(world,cam.position,e))
+        if(['noise','foley','tap','bell','punch','heavy','trip','crackle','drip','rattle','reserve'].includes(e.type)){
+          const own=e.source===next.sessionId&&!e.copy&&e.kind!=='impact'
+          if(own)audio.play({...e,x:undefined})
+          else audio.play(e,cam,e.x===undefined||e.kind==='radio'?1:doorGain(world,cam.position,e))
+        }
       },latency())
     })
     next.onMessage('pong',t=>{ping=Math.round(now()-t+latency())})

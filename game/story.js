@@ -52,7 +52,7 @@ function stage(engine){
   return {scene,cam,box,rod,light,mat,set,steel,black,brick,cement,amber,red}
 }
 
-export function story(main,playerCam,net){
+export function story(main,playerCam,net,audio){
   let active,shot
   function clear(){
     if(!shot)return
@@ -71,7 +71,7 @@ export function story(main,playerCam,net){
     if(!shot){
       active=type
       const kit=stage(main.getEngine())
-      shot=type==='arrival'?arrival(kit,net):captivity(kit,playerCam)
+      shot=type==='arrival'?arrival(kit,net,audio):captivity(kit,playerCam)
       $(type).hidden=false
       shot.scene=kit.scene
     }

@@ -11,11 +11,16 @@ export function controls(canvas,camera,light,actions){
   use.onlostpointercapture=()=>{using=false}
   swap.onpointerdown=e=>{swap.setPointerCapture(e.pointerId);swapping=true}
   swap.onlostpointercapture=()=>{swapping=false}
-  for(const i of [0,1])document.getElementById('slot'+i).onclick=()=>{actions.slot=i}
+  function slot(i){
+    if(i!==actions.slot)actions.fx('swap')
+    actions.slot=i
+  }
+  for(const i of [0,1])document.getElementById('slot'+i).onclick=()=>slot(i)
   document.querySelector('#toss').onclick=()=>actions.throw()
   const duck=document.querySelector('#duck')
   let crouched=false
   function crouch(on){
+    if(crouched!==on)actions.fx('paper')
     crouched=on
     duck.setAttribute('aria-pressed',String(on))
     camera.position.y=on?.86:1.64
@@ -24,6 +29,7 @@ export function controls(canvas,camera,light,actions){
   const keys=new Set(),stick=document.querySelector('#stick'),lamp=document.querySelector('#lamp')
   let dx=0,dz=0,moveId,lookId,x,y
   function toggle(){
+    actions.fx('click')
     light.setEnabled(!light.isEnabled())
     lamp.setAttribute('aria-pressed',String(light.isEnabled()))
   }
@@ -65,7 +71,7 @@ export function controls(canvas,camera,light,actions){
     if(!e.repeat&&e.code==='KeyG')actions.debug()
     if(!e.repeat&&e.code==='Delete')actions.drop()
     if(!e.repeat&&e.code==='KeyE')actions.use()
-    if(e.code==='Digit1'||e.code==='Digit2')actions.slot=e.code==='Digit1'?0:1
+    if(e.code==='Digit1'||e.code==='Digit2')slot(e.code==='Digit1'?0:1)
     if(!e.repeat){
       const debug={KeyI:'dye',KeyT:'next',KeyY:'hour',KeyJ:'spawn',KeyL:'book',KeyK:'boiler',KeyU:'gate'}
       if(debug[e.code])actions.skip(debug[e.code])

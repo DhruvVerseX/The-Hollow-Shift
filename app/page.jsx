@@ -30,7 +30,7 @@ export default function Hall() {
     <dialog id="warning" aria-labelledby="warningTitle">
       <div className="place"><i/> Greywater Mill / Safety</div>
       <h2 id="warningTitle">Photosensitivity warning</h2>
-      <p>This game contains flickering lights, sudden changes in brightness and moving grain. There are sudden close-up scares. Your device’s reduced motion setting disables these close-ups. These effects may trigger seizures or discomfort. Stop playing if you feel unwell.</p>
+      <p>This game contains flickering lights, sudden changes in brightness and moving grain. There are sudden close-up scares and loud screams. Your device’s reduced motion setting disables these close-ups. These effects may trigger seizures or discomfort. Stop playing if you feel unwell.</p>
       <button id="cancelWarning">Back</button>
       <button id="acknowledge">Continue</button>
     </dialog>
@@ -40,7 +40,7 @@ export default function Hall() {
       <label>New room difficulty<select id="difficulty">{['Relaxed','Normal','Hard'].map(v=><option key={v}>{v}</option>)}</select></label>
       <small>Current room · <span id="activeDifficulty">None</span></small>
       <label>Quality<select id="quality">{['Low','Medium','High'].map(v=><option key={v}>{v}</option>)}</select></label>
-      {Object.entries({resolution:'Resolution scale',master:'Master',music:'Music / ambience',effects:'Effects',sensitivity:'Look sensitivity'}).map(([id,name])=>
+      {Object.entries({resolution:'Resolution scale',master:'Master',music:'Music',ambience:'Environment',effects:'Effects',ghost:'Ghost / screams',sensitivity:'Look sensitivity'}).map(([id,name])=>
         <label key={id}>{name}<input id={id} type="range" min={id==='resolution'?50:id==='sensitivity'?10:0} max={id==='resolution'?100:id==='sensitivity'?250:100}/><output/></label>)}
       <div><button id="logToggle"/><button id="downloadLog" disabled>Download JSON</button></div>
       <p>Live shifts continue while this menu is open. Download your playtest before reloading.</p>

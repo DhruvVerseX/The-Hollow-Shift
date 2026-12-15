@@ -1,24 +1,23 @@
 import {mixer} from './mix'
 import {preferences} from './settings'
-// Short synthesized strikes. Audio is only initialized by a player gesture.
+// Initialize on a gesture and retain synthesized cues while samples load.
 export function millAudio(){
-  let ctx,noise,bus,master,music,effects
+  let ctx,noise,bus,master,music,effects,ambience,ghost
   function mix(){
     if(!ctx)return
-    for(const [name,node] of Object.entries({master,music,effects}))
+    for(const [name,node] of Object.entries({master,music,effects,ambience,ghost}))
       node.gain.setTargetAtTime(preferences[name]/100,ctx.currentTime,.015)
   }
   window.addEventListener('volume-change',mix)
-  function bed(room,hunt,power,chief,camera){
-    const d=chief?Math.hypot(chief.x-camera.position.x,chief.z-camera.position.z):Infinity
-    bus?.bed(room,hunt,power,.105/(1+(d/9)**2))
-  }
+  function bed(...args){bus?.bed(...args)}
+  function scare(caught){bus?.scare(caught)}
   function enable(){
     if(!window.AudioContext)return
     if(!ctx){
       ctx=new AudioContext()
       master=ctx.createGain();music=ctx.createGain();effects=ctx.createGain()
-      bus=mixer(ctx,master,music);music.connect(master);effects.connect(master)
+      ambience=ctx.createGain();ghost=ctx.createGain()
+      bus=mixer(ctx,master,music,ambience,ghost);effects.connect(master);effects.connect(bus.reflections)
       mix()
       noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.2),ctx.sampleRate)
       const data=noise.getChannelData(0)
@@ -36,7 +35,13 @@ export function millAudio(){
     const spatial=ctx.createGain()
     const d=event.x===undefined?0:Math.hypot(event.x-camera.position.x,event.z-camera.position.z)
     spatial.gain.value=event.kind==='radio'?1:gain/(1+(d/(event.type==='tap'?5.5:10))**2)
-    out.connect(spatial).connect(effects)
+    const channel=['heavy','tap'].includes(event.type)||event.copy?ghost:event.type==='drip'?ambience:effects
+    out.connect(spatial)
+    if(d>4||gain<1){
+      const filter=ctx.createBiquadFilter()
+      filter.frequency.value=gain<1?870:Math.max(1400,16000-d*680)
+      spatial.connect(filter).connect(channel)
+    }else spatial.connect(channel)
     function hit(delay,freq,volume,length,rough=false){
       const start=ctx.currentTime+delay,gain=ctx.createGain()
       const source=rough?ctx.createBufferSource():ctx.createOscillator()
@@ -57,7 +62,9 @@ export function millAudio(){
     }
     const kind=event.kind??event.type
     if(event.copy&&!bus.sample('static',out))hit(.035,2750,.155,.18,true)
-    if(bus.sample(kind,out))return
+    if(event.jammed)bus.sample('rattle',out,1.3,.77)
+    if(kind==='sprint')bus.sample('paper',out,.27,.68)
+    if(bus.sample(event.sound??kind,out))return
     if(kind==='radio'){
       hit(0,1420,.06,.081);hit(.065,975,.042,.15);hit(.02,1540,.09,.15,true)
     }else if(kind==='drip'||kind==='splash'){
@@ -128,5 +135,5 @@ export function millAudio(){
       return true
     }catch{return false}
   }
-  return {enable,play,bed,cassette,eject}
+  return {enable,play,bed,scare,cassette,eject}
 }

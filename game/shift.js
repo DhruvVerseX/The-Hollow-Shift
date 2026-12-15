@@ -13,7 +13,7 @@ import {spawn} from './sim/layout.mjs'
 
 
 export function shift(canvas,cam,lamp,scene,mill,invalidate){
-  const props=supplies(scene,mill,cam),audio=millAudio(),greta=apparition(scene,cam,mill)
+  const props=supplies(scene,mill,cam),audio=millAudio(),greta=apparition(scene,cam,mill,audio)
   const $=id=>document.getElementById(id)
   const radar=$('radar'),kit=$('kit'),can=props.build('can'),meter=kit.querySelector('meter')
   can.setEnabled(false)
@@ -58,15 +58,24 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     const captive=view.sequence==='cell'
     if(mill.show(view.world,captive?hallDoor:cam.position,view.stage,dt))invalidate()
     if(captive){
+      audio.bed('cell')
       greta.draw(view,dt,now)
       return
     }
     signals(view,dt,now)
-    const foreman=view.ghosts.find(g=>g.config.id==='foreman')
     const live=view.phase==='running'
-    audio.bed(live&&roomAt(view.world,cam.position)?.id,
-      live&&!view.paused&&view.ghosts.some(g=>g.state==='Hunt'),live&&view.stage>0,
-      live&&!view.paused&&foreman,cam)
+    let threat=0,hunt=0
+    if(live&&!view.paused&&!view.player.out){
+      for(const g of view.ghosts){
+        if(!g.active)continue
+        const distance=Math.hypot(g.x-cam.position.x,g.z-cam.position.z)
+        const near=Math.max(0,1-distance/19)
+        const chasing=g.state==='Hunt'&&g.target===view.localId
+        threat=Math.max(threat,chasing?.33+.67*near:near*.78)
+        hunt=Math.max(hunt,chasing?.36+.64*near:g.state==='Hunt'?near*.46:0)
+      }
+    }
+    audio.bed(live&&(roomAt(view.world,cam.position)?.id??'hall'),threat,view.stage>0,hunt)
     greta.draw(view,dt,now)
     const {can:item,player,localId}=view
     can.setEnabled(!item.holder&&mill.inView(item))
@@ -88,7 +97,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     }
   }
   const actions={
-    slot:0,skip:key=>{if(!radar.hidden)net.debugKey(key)},
+    fx:kind=>audio.play({kind}),slot:0,skip:key=>{if(!radar.hidden)net.debugKey(key)},
     audio:audio.enable,visible:mill.inView,
     begin(){audio.enable();net.solo()},
     solo(){
@@ -100,6 +109,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     },
     clear(){sounds=[];hide()},
     tool(action){
+      audio.play({kind:action==='read'?'page':'click'})
       net.tool(action)
       if(typeof action==='number')dial.hidden=true
     },
@@ -130,7 +140,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   for(const button of dial.querySelectorAll('button'))button.onclick=()=>actions.tool(Number(button.dataset.radio))
   controls(canvas,cam,lamp,actions)
   const net=multiplayer(scene,cam,actions,audio,render)
-  const sequence=story(scene,cam,net)
+  const sequence=story(scene,cam,net,audio)
   return dt=>sequence(net.frame(dt),dt)
 
 }

@@ -3,7 +3,7 @@ import {difficultyName} from './sim/balance.mjs'
 const $=id=>document.getElementById(id)
 const key='greywater.settings.v1'
 const runs=new Map()
-export const preferences={difficulty:'Normal',quality:'Medium',resolution:100,master:100,music:100,effects:100,sensitivity:100}
+export const preferences={difficulty:'Normal',quality:'Medium',resolution:100,master:100,music:75,effects:90,ambience:85,ghost:80,sensitivity:100}
 
 export function playtest({room,round,seed,players,difficulty,ghosts,...event}){
   if(!preferences.logging)return
@@ -46,7 +46,7 @@ export function configure(quality,scale){
     }
     input.value=value
     preferences[id]=value
-    if(['master','music','effects'].includes(id))window.dispatchEvent(new Event('volume-change'))
+    if(['master','music','effects','ambience','ghost'].includes(id))window.dispatchEvent(new Event('volume-change'))
   }
   for(const id of Object.keys(preferences)){
     update(id,saved[id]??preferences[id])

@@ -2,7 +2,7 @@ import {Item} from './schema.mjs'
 import {distance,forward,walkable,clear} from '../game/sim/navigation.mjs'
 import {settings,interact,lights,inventory} from '../game/sim/objectives.mjs'
 import {noise,handleCan} from '../game/sim/noise.mjs'
-import {unlock,operate,OPEN} from '../game/sim/world.mjs'
+import {unlock,operate,OPEN,roomAt} from '../game/sim/world.mjs'
 import {HZ} from '../game/sim/fixed.mjs'
 
 export function drain(p,track,seconds){
@@ -51,6 +51,8 @@ export function checkExit(room){
 }
 export function task(room,p,id,b,input,sounds){
   const {state:s,world,can}=room
+  // Audible interactions that do not generate an AI investigation.
+  const foley=kind=>room.broadcast?.('event',{type:'foley',kind,source:id,x:p.x,z:p.z})
   const items=[...s.items.values()]
   const bag=inventory(items,can,id)
   const action=input.item==='drop'?{act:'drop',item:bag[input.slot]??bag[0]}:input.swap?{act:'swap',item:items.find(i=>i.holder===id&&i.kind==='battery')}:
@@ -60,7 +62,9 @@ export function task(room,p,id,b,input,sounds){
   if(!hold||input.a||input.b||p.work!==hold)cancel(p)
   if(input.item==='throw'){
     cancel(p)
+    const held=can.holder===id
     handleCan(can,p,id,'throw',world)
+    if(held&&can.flight)foley('swap')
     return
   }
   if(!action){cancel(p);return}
@@ -71,6 +75,7 @@ export function task(room,p,id,b,input,sounds){
     if(++p.progress===1||(['burn','valve'].includes(act)&&p.progress%HZ===0))sounds.push(noise(act,p,id))
     if(p.progress<world.tuning[act+'Ticks'])return
     cancel(p);b.done=true
+    foley(act==='valve'?'clank':act==='burn'?'crackle':'switch')
     if(act==='valve'){world.dry|=item.bit;s.dry=world.dry;return}
     if(act==='burn'){room.burner=id;return}
     s.items.delete(item.id)
@@ -89,13 +94,15 @@ export function task(room,p,id,b,input,sounds){
   if(!input.item)return
   if(act==='search'){
     item.storage=2
-    sounds.push(noise('open',item,id))
+    sounds.push({...noise('open',item,id),sound:roomAt(world,item)?.id==='break'?'open':'drawer'})
   }else if(act==='ledger'){
-    takeBook(room,id)
+    takeBook(room,id);foley('page')
   }else if(act==='furnace'){
     s.furnaceOpen=world.furnaceOpen=!world.furnaceOpen
     sounds.push(noise(world.furnaceOpen?'open':'close',world.furnace,id))
-  }else if(act==='unlock'&&item){
+  }else if(act==='unlock'){
+    if(!item){foley('locked');return}
+    foley('unlock')
     unlock(world,door);s.items.delete(item.id)
   }else if(act==='door'&&s.tick>=(door.ready??0)){
     const bodies=[...s.players.values()].filter(p=>!p.out)
@@ -103,6 +110,7 @@ export function task(room,p,id,b,input,sounds){
     if(!can.holder)bodies.push(can)
     const event=operate(world,door,id,bodies)
     if(event){sounds.push(event);door.ready=s.tick+8}
+    else foley('locked')
   }else if(act==='pickup'||act==='drop'){
     if(item.kind==='can'){
       const event=handleCan(can,p,id,act,world)
@@ -118,7 +126,10 @@ export function task(room,p,id,b,input,sounds){
         const landing=walkable(world,spot,.14)&&clear(world,p,spot,.14)?spot:p
         Object.assign(item,{holder:'',x:landing.x,z:landing.z})
       }
-      sounds.push(noise(act,act==='pickup'?item:p,id))
+      const event=noise(act,act==='pickup'?item:p,id)
+      if(item.kind==='ledger')event.sound='page'
+      else if(act==='pickup'&&item.kind!=='key')event.sound='swap'
+      sounds.push(event)
     }
   }
 }
