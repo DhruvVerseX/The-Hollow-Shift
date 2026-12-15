@@ -3,9 +3,9 @@ body{margin:0;background:#030608;color:#d5dee2;font:11px 'Courier New',monospace
 main,canvas{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 canvas{cursor:crosshair;touch-action:none}
 main{--edge:clamp(20px,3vw,56px);text-shadow:0 1px 6px black}
-header,aside,footer,#lamp,#status,.dot,#stick{position:absolute}
+header,aside,#lamp,#status,.dot,#stick{position:absolute}
 header{left:var(--edge);top:var(--edge);pointer-events:none;transition:opacity .3s}
-.place,.location,footer,footer span,#lamp,label,aside div{display:flex;align-items:center;gap:12px}
+.place,.location,#lamp,label,aside div{display:flex;align-items:center;gap:12px}
 i{width:6px;height:6px;background:#ff523c;box-shadow:0 0 10px #ff382e;display:inline-block}
 .place{color:#b7c3cb;font-weight:bold;letter-spacing:2.6px}
 h1{font:normal clamp(23px,2.6vw,46px) Georgia,serif;letter-spacing:.09em;margin:9px 0;color:#eeeae0}
@@ -20,8 +20,7 @@ aside button[aria-pressed=true]{color:#121719;background:#d3d9d7}
 button:hover{border-color:white}
 label{margin:14px 0;justify-content:flex-end;font-size:10px}
 input{width:86px;height:3px;accent-color:#c6d3d7;cursor:pointer}
-footer,#lamp{bottom:var(--edge)}
-footer{left:var(--edge);gap:24px}
+#lamp{bottom:var(--edge)}
 #lamp{right:var(--edge);padding:0;border:none;background:none}
 #lamp i{background:#daedff;box-shadow:0 0 9px #bfddff}
 #lamp[aria-pressed=false] i{background:#56606a;box-shadow:none}
@@ -29,13 +28,13 @@ svg{width:29px}
 .dot{top:50%;left:50%;width:4px;height:4px;border-radius:50%;background:#eef9ffcc;box-shadow:0 0 3px black;pointer-events:none}
 #status,.dot{transform:translate(-50%,-50%)}
 #status{top:74%;left:50%;text-align:center;line-height:2;letter-spacing:3px;cursor:pointer}
-.playing header,.playing aside,.playing footer,.playing #status{opacity:0;pointer-events:none}
+.playing header,.playing aside,.playing #status{opacity:0;pointer-events:none}
 .playing.showfps aside{opacity:1}
 .playing aside>*:not(#fps){visibility:hidden}
 #stick{display:none;bottom:24px;left:28px;width:106px;height:106px;border:1px solid #ffffff52;border-radius:50%;background:#17213163;touch-action:none}
 #stick div{margin:32px;width:40px;height:40px;background:#ccddee63;border-radius:50%;pointer-events:none}
 @media(pointer:coarse),(max-width:730px){
-footer,#lamp kbd,#lamp span,.place{display:none}
+#lamp kbd,#lamp span,.place{display:none}
 #stick{display:block}
 #lamp{border:1px solid #ffffff52;border-radius:50%;width:66px;height:66px;justify-content:center;gap:4px;background:#17213190;bottom:42px}
 h1{font-size:16px;max-width:145px;margin:0 0 8px}
@@ -82,7 +81,6 @@ input{width:54px}
 #caught p{max-width:min(90vw,52ch);line-height:1.85;margin:20px auto 0;text-wrap:balance}
 #caught button{margin-top:28px;padding:14px 24px}
 @media(pointer:coarse),(max-width:730px){#duck{display:block}#radar{right:50%;transform:translateX(50%);bottom:3%}}
-@media(max-width:1000px){footer{gap:10px;font-size:9px;letter-spacing:1px}footer span{gap:5px}}
 
 #settingsButton{display:block;margin:0 0 8px auto}
 #settings,#warning{width:min(440px,94vw);max-height:92dvh;overflow:auto;touch-action:pan-y;padding:clamp(16px,4vw,32px);background:#0a151deF;color:#dee6e9;border:1px solid #607780;box-shadow:0 16px 72px #000}
@@ -103,15 +101,14 @@ input{width:54px}
 #comms{position:fixed;left:var(--edge);bottom:15%;width:min(350px,46vw);font:11px/1.55 monospace;letter-spacing:1px;color:#b9d6da;pointer-events:none}
 #comms button{pointer-events:auto;background:#071117db;letter-spacing:.5px;margin:2px;padding:6px}
 #comms button[aria-pressed=true]{border-color:#8cd3c7;color:#9eeee2}
-#briefing,#transmission:not(:empty),#scan,#codes{background:#050e15de;padding:7px 10px;margin-bottom:6px;border-left:2px solid #759ba2;white-space:pre-line}
-#briefing:empty,.lost #comms{display:none}
+#transmission:not(:empty),#scan,#codes{background:#050e15de;padding:7px 10px;margin-bottom:6px;border-left:2px solid #759ba2;white-space:pre-line}
+.lost #comms{display:none}
 #transmission:not(:empty){color:#ffe4ac;border-color:#f4af60}
 #scan meter{width:38%;margin-right:12px}
 #scan b{color:#92f3da}
 @media(max-height:590px),(max-width:650px){#comms{left:8px;bottom:29%;font-size:9px}#comms button{padding:4px}}
 
-#broker,#journalButton,#read{position:fixed;z-index:2;background:#050e15de;padding:10px 14px;line-height:1.65}
-#broker{top:62%;left:50%;transform:translateX(-50%);width:min(88vw,460px);text-align:center;color:#e8d4ac;pointer-events:none}
+#journalButton,#read{position:fixed;z-index:2;background:#050e15de;padding:10px 14px;line-height:1.65}
 #journalButton{left:3vw;top:24%}
 #read{left:50%;top:59%;transform:translateX(-50%);color:#ffe3a2}
 #journal{background:#101c22;color:#dae5e4;width:min(92vw,690px);max-height:86dvh;border:1px solid #5f7f87;padding:22px;overflow:auto;touch-action:pan-y}
@@ -137,4 +134,24 @@ input{width:54px}
   .playing #useCan{position:absolute;left:50%;transform:translateX(-50%);bottom:120%;background:#080d0ee0;border-color:#eacf9766;color:#ffeac9}
   .playing #comms{bottom:6%}
   .playing #comms button:not([aria-pressed=true]),.playing #journalButton{opacity:.45}
+}
+
+/* Keep the view clear until the player opens shift details. */
+#hudMenu,header .location,#kit meter[hidden]{display:none}
+aside button{padding:8px;line-height:0;background:#08101866;border-color:#c9e2ed33}
+aside svg{width:19px;height:19px}
+main:has(#team:not([hidden])) header h1{display:none}
+body:not(.playing,.lost) main:has(#team:not([hidden])) #hudMenu{display:inline-block}
+main:has(#hudMenu[aria-expanded=true]) .location{display:flex}
+body:not(.lost) main:has(#hudMenu[aria-expanded=false]) :is(#team,#mission,#journalButton,#pack,#radioButton,#recorder,#swap){display:none}
+main:has(#team:not([hidden])) #status{display:none}
+#hudMenu[aria-expanded=true]{background:#dae5e9;color:#091017}
+@media(pointer:fine){
+  main:has(#hudMenu[aria-expanded=false]) :is(#lamp,#toss){display:none}
+  #kit{bottom:4%}
+  #kit #useCan{background:#080d0ed9;border-color:#eacf9766;color:#ffeac9}
+}
+@media(max-width:730px){
+  #team span{display:none}
+  #kit #pack{flex-wrap:wrap;max-width:75vw}
 }

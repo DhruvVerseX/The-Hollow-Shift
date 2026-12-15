@@ -8,7 +8,7 @@ import {fixedLoop,DT,HZ} from '../game/sim/fixed.mjs'
 import {noise,footfall,newCan,fly} from '../game/sim/noise.mjs'
 import {intercom,ping,messages,words,scan,recorder} from '../game/sim/intercom.mjs'
 import {direct,nudge,pacing} from '../game/sim/director.mjs'
-import {wetAt} from '../game/sim/world.mjs'
+import {wetAt,roomAt} from '../game/sim/world.mjs'
 import {resolveRun} from '../game/sim/listener.mjs'
 import {difficultyName,difficulties} from '../game/sim/balance.mjs'
 import {buildWorld,routes,tickDoors} from '../game/sim/world.mjs'
@@ -159,6 +159,7 @@ export class MillRoom extends Room {
     this.playerCount=this.connected().length
     this.world=buildWorld(s.seed,this.rules)
     this.archive=placeArchive(this.world);s.pages=0
+    this.tapeBit=1<<this.archive.find(a=>a.tape).index
     const items=placeItems(this.world)
     if(!validate(this.world,items))throw Error('Unreachable objectives for seed '+s.seed)
     s.items.clear()
@@ -229,6 +230,7 @@ export class MillRoom extends Room {
       // Never integrate more than one sample per player per server tick.
       if(input){
         const travel=movePlayer(p,input,DT,this.world);p.ack=input.seq
+        if(!(s.pages&this.tapeBit)&&roomAt(this.world,p)?.id==='break')s.pages|=this.tapeBit
         const step=footfall(b,p,travel,id)
         b.moving=travel>.0001
         if(step)sounds.push(wetAt(this.world,p)?noise('splash',p,id):step)

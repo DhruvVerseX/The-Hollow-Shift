@@ -16,17 +16,16 @@ export function journal(scene,mill,audio,read){
     const m=new StandardMaterial(name,scene)
     m.disableLighting=true;m.emissiveColor=new Color3(r,g,b);return m
   }
-  const paper=paint('carbon paper',.84,.71,.41),steel=paint('deck',.09,.16,.18),light=paint('deck light',1,.29,.04)
+  const paper=paint('carbon paper',.84,.71,.41),ink=paint('ink',.09,.16,.18)
   function block(w,h,d,m){
     const box=MeshBuilder.CreateBox(m.name,{width:w,height:h,depth:d},scene)
     box.material=m;return box
   }
-  for(let i=0;i<4;i++){
-    const deck=i===3
-    const m=deck?block(.65,.32,.38,steel):block(.32,.016,.42,paper)
+  for(let i=0;i<3;i++){
+    const m=block(.32,.016,.42,paper)
     for(let j=0;j<3;j++){
-      const line=block(deck?.105:.22,.012,deck?.095:.018,deck?(j?paper:light):steel)
-      line.parent=m;line.position.set(deck?(j-1)*.15:0,deck?.17:.012,deck?0:.12-j*.055)
+      const line=block(.22,.012,.018,ink)
+      line.parent=m;line.position.set(0,.012,.12-j*.055)
     }
     props.push(m)
   }
@@ -41,7 +40,7 @@ export function journal(scene,mill,audio,read){
     audio.eject()
     const item=archive[id]
     $('fileName').textContent=item?.title??'No files yet'
-    $('fileText').textContent=item?.text??'Look for folded memos and the cassette deck in the Break Room.'
+    $('fileText').textContent=item?.text??'Look for folded memos. Enter the Break Room to unlock a recording.'
     $('playTape').hidden=!item?.tape
     $('playTape').textContent='Play cassette'
     $('playTape').onclick=async()=>{
@@ -85,7 +84,6 @@ export function journal(scene,mill,audio,read){
       if(latest){
         save.latest=(chapter-1)*4+latest.index
         $('journalButton').textContent='Filed · '+archive[save.latest].title+' · Tab'
-        if(latest.tape)audio.cassette(chapter)
       }
       persist()
     }
@@ -96,11 +94,11 @@ export function journal(scene,mill,audio,read){
     $('journalButton').hidden=v.phase!=='running'
     const page=findPage(world,v.player,layout,mask)
     prompt.hidden=!page||v.player.out||v.phase!=='running'
-    if(page)prompt.textContent=page.tape?'8 · Play deck':'8 · File note'
     for(const l of layout){
+      if(l.tape)continue
       const m=props[l.index]
-      m.position.set(l.x,l.tape?.16:.018,l.z)
-      m.setEnabled(mill.inView(l)&&(l.tape||!(mask&(1<<l.index))))
+      m.position.set(l.x,.018,l.z)
+      m.setEnabled(mill.inView(l)&&!(mask&(1<<l.index)))
     }
   }
   return {draw,hide}

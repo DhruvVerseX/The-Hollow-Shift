@@ -18,15 +18,13 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   let sounds=[],debugTime=0
   const files=journal(scene,mill,audio,()=>actions.tool('read'))
   const runoff=water(scene,mill),radio=$('comms'),dial=$('dial')
-  const warnings={'punch-in':'Clock punches after closing.',listener:'Greta sees your light. F · Lights out   C · Crouch',echo:'Intercom repeats calls. Verify codes.',dyer:'Green runoff moves. Stay on grating.'}
-  let briefUntil=0,transmissions=[]
+  let transmissions=[]
   const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
   function signals(view,dt,now){
     const {player:p,players}=view
     files.draw(view)
     runoff.draw(view,dt)
     radio.hidden=p.out||view.phase!=='running'
-    if(now>briefUntil)write($('briefing'),'')
     $('scan').hidden=!p.recorder
     $('recorder').setAttribute('aria-pressed',String(p.recorder))
     if(p.recorder){
@@ -69,8 +67,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     can.rotation.x=item.airborne?now*.011:0
     kit.hidden=player.out
     meter.value=player.stamina
-    const pace=player.exhausted?'Recover':player.sprinting?'Sprint':player.crouched?'Crouch':'Stamina'
-    if($('pace').textContent!==pace)$('pace').textContent=pace
+    meter.hidden=player.stamina>=100
     const held=item.holder===localId
     $('toss').hidden=!held
     props.draw(view,actions.slot)
@@ -95,10 +92,6 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
       radar.hidden=true
     },
     clear(){sounds=[];hide()},
-    brief(roster){
-      briefUntil=performance.now()+7300
-      write($('briefing'),['Shift notice',...roster.split(',').map(id=>warnings[id]).filter(Boolean)].join('\n'))
-    },
     tool(action){
       net.tool(action)
       if(typeof action==='number')dial.hidden=true

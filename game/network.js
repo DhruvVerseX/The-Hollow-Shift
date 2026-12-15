@@ -83,9 +83,9 @@ export function multiplayer(scene,cam,actions,audio,model){
     }
     if(lobby.open)lobby.close()
     $('crew').hidden=true
+    if(team.hidden)$('hudMenu').setAttribute('aria-expanded','false')
     team.hidden=false
     const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
-    $('broker').hidden=true
     const count=crew.filter(([,p])=>p.connected&&!p.out).length+Number(!!s.ghosts.absent)
     const label=room.name==='solo'?'Solo · '+clockText(s.seconds):
       room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
@@ -113,7 +113,6 @@ export function multiplayer(scene,cam,actions,audio,model){
     const player=me()
     if(state.phase!=='lobby'){
       if(fresh){
-        actions.brief(state.roster)
         world=buildWorld(state.seed,difficulties[state.difficulty])
         configs=Object.fromEntries(routes(world,resolveRun(Object.keys(state.ghosts).filter(id=>id!==foreman.id))).map(g=>[g.id,g]))
         pending=[];history=[];acc=0;seq=player.ack;previousInput=''
@@ -219,10 +218,10 @@ export function multiplayer(scene,cam,actions,audio,model){
   function leave(){
     epoch++
     try{sessionStorage.removeItem(cacheKey)}catch{}
+    $('hudMenu').setAttribute('aria-expanded','false')
     $('crew').hidden=false
     renderedLabel='';noise=false;item=0
     const old=room
-    $('broker').hidden=false
     $('activeDifficulty').textContent='None'
     room=state=local=null;retrying=false
     if(old?.connection.isOpen)old.leave()

@@ -38,7 +38,7 @@ export function placeArchive(w){
   })
 }
 export function findPage(w,p,layout,mask){
-  return layout.find(a=>!(mask&(1<<a.index))&&distance(p,a)<1.6&&clear(w,p,a)&&
+  return layout.find(a=>!a.tape&&!(mask&(1<<a.index))&&distance(p,a)<1.6&&clear(w,p,a)&&
     (distance(p,a)<.6||Math.cos(Math.atan2(a.x-p.x,a.z-p.z)-p.yaw)>.38))
 }
 export function collect(saved,mask,night){

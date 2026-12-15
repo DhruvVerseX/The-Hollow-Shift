@@ -53,8 +53,6 @@ export function configure(quality,scale){
     $(id).oninput=e=>{update(id,e.target.value);save()}
   }
   preferences.acknowledged=!!saved.acknowledged
-  for(const b of document.querySelectorAll('[data-tier]'))b.onclick=()=>{update('quality',b.dataset.tier);save()}
-  $('scale').oninput=e=>{update('resolution',e.target.value);save()}
   function toggle(){
     if(menu.open)return menu.close()
     document.exitPointerLock?.()

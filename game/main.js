@@ -70,13 +70,10 @@ function start(){
       if(scene.prePassRenderer)scene.disablePrePassRenderer()
       ssr=ao=shadow=null
     }
-    for(const b of document.querySelectorAll('[data-tier]'))b.setAttribute('aria-pressed',String(tier===b.dataset.tier))
   }
-  const scale=document.querySelector('#scale')
+  const scale=document.querySelector('#resolution')
   configure(quality,value=>{
     engine.setHardwareScalingLevel(100/value)
-    scale.value=value
-    document.querySelector('aside output').value=value+'%'
   })
   window.onresize=()=>engine.resize()
   const fps=document.querySelector('#fps')

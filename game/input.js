@@ -31,12 +31,16 @@ export function controls(canvas,camera,light,actions){
   const status=document.querySelector('#status')
   const touch=matchMedia('(pointer:coarse)').matches
   status.textContent=touch?'Swipe to look':'Click to enter'
+  const details=document.getElementById('hudMenu')
+  const showDetails=open=>details.setAttribute('aria-expanded',String(open))
+  details.onclick=()=>showDetails(details.getAttribute('aria-expanded')!=='true')
   function lock(){
     actions.begin()
     if(!touch)canvas.requestPointerLock()?.catch(()=>{status.textContent='Drag to look'})
   }
   status.onclick=()=>{lock();if(touch)status.hidden=true}
   document.onpointerlockchange=()=>{
+    showDetails(!document.pointerLockElement)
     document.body.classList.toggle('playing',document.pointerLockElement===canvas)
     keys.clear()
     status.hidden=!!document.pointerLockElement
@@ -80,6 +84,7 @@ export function controls(canvas,camera,light,actions){
   }
   document.onmousemove=e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY)}
   canvas.onpointerdown=e=>{
+    showDetails(false)
     actions.begin()
     if(e.pointerType==='mouse'&&e.button===0)actions.throw()
     if(e.pointerType==='mouse')lock()

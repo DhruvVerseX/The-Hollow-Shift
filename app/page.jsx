@@ -4,16 +4,16 @@ export default function Hall() {
   return <main data-server={process.env.NEXT_PUBLIC_GAME_URL || ''}>
     <canvas id="view" aria-label="Weaving Hall, click for mouse look" />
     <header>
-      <div className="place"><i/> Greywater Mill &nbsp; / &nbsp; 1994</div>
       <h1>The Hollow Shift</h1>
       <div className="location">Weaving Hall</div>
     </header>
     <aside>
-      <div role="group" aria-label="Quality">
-        {['Low','Medium','High'].map(x=><button key={x} data-tier={x} aria-pressed={x==='Medium'}>{x}</button>)}
-      </div>
-      <label>Scale <input type="range" id="scale" min="50" max="75" defaultValue="75"/><output>75%</output></label>
-      <button id="settingsButton">Settings · O</button>
+      <button id="settingsButton" aria-label="Settings" title="Settings (O)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+      </button>
+      <button id="hudMenu" aria-label="Shift details" title="Shift details" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
       <span id="fps" hidden/>
     </aside>
     <small id="recording" hidden>● Recording · V</small>
@@ -37,7 +37,6 @@ export default function Hall() {
     </dialog>
     <div id="chemistry"/>
     <section id="comms" hidden aria-label="Crew radio">
-      <div id="briefing"/>
       <div id="transmission" role="status"/>
       <div id="scan" hidden><meter max="100" aria-label="Sound level"/><b/></div>
       <button id="radioButton">Radio · Z</button><button id="recorder">Recorder · Q</button>
@@ -47,7 +46,6 @@ export default function Hall() {
         <div id="codes"/>
       </div>
     </section>
-    <section id="broker">Unlisted caller · 21:59<br/>“Bring me the Shift Ledger before dawn. Cash at the gate. Keep the book closed.”</section>
     <button id="journalButton" hidden>Journal · Tab</button>
     <button id="read" hidden>8 · File note</button>
     <dialog id="journal" aria-label="Crew journal">
@@ -59,7 +57,6 @@ export default function Hall() {
     </dialog>
     <div className="dot"/>
     <div id="status" role="status">Entering the mill…</div>
-    <footer><span><kbd>W A S D</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>C</kbd> Crouch</span><span><kbd>G</kbd> Debug</span><span><kbd>Esc</kbd> Release</span></footer>
     <section id="mission" hidden>
       <strong id="goal"/><span id="remaining"/>
     </section>
@@ -67,22 +64,22 @@ export default function Hall() {
       <div id="pack"><button id="slot0"/><button id="slot1"/><span id="charge"/><button id="drop" hidden>Del · Drop</button></div>
       <button id="swap" hidden>Hold X · Swap battery</button>
       <progress id="work" hidden max="100" aria-label="Interaction progress"/>
-      <div><span id="pace">Stamina</span><meter min="0" max="100" value="100" aria-label="Stamina"/></div>
+      <div><meter min="0" max="100" value="100" aria-label="Stamina"/></div>
       <button id="run">Sprint</button>
       <button id="useCan">E · Pick up can</button>
       <button id="toss" hidden>Throw</button>
     </div>
     <div id="stick"><div/></div>
     <button id="lamp" aria-label="Flashlight" aria-pressed="true">
-      <kbd>F</kbd><svg viewBox="0 0 32 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 9h11l5-4h3v14h-3l-5-4H2zM13 9v6M25 12h6M24 7l5-3m-5 13 5 3"/></svg>
-      <span>Flashlight</span><i/>
+      <svg viewBox="0 0 32 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 9h11l5-4h3v14h-3l-5-4H2zM13 9v6M25 12h6M24 7l5-3m-5 13 5 3"/></svg>
+      <i/>
     </button>
     <canvas id="radar" width="536" height="992" hidden aria-label="Patrol debug map" />
     <button id="duck" aria-pressed="false">Crouch</button>
     <div id="caught" role="alert"><small>Greywater Mill · Timekeeping</small>
       <h2>Clocked out</h2><p/><button>Restart shift · R</button>
     </div>
-    <button id="crew" hidden>Co-op · 2–4 players</button>
+    <button id="crew" hidden>Co-op</button>
     <dialog id="lobby" aria-label="Crew lobby">
       <div className="place"><i/> Greywater Mill / Personnel</div>
       <h2>Night shift</h2>
