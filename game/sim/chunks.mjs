@@ -30,6 +30,14 @@ export const yard=chunk('yard','Gatehouse & Yard',14,18,7,.055,[
 export const boiler=chunk('boiler','Boiler Room',14,16,6,.074,[
   [-6.7,-3.7,5,11,4.9],[2.7,6.4,6,10,2.15],[3.6,6.4,12,14,3]
 ],{items:[],patrol:[[-1.4,8],[1,12]],light:1.04})
+// Water bounds and valve anchors in local floor coordinates.
+export const dye=chunk('dye','Dye House',14,18,5.6,.086,[
+  [-6.5,-4.6,3,6,3],[-6.5,-4.6,12,15,3],[4.6,6.5,7,10,3]
+],{items:[],patrol:[[0,4],[0,13]],water:[
+  [-4.4,-.85,2,9,-1.15,1.45],[.85,4.4,6,16,1.15,5.45],[-4.4,-.85,10,16,-1.15,9.5]
+]})
+wings.find(r=>r.id==='dock').water=[[1.3,4,6,8.5]]
+wings.find(r=>r.id==='break').water=[[-3,-.95,1,2.7]]
 export const records=chunk('records','Records Wing',8,12,3.6,.067,[
   [-3.9,-3,1,5,2.2],[3,3.9,1,5,2.2],[-1.5,1.5,9.6,10.65,.92],
   [-4,-1.25,5.88,6.12,4],[1.25,4,5.88,6.12,4]

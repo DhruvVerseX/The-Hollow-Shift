@@ -1,5 +1,5 @@
 import {normal} from './balance.mjs'
-import {hall,wings,records,boiler,yard} from './chunks.mjs'
+import {hall,wings,dye,records,boiler,yard} from './chunks.mjs'
 import {clear,distance} from './navigation.mjs'
 import {noise} from './noise.mjs'
 import {HZ} from './fixed.mjs'
@@ -10,6 +10,9 @@ export const SEALED=JAMMED+slideTicks+1
 export const sliding=d=>d.value>JAMMED&&d.value<SEALED
 export const doorLabel=value=>value===SEALED?'Sealed':['Closed','Open','Locked','Jammed'][value]??'Opening'
 const place=(room,[x,z])=>({x:room.x+x,z:room.z+z})
+export function wetAt(world,p){
+  return world.zones?.find(w=>!(world.dry&w.bit)&&p.x>=w.left&&p.x<=w.right&&p.z>=w.start&&p.z<=w.end)
+}
 export function roomAt(world,p){
   return world.rooms.find(r=>p.z>=r.z&&p.z<r.z+r.length&&Math.abs(p.x-r.x)<=r.width/2)
 }
@@ -21,7 +24,7 @@ export function buildWorld(seed,tuning=normal){
     const j=Math.floor((n/4294967296)*(i+1))
     ;[order[i],order[j]]=[order[j],order[i]]
   }
-  const rooms=[yard,order[0],hall,order[1],boiler,order[2],records].map(c=>({...c,links:[]}))
+  const rooms=[yard,order[0],hall,order[1],boiler,order[2],dye,records].map(c=>({...c,links:[]}))
   const doors=[],walls=[]
   let left=Infinity,right=-Infinity
   for(const [i,r] of rooms.entries()){
@@ -40,7 +43,7 @@ export function buildWorld(seed,tuning=normal){
     }
     if(prev){
       const mid=x+r.ports.south
-      const door={id:r.id==='boiler'?'boiler':String(i-(i>4?2:1)),x:mid,z,from:prev.id,to:r.id,
+      const door={id:r.id==='boiler'?'boiler':r.id==='dye'?'dye':r.locked?'4':String(i-(i>4?2:1)),x:mid,z,from:prev.id,to:r.id,
         requires:r.locked?'power':null,value:r.locked?LOCKED:r===rooms[3]?JAMMED:CLOSED,
         block:[mid-halfDoor,mid+halfDoor,z-.12,z+.12,3.2]}
       doors.push(door);prev.links.push(door);r.links.push(door)
@@ -57,6 +60,12 @@ export function buildWorld(seed,tuning=normal){
   const offices=rooms.find(r=>r.id==='offices')
   const world={seed,tuning,required:tuning.fuses,dark:0,furnaceOpen:false,furnace:place(rooms[4],[-3.58,8]),exit:place(rooms[0],[0,.75]),panel:place(offices,[2.62,6]),ledger:place(end,[0,9.49]),rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[2],p)),
     can:place(rooms[2],hall.items[0])}
+  world.dry=0
+  world.zones=rooms.flatMap(r=>(r.water??[]).map(([a,b,c,d,x,z])=>({
+    room:r.id,left:r.x+a,right:r.x+b,start:r.z+c,end:r.z+d,
+    valve:x===undefined?null:place(r,[x,z])
+  })))
+  world.zones.forEach((zone,i)=>{zone.bit=1<<i})
   refresh(world)
   return world
 }
@@ -121,16 +130,16 @@ export function gateStep(world,g,next,events){
 }
 export function routes(world,configs){
   const tuning=world.tuning
-  const [yard,south,centre,north,boiler,far]=world.rooms
+  const [yard,south,centre,north,boiler,far,dye]=world.rooms
   const points=r=>r.patrol.map(p=>place(r,p))
   const route=[place(south,south.nav[1]),...points(centre)]
   const slots=[0,route.length]
   route.push(...points(north))
-  route.push(...points(far),...points(boiler),...points(south))
+  route.push(...points(far),...points(dye),...points(boiler),...points(south))
   slots.push(route.length)
   route.push(...points(yard))
   world.roster=configs.map(c=>{
-    const path=c.trigger.activate==='clock'?route:[...points(north),...points(boiler),...points(far),...points(centre).reverse(),...points(south),...points(yard)]
+    const path=c.trigger.activate==='clock'?route:[...points(north),...points(boiler),...points(far),...points(dye),...points(centre).reverse(),...points(south),...points(yard)]
     const trigger=c.trigger.schedule?{...c.trigger,schedule:c.trigger.schedule.map((s,i)=>({...s,index:slots[i]??s.index}))}:c.trigger
     return {...c,graceSeconds:tuning.graceSeconds,investigationGrace:tuning.investigationGrace,alertRates:tuning.alert,trigger,movement:{...c.movement,route:path}}
   })

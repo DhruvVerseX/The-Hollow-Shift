@@ -6,7 +6,7 @@ function profile(minutes,fuses,insert,battery,burn,grace,investigationGrace,aler
   const [warning,startSpeed,endSpeed,exponent,alertBoost]=curve
   return Object.freeze({
     startHour:22,dawnHour:6,secondsPerSecond:8*60/minutes,
-    fuses,insertTicks:insert*HZ,swapTicks:1.5*HZ,burnTicks:burn*HZ,batterySeconds:battery*60,
+    fuses,valveTicks:2*HZ,insertTicks:insert*HZ,swapTicks:1.5*HZ,burnTicks:burn*HZ,batterySeconds:battery*60,
     graceSeconds:grace,investigationGrace,
     alert:Object.freeze({sight:25*alert,hearing:12*alert,impulse:8*alert,decay:4}),
     pressure:Object.freeze({warning,startSpeed,endSpeed,exponent,alertBoost,

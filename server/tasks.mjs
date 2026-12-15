@@ -35,7 +35,7 @@ export function finish(room,ending){
   s.phase='ended';s.ending=ending
   room.record?.('ending',{ending})
   if(ending==='burn'){
-    s.items.delete('ledger');s.carrier='';s.stage=0;s.dark=127
+    s.items.delete('ledger');s.carrier='';s.stage=0;s.dark=255
   }
 }
 export function checkExit(room){
@@ -50,7 +50,7 @@ export function task(room,p,id,b,input,sounds){
   const items=[...s.items.values()]
   const action=input.swap?{act:'swap',item:items.find(i=>i.holder===id&&i.kind==='battery')}:
     interact(world,p,items,can,id,s.fuses,input.slot)
-  const hold=input.swap?'swap':input.hold?(action?.act==='burn'?'burn':'insert'):''
+  const hold=input.swap?'swap':input.hold?(['burn','valve'].includes(action?.act)?action.act:'insert'):''
   if(!hold)b.done=false
   if(!hold||input.a||input.b||p.work!==hold)cancel(p)
   if(input.item==='throw'){
@@ -63,9 +63,10 @@ export function task(room,p,id,b,input,sounds){
   if(act===hold&&item&&!input.a&&!input.b){
     if(b.done)return
     p.work=act
-    if(++p.progress===1||(act==='burn'&&p.progress%HZ===0))sounds.push(noise(act,p,id))
+    if(++p.progress===1||(['burn','valve'].includes(act)&&p.progress%HZ===0))sounds.push(noise(act,p,id))
     if(p.progress<world.tuning[act+'Ticks'])return
     cancel(p);b.done=true
+    if(act==='valve'){world.dry|=item.bit;s.dry=world.dry;return}
     if(act==='burn'){room.burner=id;return}
     s.items.delete(item.id)
     if(act==='swap'){

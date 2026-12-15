@@ -4,7 +4,7 @@ import {clear,distance,facing,navigator,walkable} from './navigation.mjs'
 import {roomAt,LOCKED,JAMMED,OPEN,doorLabel,SEALED} from './world.mjs'
 
 export const settings=normal
-export const lights=['offices','hall','break','dock','records','boiler','yard']
+export const lights=['offices','hall','break','dock','records','boiler','yard','dye']
 export function isLit(world,p,stage){
   const index=lights.indexOf(roomAt(world,p)?.id)
   return index>=0&&index<stage&&!(world.dark&(1<<index))
@@ -33,7 +33,9 @@ export function placeItems(world){
 // are reachable in order, without mutating any live locks.
 export function validate(world,items){
   const start=world.spawns[0]
-  const reach=navigator(world.navMap,.37)
+  // Require a dry path even before the crew touches a valve.
+  const pools=world.zones.map(w=>[w.left,w.right,w.start,w.end,2])
+  const reach=navigator({...world.navMap,blocks:world.navMap.blocks.concat(pools)},.37)
   const fuses=items.filter(i=>i.kind==='fuse')
   const rooms=new Set(fuses.map(i=>roomAt(world,i)?.id))
   if(fuses.length!==(world.required??normal.fuses)||rooms.size!==fuses.length||rooms.has('hall')||!items.some(i=>i.kind==='key')||
@@ -59,6 +61,8 @@ export function interact(world,p,items,can,id,count,slot){
   const facingTarget=(t,r=1.85)=>distance(p,t)<r&&(distance(p,t)<.48||Math.cos(facing(p,t)-p.yaw)>.62)
   const near=t=>facingTarget(t)&&clear(world,p,t)
   if(count<(world.required??normal.fuses)&&near(world.panel))return {act:'insert',item:has('fuse'),label:has('fuse')?'Hold E · Insert fuse':'Fuse required'}
+  const zone=world.zones.find(w=>w.valve&&!(world.dry&w.bit)&&near(w.valve))
+  if(zone)return {act:'valve',item:zone,label:'Hold E · Close valve'}
   if(near(world.furnace)){
     if(!world.furnaceOpen)return {act:'furnace',label:'E · Open furnace'}
     if(has('ledger'))return {act:'burn',item:has('ledger'),label:'Hold E · Burn ledger · '+world.tuning.burnTicks/HZ+'s'}

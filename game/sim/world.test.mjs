@@ -72,10 +72,10 @@ test('both ghosts visit every unlocked chunk without crossing a solid door, even
         if(distance(g,before[j])<1)assert.ok(clear(w,before[j],g,.3199),key+' tick '+i)
       }
       if(ghosts.every(g=>g.active))assert.ok(distance(...ghosts)>=.75)
-      if(visited.every(v=>v.size===6))break
+      if(visited.every(v=>v.size===7))break
     }
     assert.ok(reclosed)
-    for(const v of visited)assert.deepEqual([...v].sort(),['boiler','break','dock','hall','offices','yard'],key)
+    for(const v of visited)assert.deepEqual([...v].sort(),['boiler','break','dock','dye','hall','offices','yard'],key)
   }
   assert.equal(seen.size,6)
 })

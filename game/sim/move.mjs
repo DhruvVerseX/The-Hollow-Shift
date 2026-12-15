@@ -1,3 +1,4 @@
+import {wetAt} from './world.mjs'
 import {walkable} from './navigation.mjs'
 import {hallMap} from './layout.mjs'
 import {DT} from './fixed.mjs'
@@ -8,7 +9,7 @@ export function movePlayer(p,input,dt=DT,map=hallMap){
   const stamina=p.stamina??100
   const running=!!input.sprint&&!crouched&&!!(a||b)&&stamina>0&&!p.exhausted
   const oldX=p.x,oldZ=p.z
-  const speed=dt*(crouched?1.45:running?5.65:3.15)/Math.max(1,Math.hypot(a,b))
+  const speed=dt*(wetAt(map,p)?.78:1)*(crouched?1.45:running?5.65:3.15)/Math.max(1,Math.hypot(a,b))
   const x=p.x+(a*Math.cos(yaw)+b*Math.sin(yaw))*speed
   const z=p.z+(b*Math.cos(yaw)-a*Math.sin(yaw))*speed
   if(walkable(map,{x,z:p.z},.37))p.x=x
