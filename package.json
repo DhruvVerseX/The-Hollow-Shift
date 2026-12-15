@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "server": "node server/index.mjs",
-    "test": "node --test game/sim/night.test.mjs game/sim/listener.test.mjs game/sim/world.test.mjs game/sim/foreman.test.mjs server/room.test.mjs server/tasks.test.mjs",
+    "test": "node --test server/seven.test.mjs game/sim/night.test.mjs game/sim/listener.test.mjs game/sim/world.test.mjs game/sim/foreman.test.mjs server/room.test.mjs server/tasks.test.mjs",
     "game": "esbuild game/main.js --bundle --minify --outfile=public/hall.js",
     "dev": "bun run game && next dev",
     "build": "bun run game && next build",

@@ -28,7 +28,7 @@ test('nearest visible target wins, even when another player was seen first',()=>
 })
 
 test('two actual clients join, move, make noise, get seen, reconnect and restart',async t=>{
-  const {server,port}=await serve(0,'127.0.0.1',{reconnectSeconds:2,restartSeconds:1})
+  const {server,port}=await serve(0,'127.0.0.1',{capacity:2,ghosts:['punch-in','listener'],reconnectSeconds:2,restartSeconds:1})
   const endpoint='ws://127.0.0.1:'+port
   const client=new Client(endpoint)
   const a=await client.create('mill')

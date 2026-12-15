@@ -63,3 +63,33 @@ export function gatehouse(r,{box,iron,wall,black,base,glass,cold,ink,bulb}){
     for(let i=0;i<8;i++)box(black,x-1.26,h/2,z-1.3+i*.37,.09,h,.07)
   }
 }
+
+export function dyeHouse(r,{rod,box,iron,base,black,ink,cold}){
+  for(const [a,b,c,d] of r.collision){
+    const x=(a+b)/2,z=(c+d)/2
+    const pipe=(m,y,h,radius)=>rod(m,new V(x,y,z),new V(x,h,z),radius)
+    pipe(base,.06,3,.94);pipe(black,3,3.06,.85)
+    for(const y of [.15,.38,1.8,2.85,3])pipe(iron,y,y+.09,.98)
+    pipe(iron,2.85,5.12,.16)
+    rod(iron,new V(x,5,z),new V(0,5,z),.16)
+    box(cold,x-Math.sign(x)*.95,1.45,z,.04,.9,.085)
+    for(let i=0;i<5;i++)box(ink,x-Math.sign(x)*.96,1.1+i*.17,z,.05,.024,.19)
+  }
+  for(const side of [-1,1]){
+    box(iron,side*.82,.034,9,.07,.065,18)
+    box(ink,side*.76,.034,9,.06,.01,18)
+    rod(iron,new V(side*.37,5,0),new V(side*.37,5,18),.15)
+  }
+  for(let i=0;i<108;i++)box(black,0,.016,.08+i/6,1.48,.026,.11)
+  for(const [a,b,c,d,x,z] of r.water){
+    rod(iron,new V(x,0,z),new V(x,1.27,z),.075)
+    rod(iron,new V(x,1.25,z),new V(Math.sign(x)*6.9,1.25,z),.075)
+    for(let i=0;i<12;i++){
+      const pt=t=>new V(x+.31*Math.cos(t),1.29+.31*Math.sin(t),z-.12)
+      rod(ink,pt(i*Math.PI/6),pt((i+1)*Math.PI/6),.042)
+    }
+    box(iron,x,1.29,z-.12,.06,.6,.055)
+    box(iron,x,1.29,z-.12,.6,.06,.055)
+    for(let i=0;i<7;i++)box(black,a+.36,.022,c+.15+i*.06,.47,.02,.04)
+  }
+}

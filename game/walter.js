@@ -2,13 +2,13 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {MeshBuilder,Mesh,Color3,PBRMaterial} from './babylon'
 
 // Local +Z is forward. Bake vertex colours into one mesh for each moving joint.
-export function walter(scene,inspector=false,chief=false){
-  const root=new TransformNode(chief?'Edmund Harlow':inspector?'Greta Voss':'Walter Pruett',scene)
+export function walter(scene,inspector=false,chief=false,dyer=false){
+  const root=new TransformNode(dyer?'Tomas Brandt':chief?'Edmund Harlow':inspector?'Greta Voss':'Walter Pruett',scene)
   const cloth=new PBRMaterial('night shift',scene)
   cloth.metallic=0;cloth.roughness=.95
   cloth.albedoColor=new Color3(.36,.4,.41)
   cloth.emissiveColor=new Color3(.006,.012,.017)
-  const navy=chief?'#402a21':inspector?'#59685b':'#27343a',coal='#111920',leather='#251f1c',skin=chief?'#514d43':'#969084',brass='#c09b58'
+  const navy=dyer?'#12454d':chief?'#402a21':inspector?'#59685b':'#27343a',coal='#111920',leather='#251f1c',skin=chief?'#514d43':'#969084',brass='#c09b58'
   function joint(parent,x,y,z){
     const node=new TransformNode('joint',scene)
     node.parent=parent;node.position.set(x,y,z)
@@ -53,6 +53,11 @@ export function walter(scene,inspector=false,chief=false){
       ['box',leather,0,.54,0,.66,.14,.38],
       ['box',brass,0,.35,.247,.085,.09,.04])
   }
+  if(dyer){
+    cloth.emissiveColor=new Color3(.015,.095,.092)
+    torso.push(['taper','#16433d',0,-.16,0,.44,.68,.65],
+      ['box','#247571',0,.28,.244,.34,.58,.036])
+  }
   bake(chest,torso)
   const head=joint(chest,0,.79,.077)
   const hair=inspector?[
@@ -68,6 +73,10 @@ export function walter(scene,inspector=false,chief=false){
   if(chief)hair.push(['taper',leather,0,.15,0,.28,.17,.36],
     ['round',brass,0,.066,.018,.45,.039,.42],
     ['box','#ff831e',0,.013,.129,.146,.019,.017])
+  if(dyer)hair.splice(0,hair.length,
+    ['round','#113334',0,.075,-.044,.295,.33,.28],
+    ['round','#152020',0,-.064,.128,.17,.14,.14],
+    ...[-1,1].map(s=>['round','#58ad97',s*.061,.025,.117,.074,.055,.036]))
   bake(head,[
     ['round',skin,0,0,0,.218,.31,.238],
     ['box',coal,0,.009,.107,.171,.055,.024],
@@ -109,6 +118,7 @@ export function walter(scene,inspector=false,chief=false){
     if(moving||g.state==='Patrol'||hunt){
       root.position.y=.036*Math.abs(Math.sin(phase))
     }
+    if(dyer&&g.state==='Surfacing')root.position.y=-1.45*Math.max(0,1-g.alert/100)
     chest.rotation.x=hunt?.31:.09
     head.rotation.x=g.state==='Suspicious'?-.21:-.04
     head.rotation.z=inspector?-.22:g.state==='Suspicious'?.23:0

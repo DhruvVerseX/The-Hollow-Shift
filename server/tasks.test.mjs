@@ -187,7 +187,7 @@ test('a teammate draws Greta while the carrier burns the book under live Foreman
   assert.ok(!b.state.items.has('ledger'))
 })
 test('only the host can pause both ghosts, time keeps running, resume restores movement',async t=>{
-  const [a,b]=await pair(t,{})
+  const [a,b]=await pair(t,{ghosts:['punch-in','listener']})
   b.send('pause',true)
   await wait(180);assert.equal(a.state.paused,false)
   a.send('pause',true)

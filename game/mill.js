@@ -1,7 +1,7 @@
-import {boilerRoom,gatehouse} from './foundry'
+import {dyeHouse,boilerRoom,gatehouse} from './foundry'
 import {isLit} from './sim/objectives.mjs'
 import {Mesh,Color3,PBRMaterial,PointLight,Vector3} from './babylon'
-import {wings,records,boiler,yard,hall} from './sim/chunks.mjs'
+import {wings,records,boiler,yard,hall,dye} from './sim/chunks.mjs'
 import {texture} from './textures'
 import {buildWorld,roomAt,halfDoor,OPEN,JAMMED,slideTicks,sliding} from './sim/world.mjs'
 
@@ -106,7 +106,7 @@ function archive(r,{box,iron,black,base,paper,wall}){
   box(iron,0,.88,10.12,3,.08,1.05)
   box(black,0,.56,10.48,2.45,.55,.08)
 }
-const builders={boiler:boilerRoom,yard:gatehouse,dock,break:breakRoom,offices,records:archive}
+const builders={dye:dyeHouse,boiler:boilerRoom,yard:gatehouse,dock,break:breakRoom,offices,records:archive}
 
 export function millGeometry(scene,kit){
   const {groups,box,lit,wall,base,black,iron,bulb,casters,buildHall,red}=kit
@@ -129,7 +129,7 @@ export function millGeometry(scene,kit){
   const preview=buildWorld(0)
   function load(id){
     if(id==='hall')return buildHall()
-    const r=[...wings,records,boiler,yard].find(r=>r.id===id)
+    const r=[...wings,records,boiler,yard,dye].find(r=>r.id===id)
     const {height:h,width:w,length:l}=r
     const ground=kit.floor(r)
     groups.set(ground.material,[ground])
@@ -162,7 +162,7 @@ export function millGeometry(scene,kit){
   }
   // Label both approaches with the destination. Shared material per room.
   const labels={}
-  for(const r of [...wings,records,boiler,yard,hall,{id:'office',name:'Records Office'}]){
+  for(const r of [...wings,records,boiler,yard,dye,hall,{id:'office',name:'Records Office'}]){
     const map=texture(scene,r.id,512,64,c=>{
       c.fillStyle='#112533';c.fillRect(0,0,512,64)
       c.strokeStyle='#789096';c.strokeRect(3,3,506,58)
