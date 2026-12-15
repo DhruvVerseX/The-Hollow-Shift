@@ -6,7 +6,7 @@ export function millAudio(){
   function mix(){
     if(!ctx)return
     for(const [name,node] of Object.entries({master,music,effects,ambience,ghost}))
-      node.gain.setTargetAtTime(preferences[name]/100,ctx.currentTime,.015)
+      node.gain.setTargetAtTime(name==='master'&&preferences.muted?0:preferences[name]/100,ctx.currentTime,.015)
   }
   window.addEventListener('volume-change',mix)
   function bed(...args){bus?.bed(...args)}
@@ -15,7 +15,7 @@ export function millAudio(){
     if(!window.AudioContext)return
     if(!ctx){
       ctx=new AudioContext()
-      master=ctx.createGain();music=ctx.createGain();effects=ctx.createGain()
+      master=ctx.createGain();master.gain.value=0;music=ctx.createGain();effects=ctx.createGain()
       ambience=ctx.createGain();ghost=ctx.createGain()
       bus=mixer(ctx,master,music,ambience,ghost);effects.connect(master);effects.connect(bus.reflections)
       mix()

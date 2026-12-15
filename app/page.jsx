@@ -1,9 +1,19 @@
 import Title from './title'
 import Script from 'next/script'
 
+function MuteButton(){
+  return <button type="button" className="muteAudio" aria-label="Mute game audio" aria-pressed="false" aria-keyshortcuts="Shift+M" title="Mute (Shift+M)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3z"/>
+      <path className="waves" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
+      <path className="silent" d="m16 10 5 5m0-5-5 5"/>
+    </svg>
+  </button>
+}
+
 export default function Hall() {
   return <main data-server={process.env.NEXT_PUBLIC_GAME_URL || ''}>
-    <Title/>
+    <Title><MuteButton/></Title>
     <canvas id="view" aria-label="Weaving Hall, click for mouse look" />
     <section id="arrival" hidden>
       <p id="caption" role="status"/>
@@ -18,6 +28,7 @@ export default function Hall() {
       <div className="location">Weaving Hall</div>
     </header>
     <aside>
+      <MuteButton/>
       <button id="settingsButton" aria-label="Settings" title="Settings (O)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
       </button>
@@ -36,6 +47,7 @@ export default function Hall() {
     </dialog>
     <dialog id="settings" aria-labelledby="settingsTitle">
       <div className="place"><i/> Greywater Mill / Controls</div>
+      <MuteButton/>
       <h2 id="settingsTitle">Shift settings</h2>
       <label>New room difficulty<select id="difficulty">{['Relaxed','Normal','Hard'].map(v=><option key={v}>{v}</option>)}</select></label>
       <small>Current room · <span id="activeDifficulty">None</span></small>

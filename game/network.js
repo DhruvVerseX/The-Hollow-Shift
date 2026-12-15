@@ -45,7 +45,7 @@ function interpolate(a,b,t){
 
 export function multiplayer(scene,cam,actions,audio,model){
   const endpoint=document.querySelector('main').dataset.server||
-    (location.protocol==='https:'?'wss://':'ws://')+location.hostname+':2567'
+    (location.protocol==='https:'?'wss://'+location.host:'ws://'+location.hostname+':2567')
   const client=new Client(endpoint)
   const lobby=$('lobby'),team=$('team'),network=$('network'),caught=$('caught')
   const peers=crewModels(scene)

@@ -1,6 +1,7 @@
-export default function Title(){
+export default function Title({children}){
   return <>
     <section id="welcome" aria-label="Main menu">
+      {children}
       <div className="titleColumn">
         <h1 aria-label="The Hollow Shift"><span>The</span> Hollow <b>Shift</b></h1>
         <label className="identity" htmlFor="playerName">

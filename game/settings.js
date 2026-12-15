@@ -53,6 +53,18 @@ export function configure(quality,scale){
     $(id).oninput=e=>{update(id,e.target.value);save()}
   }
   preferences.acknowledged=!!saved.acknowledged
+  const muteButtons=document.querySelectorAll('.muteAudio')
+  function setMuted(muted){
+    preferences.muted=muted
+    for(const button of muteButtons){
+      button.setAttribute('aria-pressed',String(muted))
+      button.title=(muted?'Unmute':'Mute')+' (Shift+M)'
+    }
+    window.dispatchEvent(new Event('volume-change'))
+  }
+  function toggleMute(){setMuted(!preferences.muted);save()}
+  setMuted(saved.muted===true)
+  for(const button of muteButtons)button.onclick=toggleMute
   function toggle(){
     if(menu.open)return menu.close()
     document.exitPointerLock?.()
@@ -70,6 +82,11 @@ export function configure(quality,scale){
   logging(false)
   $('logToggle').onclick=()=>logging(!preferences.logging)
   window.addEventListener('keydown',e=>{
+    if(e.code==='KeyM'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches?.('input,textarea,[contenteditable]')){
+      e.preventDefault()
+      if(!e.repeat)toggleMute()
+      return
+    }
     if(!$('welcome').hidden||!$('loading').hidden||warning.open||$('lobby').open||e.repeat)return
     if(e.code==='KeyO'){e.preventDefault();toggle()}
     if(e.code==='KeyV'){e.preventDefault();logging(!preferences.logging)}

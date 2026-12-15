@@ -145,3 +145,10 @@ main:has(#team:not([hidden])) #status{display:none}
   #team span{display:none}
   #kit #pack{flex-wrap:wrap;max-width:75vw}
 }
+
+.muteAudio{display:inline-grid;place-items:center;min-width:40px;min-height:40px;line-height:0}
+.muteAudio svg{width:20px;height:20px}
+.muteAudio[aria-pressed=false] .silent,.muteAudio[aria-pressed=true] .waves{display:none}
+button.muteAudio[aria-pressed=true]{color:#ff997f;background:#231410;border-color:#bd6d55}
+#welcome .muteAudio{position:absolute;right:var(--edge);top:var(--edge);z-index:2;color:#d7bca1}
+aside .muteAudio,#settings .muteAudio{float:right;margin-left:8px}
