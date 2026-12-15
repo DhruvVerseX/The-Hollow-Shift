@@ -1,3 +1,4 @@
+import {preferences} from './settings'
 export function controls(canvas,camera,light,actions){
   const sprint=document.querySelector('#run')
   let held=false
@@ -41,7 +42,7 @@ export function controls(canvas,camera,light,actions){
     status.textContent='Click to resume'
   }
   window.onkeydown=e=>{
-    if(document.querySelector('#lobby').open||e.target.id==='code')return
+    if(e.defaultPrevented||document.querySelector('dialog[open]')||e.target.id==='code')return
     if(!e.repeat&&e.code==='KeyH'){document.getElementById('freeze').click();return}
     if(!e.repeat&&e.code==='KeyM'){actions.metrics();return}
     if(!e.repeat&&e.code==='KeyR'){actions.restart();return}
@@ -64,9 +65,11 @@ export function controls(canvas,camera,light,actions){
       document.body.classList.toggle('showfps',!fps.hidden)
     }
   }
+  window.addEventListener('settings-open',()=>{keys.clear();reset()})
   window.onkeyup=e=>keys.delete(e.code)
   window.onblur=()=>{keys.clear();reset()}
   function look(a,b){
+    a*=preferences.sensitivity/100;b*=preferences.sensitivity/100
     camera.rotation.y+=a*.0024
     camera.rotation.x=Math.max(-1.49,Math.min(1.49,camera.rotation.x+b*.0024))
   }

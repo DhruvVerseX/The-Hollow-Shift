@@ -24,7 +24,7 @@ export function benchmark(scene){
   }
   panel.hidden=true
   window.addEventListener('keydown',e=>{
-    if(e.repeat||e.code!=='KeyB'||e.target.matches('input,textarea'))return
+    if(document.querySelector('dialog[open]')||e.repeat||e.code!=='KeyB'||e.target.matches('input,textarea'))return
     if(stats){stop();return}
     if(!panel.hidden){panel.hidden=true;return}
     stats=new SceneInstrumentation(scene)

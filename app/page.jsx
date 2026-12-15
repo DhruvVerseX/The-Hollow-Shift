@@ -12,9 +12,29 @@ export default function Hall() {
       <div role="group" aria-label="Quality">
         {['Low','Medium','High'].map(x=><button key={x} data-tier={x} aria-pressed={x==='Medium'}>{x}</button>)}
       </div>
-      <label>Scale <input type="range" min="60" max="75" defaultValue="75"/><output>75%</output></label>
+      <label>Scale <input type="range" id="scale" min="50" max="75" defaultValue="75"/><output>75%</output></label>
+      <button id="settingsButton">Settings · O</button>
       <span id="fps" hidden/>
     </aside>
+    <small id="recording" hidden>● Recording · V</small>
+    <dialog id="warning" aria-labelledby="warningTitle">
+      <div className="place"><i/> Greywater Mill / Safety</div>
+      <h2 id="warningTitle">Photosensitivity warning</h2>
+      <p>This game contains flickering lights, sudden changes in brightness and moving grain. These effects may trigger seizures or discomfort. Stop playing if you feel unwell.</p>
+      <button id="acknowledge">Continue</button>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settingsTitle">
+      <div className="place"><i/> Greywater Mill / Controls</div>
+      <h2 id="settingsTitle">Shift settings</h2>
+      <label>New room difficulty<select id="difficulty">{['Relaxed','Normal','Hard'].map(v=><option key={v}>{v}</option>)}</select></label>
+      <small>Current room · <span id="activeDifficulty">None</span></small>
+      <label>Quality<select id="quality">{['Low','Medium','High'].map(v=><option key={v}>{v}</option>)}</select></label>
+      {Object.entries({resolution:'Resolution scale',master:'Master',music:'Music / ambience',effects:'Effects',sensitivity:'Look sensitivity'}).map(([id,name])=>
+        <label key={id}>{name}<input id={id} type="range" min={id==='resolution'?50:id==='sensitivity'?10:0} max={id==='resolution'?75:id==='sensitivity'?250:100}/><output/></label>)}
+      <div><button id="logToggle"/><button id="downloadLog" disabled>Download JSON</button></div>
+      <p>Live shifts continue while this menu is open. Download your playtest before reloading.</p>
+      <button id="closeSettings">Done · O</button>
+    </dialog>
     <div className="dot"/>
     <div id="status" role="status">Entering the mill…</div>
     <footer><span><kbd>W A S D</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>C</kbd> Crouch</span><span><kbd>G</kbd> Debug</span><span><kbd>Esc</kbd> Release</span></footer>

@@ -1,6 +1,13 @@
+import {preferences} from './settings'
 // Short synthesized strikes. Audio is only initialized by a player gesture.
 export function millAudio(){
-  let ctx,noise,motor
+  let ctx,noise,motor,master,music,effects
+  function mix(){
+    if(!ctx)return
+    for(const [name,node] of Object.entries({master,music,effects}))
+      node.gain.setTargetAtTime(preferences[name]/100,ctx.currentTime,.015)
+  }
+  window.addEventListener('volume-change',mix)
   function hum(on){
     if(!ctx)return
     if(!on&&motor){motor.stop();motor.disconnect();motor=null}
@@ -8,7 +15,7 @@ export function millAudio(){
       motor=ctx.createOscillator()
       motor.type='triangle';motor.frequency.value=59
       const gain=ctx.createGain();gain.gain.value=.028
-      motor.connect(gain).connect(ctx.destination);motor.start()
+      motor.connect(gain).connect(music);motor.start()
     }
   }
   let bass,level
@@ -21,7 +28,7 @@ export function millAudio(){
     if(!bass){
       bass=ctx.createOscillator();bass.type='triangle';bass.frequency.value=44
       level=ctx.createGain();level.gain.value=0
-      bass.connect(level).connect(ctx.destination);bass.start()
+      bass.connect(level).connect(music);bass.start()
     }
     const d=Math.hypot(g.x-camera.position.x,g.z-camera.position.z)
     level.gain.setTargetAtTime(.105/(1+(d/9)**2),ctx.currentTime,.14)
@@ -30,6 +37,9 @@ export function millAudio(){
     if(!window.AudioContext)return
     if(!ctx){
       ctx=new AudioContext()
+      master=ctx.createGain();music=ctx.createGain();effects=ctx.createGain()
+      master.connect(ctx.destination);music.connect(master);effects.connect(master)
+      mix()
       noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.2),ctx.sampleRate)
       const data=noise.getChannelData(0)
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -46,7 +56,7 @@ export function millAudio(){
     const spatial=ctx.createGain()
     const d=event.x===undefined?0:Math.hypot(event.x-camera.position.x,event.z-camera.position.z)
     spatial.gain.value=gain/(1+(d/(event.type==='tap'?5.5:10))**2)
-    out.connect(spatial).connect(ctx.destination)
+    out.connect(spatial).connect(effects)
     function hit(delay,freq,volume,length,rough=false){
       const start=ctx.currentTime+delay,gain=ctx.createGain()
       const source=rough?ctx.createBufferSource():ctx.createOscillator()

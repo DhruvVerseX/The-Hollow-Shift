@@ -1,3 +1,4 @@
+import {configure} from './settings'
 import {Engine,Scene,FreeCamera,Vector3 as V,Color3 as C,Color4,SpotLight,DefaultRenderingPipeline,ImageProcessingConfiguration,ShadowGenerator,SSAO2RenderingPipeline,SSRRenderingPipeline} from './babylon'
 import {benchmark} from './benchmark'
 import {hall} from './hall'
@@ -70,14 +71,12 @@ function start(){
     }
     for(const b of document.querySelectorAll('[data-tier]'))b.setAttribute('aria-pressed',String(tier===b.dataset.tier))
   }
-  for(const b of document.querySelectorAll('[data-tier]'))b.onclick=()=>quality(b.dataset.tier)
-  quality('Medium')
-  const scale=document.querySelector('input')
-  scale.oninput=()=>{
-    engine.setHardwareScalingLevel(100/Number(scale.value))
-    document.querySelector('output').value=scale.value+'%'
-  }
-  scale.oninput()
+  const scale=document.querySelector('#scale')
+  configure(quality,value=>{
+    engine.setHardwareScalingLevel(100/value)
+    scale.value=value
+    document.querySelector('aside output').value=value+'%'
+  })
   window.onresize=()=>engine.resize()
   const fps=document.querySelector('#fps')
   scene.executeWhenReady(()=>{
