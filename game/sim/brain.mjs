@@ -1,3 +1,4 @@
+import {normal} from './balance.mjs'
 import {listen} from './noise.mjs'
 import {DT} from './fixed.mjs'
 import {distance,point,forward,facing,clear,walkable} from './navigation.mjs'
@@ -88,7 +89,8 @@ export function updateGhost(g,world,events){
   const helper={move:(goal,speed)=>move(g,goal,speed,nav),enter:state=>enter(g,state)}
   if(c.decide?.(g,world,helper,events))return
   const evidence=stimulus(trigger.investigate),confirmed=stimulus(trigger.hunt)
-  g.alert=Math.max(0,Math.min(100,g.alert+DT*(g.seen?25:g.heard?12:-4)+(sound?8:0)))
+  const rates=c.alertRates??normal.alert
+  g.alert=Math.max(0,Math.min(100,g.alert+DT*(g.seen?rates.sight:g.heard?rates.hearing:-rates.decay)+(sound?rates.impulse:0)))
   if(hearing.memory&&trigger.investigate.includes('heard')){
     return investigateSound(g,world,sound,crew,events)
   }

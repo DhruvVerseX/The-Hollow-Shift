@@ -1,3 +1,4 @@
+import {normal} from './balance.mjs'
 import {punchIn} from './punch-in.mjs'
 
 export const listener={
@@ -12,7 +13,7 @@ export const listener={
   },
   trigger:{activate:'always',investigate:['heard'],hunt:['heard','seen']},
   taps:{Patrol:1.9,Suspicious:.94,Search:1.15,Hunt:.38,Cooldown:1.65},
-  investigationGrace:6,graceSeconds:9,reaction:.4,confirm:.28,searchTime:5,searchRadius:2.6,
+  investigationGrace:normal.investigationGrace,graceSeconds:normal.graceSeconds,reaction:.4,confirm:.28,searchTime:5,searchRadius:2.6,
   cooldown:2.2,catchRadius:.83
 }
 export const roster={'punch-in':punchIn,listener}

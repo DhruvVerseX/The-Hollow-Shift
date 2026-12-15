@@ -1,4 +1,5 @@
-export const clockSettings={startHour:22,secondsPerSecond:12}
+import {normal} from './balance.mjs'
+export const clockSettings={startHour:normal.startHour,secondsPerSecond:normal.secondsPerSecond}
 export const punchIn={
   id:'punch-in',name:'Walter Pruett',role:'Timekeeper',
   vision:{enabled:true,angle:34,range:16,litMultiplier:1.35,eye:1.72},
@@ -14,6 +15,6 @@ export const punchIn={
     // Seconds past each hour and index of the first waypoint.
     schedule:[{at:60,index:0},{at:1260,index:2},{at:2460,index:4}]
   },
-  graceSeconds:9, // real seconds from the start of each shift
+  graceSeconds:normal.graceSeconds, // real seconds from the start of each shift
   reaction:.72,confirm:.48,searchTime:5,searchRadius:2.4,cooldown:3,catchRadius:.88
 }

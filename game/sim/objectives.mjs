@@ -1,8 +1,8 @@
-import {HZ} from './fixed.mjs'
+import {normal} from './balance.mjs'
 import {clear,distance,facing,navigator,walkable} from './navigation.mjs'
 import {roomAt,LOCKED,JAMMED,OPEN,doorLabel,SEALED} from './world.mjs'
 
-export const settings={batterySeconds:900,dawnHour:6,insertTicks:3*HZ,swapTicks:1.5*HZ,burnTicks:8*HZ}
+export const settings=normal
 export const lights=['offices','hall','break','dock','records','boiler','yard']
 export function isLit(world,p,stage){
   const index=lights.indexOf(roomAt(world,p)?.id)
@@ -24,7 +24,8 @@ export function placeItems(world){
       items.push({id:kind+'-'+r.id,kind,x:r.x+x,z:r.z+z,holder:''})
     }
   }
-  return items
+  let remaining=world.required??normal.fuses
+  return items.filter(i=>i.kind!=='fuse'||remaining-- > 0)
 }
 
 // Operable shutters can be raised from either side. Prove that all tasks
@@ -34,7 +35,7 @@ export function validate(world,items){
   const reach=navigator(world.navMap,.37)
   const fuses=items.filter(i=>i.kind==='fuse')
   const rooms=new Set(fuses.map(i=>roomAt(world,i)?.id))
-  if(fuses.length!==3||rooms.size!==3||rooms.has('hall')||!items.some(i=>i.kind==='key')||
+  if(fuses.length!==(world.required??normal.fuses)||rooms.size!==fuses.length||rooms.has('hall')||!items.some(i=>i.kind==='key')||
       !items.some(i=>i.kind==='battery')||!items.every(i=>reach(start,i).length))return false
   const panel={x:world.panel.x-1.15,z:world.panel.z}
   if(!reach(start,panel).length||!clear(world,panel,world.panel))return false
@@ -56,12 +57,12 @@ export function interact(world,p,items,can,id,count,slot){
   const has=kind=>bag.find(i=>i.kind===kind)
   const facingTarget=(t,r=1.85)=>distance(p,t)<r&&(distance(p,t)<.48||Math.cos(facing(p,t)-p.yaw)>.62)
   const near=t=>facingTarget(t)&&clear(world,p,t)
-  if(count<3&&near(world.panel))return {act:'insert',item:has('fuse'),label:has('fuse')?'Hold E · Insert fuse':'Fuse required'}
+  if(count<(world.required??normal.fuses)&&near(world.panel))return {act:'insert',item:has('fuse'),label:has('fuse')?'Hold E · Insert fuse':'Fuse required'}
   if(near(world.furnace)){
     if(!world.furnaceOpen)return {act:'furnace',label:'E · Open furnace'}
     if(has('ledger'))return {act:'burn',item:has('ledger'),label:'Hold E · Burn ledger · 8s'}
   }
-  if(count===3&&!items.some(i=>i.kind==='ledger')&&near(world.ledger)&&bag.length<2)
+  if(count===(world.required??normal.fuses)&&!items.some(i=>i.kind==='ledger')&&near(world.ledger)&&bag.length<2)
     return {act:'ledger',label:'E · Take Shift Ledger'}
   const candidates=items.filter(i=>!i.holder&&near(i))
   if(!can.holder&&!can.flight&&!can.airborne&&near(can))candidates.push({...can,kind:'can',id:'can'})
@@ -83,7 +84,7 @@ export function interact(world,p,items,can,id,count,slot){
 
 export function nextTarget(world,items,bag,count){
   const book=items.find(i=>i.kind==='ledger')
-  const target=book?(book.holder?world.furnace:book):count<3?(bag.some(i=>i.kind==='fuse')?world.panel:items.find(i=>!i.holder&&i.kind==='fuse')):
+  const target=book?(book.holder?world.furnace:book):count<(world.required??normal.fuses)?(bag.some(i=>i.kind==='fuse')?world.panel:items.find(i=>!i.holder&&i.kind==='fuse')):
     items.find(i=>!i.holder&&i.kind==='key')??world.doors.find(d=>d.requires&&d.value!==OPEN)??world.ledger
   if(!target)return
   for(const [dx,dz] of [[0,-1.2],[-1.2,0],[1.2,0],[0,1.2],[0,-.6],[0,.6]]){

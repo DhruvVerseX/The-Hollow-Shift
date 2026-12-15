@@ -19,7 +19,11 @@ export function createNight(map,configs,clock){
         g.path=[];g.goal=null
       }
     }
-    if(map.doors)nav.allow=(g,next)=>gateStep(map,g,next,events)
+    if(map.doors)nav.allow=(g,next)=>{
+      if(!gateStep(map,g,next,events))return false
+      passAtDoor(map,ghosts,g,next)
+      return true
+    }
     if(state.caught)return events
     const previous=state.seconds
     state.seconds=clock.startHour*3600+skip+(++tick)*DT*clock.secondsPerSecond
@@ -27,7 +31,7 @@ export function createNight(map,configs,clock){
     const bell=hour>Math.floor(previous/3600)
     if(bell)events.push({type:'bell'})
     if(ledger?.kind==='ledger'&&!summoned){
-      pendingWarning??=warning(map,ghosts,ledger)
+      pendingWarning??=warning(map,ghosts,ledger,clock.pressure)
       if(!paused||signals.force){
         const config=advanceWarning(map,pendingWarning,ghosts,events,signals.force)
         if(config){
@@ -97,6 +101,24 @@ export function createNight(map,configs,clock){
     return events
   }
   return {state,step,advanceHour(){skip+=3600}}
+}
+
+// Players collide only with walls and slabs. Give opposing ghosts right-hand
+// lanes before separation kicks in, including when one stops in the opening.
+function passAtDoor(map,ghosts,g,next){
+  const dir=Math.sign(next.z-g.z)
+  if(!dir)return
+  const door=map.doors.find(d=>Math.abs(d.z-g.z)<1.7&&Math.abs(d.x-g.x)<1.2)
+  if(!door)return
+  const other=ghosts.find(o=>o!==g&&o.active&&Math.abs(o.x-door.x)<1.25&&
+    Math.abs(o.z-door.z)<2&&dir*(o.z-g.z)>-.15)
+  if(!other)return
+  const side=Math.abs(other.x-door.x)<.25?dir:Math.sign(door.x-other.x)
+  const target=door.x+side*.84
+  const step=distance(g,next)
+  const dx=Math.max(-step,Math.min(step,target-g.x))
+  const p={x:g.x+dx,z:g.z+dir*Math.sqrt(Math.max(0,step*step-dx*dx))}
+  if(clear(map,g,p,.32))Object.assign(next,p)
 }
 
 // Actors move sequentially. Test each proposed position against all other

@@ -1,3 +1,4 @@
+import {normal} from './balance.mjs'
 import {hall,wings,records,boiler,yard} from './chunks.mjs'
 import {clear,distance} from './navigation.mjs'
 import {noise} from './noise.mjs'
@@ -12,7 +13,7 @@ const place=(room,[x,z])=>({x:room.x+x,z:room.z+z})
 export function roomAt(world,p){
   return world.rooms.find(r=>p.z>=r.z&&p.z<r.z+r.length&&Math.abs(p.x-r.x)<=r.width/2)
 }
-export function buildWorld(seed){
+export function buildWorld(seed,tuning=normal){
   const order=[...wings]
   let n=seed>>>0
   for(let i=order.length-1;i>0;i--){
@@ -54,7 +55,7 @@ export function buildWorld(seed){
   const bounds=[left,right,rooms[0].z,rooms.at(-1).z+records.length]
   const navMap={bounds,blocks:[...walls,...doors.filter(d=>d.value===LOCKED).map(d=>d.block)]}
   const offices=rooms.find(r=>r.id==='offices')
-  const world={seed,dark:0,furnaceOpen:false,furnace:place(rooms[4],[-3.58,8]),exit:place(rooms[0],[0,.75]),panel:place(offices,[2.62,6]),ledger:place(end,[0,9.49]),rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[2],p)),
+  const world={seed,tuning,required:tuning.fuses,dark:0,furnaceOpen:false,furnace:place(rooms[4],[-3.58,8]),exit:place(rooms[0],[0,.75]),panel:place(offices,[2.62,6]),ledger:place(end,[0,9.49]),rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[2],p)),
     can:place(rooms[2],hall.items[0])}
   refresh(world)
   return world
@@ -119,6 +120,7 @@ export function gateStep(world,g,next,events){
   return true
 }
 export function routes(world,configs){
+  const tuning=world.tuning
   const [yard,south,centre,north,boiler,far]=world.rooms
   const points=r=>r.patrol.map(p=>place(r,p))
   const route=[place(south,south.nav[1]),...points(centre)]
@@ -130,7 +132,7 @@ export function routes(world,configs){
   world.roster=configs.map(c=>{
     const path=c.trigger.activate==='clock'?route:[...points(north),...points(boiler),...points(far),...points(centre).reverse(),...points(south),...points(yard)]
     const trigger=c.trigger.schedule?{...c.trigger,schedule:c.trigger.schedule.map((s,i)=>({...s,index:slots[i]??s.index}))}:c.trigger
-    return {...c,trigger,movement:{...c.movement,route:path}}
+    return {...c,graceSeconds:tuning.graceSeconds,investigationGrace:tuning.investigationGrace,alertRates:tuning.alert,trigger,movement:{...c.movement,route:path}}
   })
   return world.roster
 }

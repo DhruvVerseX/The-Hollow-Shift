@@ -4,11 +4,11 @@ import {roomAt,seal,LOCKED} from './world.mjs'
 import {lights} from './objectives.mjs'
 import {noise} from './noise.mjs'
 
-export const pressure={warning:5,alertBoost:42,patrolRate:1.45,lockSeconds:7,lockCooldown:6,
-  startSpeed:2.45,endSpeed:3.85,exponent:2,contactDelay:2.5}
-export function pursuitSpeed(seconds,dawn,start=22*3600){
+import {normal} from './balance.mjs'
+export const pressure=normal.pressure
+export function pursuitSpeed(seconds,dawn,start=normal.startHour*3600,curve=pressure){
   const fraction=Math.max(0,Math.min(1,(seconds-start)/(dawn-start)))
-  return pressure.startSpeed+(pressure.endSpeed-pressure.startSpeed)*fraction**pressure.exponent
+  return curve.startSpeed+(curve.endSpeed-curve.startSpeed)*fraction**curve.exponent
 }
 export const foreman={
   id:'foreman',name:'Edmund Harlow',role:'Foreman',
@@ -16,6 +16,7 @@ export const foreman={
   trigger:{activate:'always'},weakness:{},catchRadius:.88,
   movement:{route:[],walk:pressure.startSpeed,chase:pressure.endSpeed},
   decide(g,world,helper,events){
+    const pressure=g.config.pressure??normal.pressure
     const {map,players,ledger,signals,seconds}=world
     if(g.state!=='Hunt')helper.enter('Hunt')
     g.alert=100
@@ -30,7 +31,7 @@ export const foreman={
       g.delay=pressure.contactDelay
       return true
     }
-    helper.move(ledger,pursuitSpeed(seconds,signals.dawn))
+    helper.move(ledger,pursuitSpeed(seconds,signals.dawn,undefined,pressure))
     if(g.travel>=(g.stepAt??0)){
       g.stepAt=g.travel+1.38
       events.push({type:'heavy',...point(g)})
@@ -58,7 +59,7 @@ function blackout(world,room,events){
 
 // A single per-run warning. Choose a clear spawn in the connected component
 // that contains the book, including for early debug grants before power.
-export function warning(world,ghosts,book){
+export function warning(world,ghosts,book,pressure=normal.pressure){
   const rooms=world.rooms.filter(r=>!r.locked||world.doors.find(d=>d.requires==='power').value!==LOCKED)
   const candidates=rooms.flatMap(r=>r.patrol.map(([x,z])=>({x:r.x+x,z:r.z+z})))
   const office=world.doors.find(d=>d.requires==='key')
@@ -80,9 +81,10 @@ export function warning(world,ghosts,book){
     })
     g.config={...g.config,trigger:{...trigger,schedule:extra},movement:{...movement,walk:movement.walk*pressure.patrolRate}}
   }
-  return {spawn,line,age:0}
+  return {pressure,spawn,line,age:0}
 }
 export function advanceWarning(world,w,ghosts,events,force){
+  const {pressure}=w
   if(!w.age)events.push({type:'bell'})
   const duration=HZ*pressure.warning
   w.age++
@@ -93,5 +95,5 @@ export function advanceWarning(world,w,ghosts,events,force){
   for(const room of line.slice(0,n))blackout(world,room,events)
   if(!force&&w.age<duration)return
   if(ghosts.some(g=>g.active&&distance(g,w.spawn)<.8))return
-  return {...foreman,movement:{...foreman.movement,route:[w.spawn]}}
+  return {...foreman,pressure,movement:{...foreman.movement,route:[w.spawn]}}
 }
