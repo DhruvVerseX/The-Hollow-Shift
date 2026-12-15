@@ -1,3 +1,4 @@
+import {exterior,glazing,serviceLine} from './exterior'
 import {millGeometry,endWall} from './mill'
 import {hall as hallChunk} from './sim/chunks.mjs'
 import {pillars,looms} from './sim/layout.mjs'
@@ -31,7 +32,13 @@ export function hall(scene){
   const wall=pbr('cement','#a1a5aa',1),iron=pbr('iron','#a4998a',.23,maps.rust),black=pbr('tar','#252829',.095)
   const base=pbr('paint','#375050',.52),paper=pbr('paper','#e8dcc1',2)
   const brick=pbr('fired brick','#c9c4ba',1.8,maps.brick)
-  const glass=lit('windows',new C(.99,1,1),maps.glass)
+  const frame=pbr('oxidized window frame','#293237',.18,maps.rust)
+  frame.directIntensity=.035;frame.specularIntensity=.06
+  const valley=exterior(scene)
+  const utility=lit('weathered utility line',new C(.033,.051,.062))
+  utility.fogEnabled=false
+  const glass=lit('windows',new C(.58,.68,.76),glazing(scene))
+  glass.useAlphaFromDiffuseTexture=true;glass.backFaceCulling=false
   const wet={}
   for(const [key,t] of Object.entries(maps.concrete)){
     wet[key]=t.clone()
@@ -85,7 +92,13 @@ export function hall(scene){
     box(brick,8,3.8,16,.3,7.6,32)
     for(const x of [-8,8])box(base,x,.62,16,.45,1.24,32)
     box(wall,-8,6.95,16,.42,1.4,32)
-    for(const z of [.5,31.5])box(wall,-8,3.5,z,.4,7,1)
+    // The sky is behind the service poles, with returns above and below
+    // so the background also covers steep views beside a windowsill.
+    box(valley,-15,4,16,.05,15,108)
+    for(const y of [-2,10])box(valley,-11.5,y,16,7,.05,108)
+    serviceLine(utility,rod,box)
+    box(brick,-8,3.5,1,.4,7,2)
+    box(brick,-8,3.5,30,.4,7,4)
     for(let z=2.5;z<32;z+=5){
       box(wall,-8,3.5,z,.44,7,1.06)
       box(wall,0,6.19,z,16,.56,.58)
@@ -104,9 +117,8 @@ export function hall(scene){
       const uv=pane.getVerticesData('uv')
       for(let i=0;i<uv.length;i+=2)uv[i]=(uv[i]+(z-2.5)/5)/6
       pane.setVerticesData('uv',uv)
-      glass.backFaceCulling=false
-      for(let j=0;j<=4;j++)box(black,-7.88,3.75,z+.5+j,.14,5,j===2?.115:.057)
-      for(let j=0;j<=5;j++)box(black,-7.88,1.25+j,z+2.5,.14,.063,4)
+      for(let j=0;j<=4;j++)box(frame,-7.88,3.75,z+.5+j,.14,5,j===2?.115:.057)
+      for(let j=0;j<=5;j++)box(frame,-7.88,1.25+j,z+2.5,.14,.063,4)
       box(wall,-7.79,1.22,z+2.5,.63,.16,4.12)
     }
     for(const x of [-5.8,-2.25,2.25,5.8,6.55]){
@@ -250,12 +262,11 @@ export function hall(scene){
   }
 
   groups.clear()
-  const forest=lit('moonlit yard',new C(.115,.19,.28),maps.forest)
-  const mill=millGeometry(scene,{groups,box,rod,glass:forest,lit,floor,wall,brick,base,black,iron,paper,bulb,casters,buildHall,red})
+  const mill=millGeometry(scene,{groups,box,rod,glass:valley,lit,floor,wall,brick,base,black,iron,paper,bulb,casters,buildHall,red})
   function setDetail(enabled){
     detail=enabled
     mill.detail(enabled)
-    for(const m of [wall,brick,iron,black,base,paper,slab,...floors])m.disableBumpMap=!enabled
+    for(const m of [wall,brick,iron,black,frame,base,paper,slab,...floors])m.disableBumpMap=!enabled
     for(const m of [slab,...floors])m.reflectionTexture=enabled?maps.night:null
 
   }

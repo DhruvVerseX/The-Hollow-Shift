@@ -63,62 +63,6 @@ export function surfaces(scene){
     const red=179*wet*Math.exp(-Math.abs(x-.6+g*.74)*2.4-Math.abs(z-26)*.19)
     return [blue*.44+red,blue*.78+red*.24,blue+red*.06]
   })
-  // One continuous treeline behind six bays. Each opening samples its own slice.
-  let forest
-  const glass=texture(scene,'tree line',3072,640,(c,w,h)=>{
-    const sky=c.createLinearGradient(0,0,0,h)
-    sky.addColorStop(0,'#bceaff');sky.addColorStop(.62,'#bbe6ff');sky.addColorStop(1,'#264356')
-    c.fillStyle=sky;c.fillRect(0,0,w,h)
-    for(const [count,color,scale] of [[82,'#50758c',.6],[38,'#274459',.71],[20,'#0b1924',.94]]){
-      c.fillStyle=color
-      for(let i=0;i<count;i++){
-        const x=rand()*w,height=(365+rand()*345)*scale,tip=h-height
-        c.fillRect(x-3,tip,6,height)
-        for(let j=0;j<94;j++){
-          const radius=height*(.014+j*.00185)*(.54+rand()*.6)
-          const y=tip+j*height/101
-          for(const sign of [-1,1]){
-            c.beginPath();c.moveTo(x,y)
-            for(let k=1;k<=12;k++)c.lineTo(x+sign*radius*k/12,y+radius*(k/23+rand()*.24))
-            c.lineTo(x,y+radius*.46);c.fill()
-          }
-        }
-      }
-    }
-    // Sample the undamaged forest for the open yard, before painting glass.
-    forest=texture(scene,'yard tree line',512,256,(sky,width,height)=>{
-      sky.drawImage(c.canvas,0,0,1280,h,0,0,width,height)
-    })
-    for(let x=0;x<w;x+=128)for(let y=0;y<h;y+=128){
-      c.save();c.translate(x,y);c.beginPath();c.rect(0,0,128,128);c.clip()
-      c.fillStyle='rgba(117,155,171,'+(.08+rand()*.28)+')'
-      c.fillRect(0,0,128,128)
-      for(let i=0;i<130;i++){
-        c.fillStyle='rgba(8,21,29,'+rand()*.14+')'
-        c.fillRect(rand()*128,rand()*128,rand()*4,rand()*68)
-      }
-      if(rand()<.56){
-        const cx=rand()*128,cy=rand()*128
-        c.strokeStyle='#cee5ec95';c.lineWidth=1.5
-        c.beginPath()
-        for(let i=0;i<9;i++){
-          const angle=i*.698+rand()*.33
-          c.moveTo(cx,cy)
-          for(let d=0;d<152;d+=15)c.lineTo(cx+d*Math.cos(angle)+rand()*9,cy+d*Math.sin(angle)+rand()*9)
-        }
-        c.stroke()
-        if(rand()<.8){
-          c.beginPath()
-          for(let i=0;i<15;i++){
-            const r=19+rand()*68
-            c.lineTo(cx+Math.cos(i*.419)*r,cy+Math.sin(i*.419)*r)
-          }
-          c.closePath();c.stroke();c.fillStyle='#071521a8';c.fill()
-        }
-      }
-      c.restore()
-    }
-  })
   const beam=pixels('lamp lens',256,256,(x,y)=>{
     const r=Math.hypot(x-128,y-128)/127
     const v=255*Math.max(0,1-r**2)*(.85+.23*grain(x,y)+.09*Math.cos(32*r)+.09*Math.cos(Math.atan2(y-128,x-128)*12))
@@ -153,5 +97,5 @@ export function surfaces(scene){
       return [blue*.42+red,blue*.76+red*.24,blue+red*.06]
     })
   }
-  return {brick:materialSet("brick_wall_001"),tile:materialSet("worn_tile_floor"),concrete,rust,night,floor,glass,forest,beam,spill}
+  return {brick:materialSet("brick_wall_001"),tile:materialSet("worn_tile_floor"),concrete,rust,night,floor,beam,spill}
 }

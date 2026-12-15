@@ -39,6 +39,7 @@ export function boilerRoom(r,{box,rod,wall,base,iron,black,bulb,ink}){
 
 export function gatehouse(r,{box,iron,wall,black,base,glass,cold,ink,bulb}){
   box(glass,0,4,.14,14,8,.02)
+  box(glass,0,7.96,9,14,.04,18)
   for(const s of [-1,1]){
     box(glass,s*6.86,4,9,.03,8,18)
     box(wall,s*2.52,2,.3,.47,4,.65)
