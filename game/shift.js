@@ -37,7 +37,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   }
   function render(view,dt){
     const now=performance.now()
-    if(mill.show(view.world,cam.position,view.stage))invalidate()
+    if(mill.show(view.world,cam.position,view.stage,dt))invalidate()
     const foreman=view.ghosts.find(g=>g.config.id==='foreman')
     if(foreman&&!models.foreman)models.foreman=walter(scene,false,true)
     audio.drone(view.paused||view.phase!=='running'?null:foreman,cam)

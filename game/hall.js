@@ -5,8 +5,8 @@ import {MeshBuilder, Mesh, Vector3 as V, Color3 as C, PBRMaterial, StandardMater
 import {texture,surfaces,random} from './textures'
 
 export function hall(scene){
-  const maps=surfaces(scene),rand=random(1994)
-  const groups=new Map(),cards=[],casters=[]
+  const maps=surfaces(scene)
+  const groups=new Map(),casters=[]
   function pbr(name,color,glow,set=maps.concrete){
     const m=new PBRMaterial(name,scene)
     m.albedoColor=C.FromHexString(color)
@@ -42,8 +42,6 @@ export function hall(scene){
   slab.emissiveTexture=maps.floor;slab.emissiveColor=new C(.85,.95,1)
   slab.reflectionTexture=maps.night
   slab.environmentIntensity=.09
-  const ground=MeshBuilder.CreateGround('wet floor',{width:16,height:32},scene)
-  ground.position.z=16;ground.material=slab;ground.receiveShadows=true
   function group(mesh,m,x,y,z){
     // Tile concrete at a consistent physical scale across box faces.
     if(m instanceof PBRMaterial){
@@ -69,147 +67,155 @@ export function hall(scene){
     mesh.rotation.z=-Math.atan2(v.x,Math.hypot(v.y,v.z))
     mesh.rotation.x=Math.atan2(v.z,v.y)
   }
-  box(wall,0,6.64,16,16,.4,32)
-  for(const z of [0,32])endWall(box,wall,hallChunk,z,true)
-  box(wall,8,3.8,16,.3,7.6,32)
-  for(const x of [-8,8])box(base,x,.62,16,.45,1.24,32)
-  box(wall,-8,6.95,16,.42,1.4,32)
-  for(const z of [.5,31.5])box(wall,-8,3.5,z,.4,7,1)
-  for(let z=2.5;z<32;z+=5){
-    box(wall,-8,3.5,z,.44,7,1.06)
-    box(wall,0,6.19,z,16,.56,.58)
-    box(black,0,5.88,z,16,.09,.6)
-    for(const x of pillars){
-      box(wall,x,3.3,z,.86,6.6,.91)
-      box(base,x,.74,z,.9,1.48,.95)
-      box(iron,x,.13,z,.88,.26,.96)
-      box(wall,x,6.19,z,1.04,.55,1.05)
-      for(const s of [-1,1])box(iron,x+s*.78,5.94,z,.18,1.74,.24).rotation.z=-s*.87
-      box(iron,x+.44,3,z-.42,.06,6,.06)
-    }
-    if(z>27)continue
-    const pane=group(MeshBuilder.CreatePlane('pane',{width:4,height:5},scene),glass,-8,3.75,z+2.5)
-    pane.rotation.y=-Math.PI/2
-    const uv=pane.getVerticesData('uv')
-    for(let i=0;i<uv.length;i+=2)uv[i]=(uv[i]+(z-2.5)/5)/6
-    pane.setVerticesData('uv',uv)
-    glass.backFaceCulling=false
-    for(let j=0;j<=4;j++)box(black,-7.88,3.75,z+.5+j,.14,5,j===2?.115:.057)
-    for(let j=0;j<=5;j++)box(black,-7.88,1.25+j,z+2.5,.14,.063,4)
-    box(wall,-7.79,1.22,z+2.5,.63,.16,4.12)
-  }
-  for(const x of [-5.8,-2.25,2.25,5.8,6.55]){
-    rod(iron,new V(x,6.08,0),new V(x,6.08,32),x>5?.25:.105)
-    for(let z=1;z<32;z+=2.5)box(black,x,6.29,z,.048,.85,.075)
-  }
-  // Sagging power lines and suspended strip fixtures
-  for(let z=4;z<31;z+=5){
-    for(let i=0;i<2;i++){
-      const sag=rand()*2+.6
-      const point=t=>new V(-7.51+10.96*t,6.35-4*sag*t*(1-t),z+i*.25)
-      for(let j=0;j<12;j++)rod(black,point(j/12),point((j+1)/12),.019)
-    }
-    box(iron,0,4.84,z-1.5,1.68,.14,.43)
-    for(const offset of [-.1,.1])rod(wall,new V(-.76,4.74,z-1.5+offset),new V(.76,4.74,z-1.5+offset),.037)
-    for(const x of [-.62,.62])box(black,x,5.64,z-1.5,.025,1.6,.025)
-  }
-  // Abandoned looms with warp rollers
-  for(const [x,z] of looms){
-    box(base,x,.59,z,2.6,1.18,2.1)
-    for(const s of [-1,1]){
-      box(iron,x+1.23*s,.88,z,.15,1.76,2.26)
-      rod(iron,new V(x-1.4,1.43,z+s*.76),new V(x+1.4,1.43,z+s*.76),.24)
-    }
-    for(let i=0;i<20;i++)box(black,x-1.1+i*.115,1.46,z,.033,.58,.46)
-  }
-  const [west,east,south,north,height]=trolley
-  const tx=(west+east)/2,tz=(south+north)/2
-  box(iron,tx,.19,tz,east-west,.21,north-south)
-  for(const side of [-1,1]){
-    box(base,tx+side*.69,(height+.28)/2,tz,1.36,height-.28,1.07)
-    for(const band of [-.96,-.42,.42,.96])
-      box(iron,tx+band,.8,tz+side*.54,.045,1.03,.024)
-    for(const end of [-1,1])box(black,tx+side*1.16,.09,tz+end*.4,.19,.18,.14)
-  }
-  // Folded leaves in small windblown clusters with a few outliers.
   const leaf=lit('fallen leaves',new C(.43,.245,.116))
   leaf.backFaceCulling=false
-  for(let i=0;i<38;i++){
-    const cx=rand()*10-7.5,cz=rand()*31
-    for(let j=0;j<8;j++){
-      const x=cx+(rand()-.5)*2,z=cz+(rand()-.5)*2
-      const s=.05+rand()*.096
-      const p=group(new Mesh('leaf',scene),leaf,x,.008,z)
-      p.setVerticesData('position',[0,0,-s,-.39*s,.03*s,0,0,.19*s,0,.49*s,0,.14*s,0,0,s])
-      p.setVerticesData('normal',[0,1,0,0,1,0,0,1,0,0,1,0,0,1,0])
-      p.setIndices([0,1,2,2,1,4,0,2,3,3,2,4])
-      p.rotation.y=rand()*6.28
-    }
-  }
-  for(let i=0;i<250;i++){
-    const x=rand()*15-7.5,z=rand()*31
-    const size=rand()**3*.22+.03
-    box(i%11===0?paper:i%2?iron:wall,x,.009,z,size,i%11===0?.009:size*.33,size*.72).rotation.y=rand()*6
-  }
-  // Recessed steel doors under one caged emergency light.
-  box(wall,.6,3.4,26,7.1,6.8,.5)
-  box(black,.6,1.77,25.68,3.85,3.54,.22)
-  for(const side of [-1,1]){
-    const x=.6+side*.897
-    box(iron,x,1.7,25.52,1.76,3.39,.11)
-    box(black,x,1.69,25.45,1.56,3.18,.05)
-    box(black,x,2.38,25.4,.68,.83,.06)
-    for(const offset of [-.23,0,.23])box(iron,x+offset,2.38,25.35,.026,.83,.04)
-    box(iron,x,1.15,25.35,1.33,.09,.17)
-    box(iron,.6+side*.16,1.48,25.31,.045,.5,.13)
-    box(iron,x,.3,25.4,1.54,.46,.07)
-  }
-  box(black,.6,4.12,25.53,1.12,.38,.45)
   const bulb=lit('emergency',new C(14,.46,.095))
   bulb.fogEnabled=false
-  box(bulb,.6,4.12,25.25,.85,.18,.19)
   const red=new PointLight('emergency',new V(.6,3.87,24.65),scene)
   red.diffuse=new C(1,.085,.012);red.range=6
   red.specular=new C(.015,.003,.001)
   red.intensity=8
-  for(const [m,parts] of groups){
-    const mesh=Mesh.MergeMeshes(parts,true,true)
-    mesh.name=m.name;mesh.freezeWorldMatrix()
-    if(m instanceof PBRMaterial){casters.push(mesh);mesh.receiveShadows=true}
-  }
-  function card(name,w,h,color,paint){
-    const map=texture(scene,name,128,128,paint);map.hasAlpha=true
-    const m=lit(name,color,map);m.opacityTexture=map;m.backFaceCulling=false
-    m.alphaMode=Engine.ALPHA_ADD;m.fogEnabled=false
-    const mesh=MeshBuilder.CreatePlane(name,{width:w,height:h},scene)
-    mesh.material=m
-    return mesh
-  }
-  for(const [w,z,a] of [[8,25.12,.32],[2.8,25,.77],[12,24,.13]]){
-    const halo=card('haze',w,w*.85,new C(1,.19,.036),c=>{
-      const g=c.createRadialGradient(64,64,0,64,64,64)
-      g.addColorStop(0,'white');g.addColorStop(.32,'#ffffff50');g.addColorStop(1,'#ffffff00')
-      c.fillStyle=g;c.fillRect(0,0,128,128)
+  function buildHall(){
+    const existing=new Set(scene.meshes),cards=[],rand=random(1994)
+    const ground=MeshBuilder.CreateGround('wet floor',{width:16,height:32},scene)
+    ground.position.z=16;ground.material=slab;ground.receiveShadows=true
+    box(wall,0,6.64,16,16,.4,32)
+    for(const z of [0,32])endWall(box,wall,hallChunk,z,true)
+    box(wall,8,3.8,16,.3,7.6,32)
+    for(const x of [-8,8])box(base,x,.62,16,.45,1.24,32)
+    box(wall,-8,6.95,16,.42,1.4,32)
+    for(const z of [.5,31.5])box(wall,-8,3.5,z,.4,7,1)
+    for(let z=2.5;z<32;z+=5){
+      box(wall,-8,3.5,z,.44,7,1.06)
+      box(wall,0,6.19,z,16,.56,.58)
+      box(black,0,5.88,z,16,.09,.6)
+      for(const x of pillars){
+        box(wall,x,3.3,z,.86,6.6,.91)
+        box(base,x,.74,z,.9,1.48,.95)
+        box(iron,x,.13,z,.88,.26,.96)
+        box(wall,x,6.19,z,1.04,.55,1.05)
+        for(const s of [-1,1])box(iron,x+s*.78,5.94,z,.18,1.74,.24).rotation.z=-s*.87
+        box(iron,x+.44,3,z-.42,.06,6,.06)
+      }
+      if(z>27)continue
+      const pane=group(MeshBuilder.CreatePlane('pane',{width:4,height:5},scene),glass,-8,3.75,z+2.5)
+      pane.rotation.y=-Math.PI/2
+      const uv=pane.getVerticesData('uv')
+      for(let i=0;i<uv.length;i+=2)uv[i]=(uv[i]+(z-2.5)/5)/6
+      pane.setVerticesData('uv',uv)
+      glass.backFaceCulling=false
+      for(let j=0;j<=4;j++)box(black,-7.88,3.75,z+.5+j,.14,5,j===2?.115:.057)
+      for(let j=0;j<=5;j++)box(black,-7.88,1.25+j,z+2.5,.14,.063,4)
+      box(wall,-7.79,1.22,z+2.5,.63,.16,4.12)
+    }
+    for(const x of [-5.8,-2.25,2.25,5.8,6.55]){
+      rod(iron,new V(x,6.08,0),new V(x,6.08,32),x>5?.25:.105)
+      for(let z=1;z<32;z+=2.5)box(black,x,6.29,z,.048,.85,.075)
+    }
+    // Sagging power lines and suspended strip fixtures
+    for(let z=4;z<31;z+=5){
+      for(let i=0;i<2;i++){
+        const sag=rand()*2+.6
+        const point=t=>new V(-7.51+10.96*t,6.35-4*sag*t*(1-t),z+i*.25)
+        for(let j=0;j<12;j++)rod(black,point(j/12),point((j+1)/12),.019)
+      }
+      box(iron,0,4.84,z-1.5,1.68,.14,.43)
+      for(const offset of [-.1,.1])rod(wall,new V(-.76,4.74,z-1.5+offset),new V(.76,4.74,z-1.5+offset),.037)
+      for(const x of [-.62,.62])box(black,x,5.64,z-1.5,.025,1.6,.025)
+    }
+    // Abandoned looms with warp rollers
+    for(const [x,z] of looms){
+      box(base,x,.59,z,2.6,1.18,2.1)
+      for(const s of [-1,1]){
+        box(iron,x+1.23*s,.88,z,.15,1.76,2.26)
+        rod(iron,new V(x-1.4,1.43,z+s*.76),new V(x+1.4,1.43,z+s*.76),.24)
+      }
+      for(let i=0;i<20;i++)box(black,x-1.1+i*.115,1.46,z,.033,.58,.46)
+    }
+    const [west,east,south,north,height]=trolley
+    const tx=(west+east)/2,tz=(south+north)/2
+    box(iron,tx,.19,tz,east-west,.21,north-south)
+    for(const side of [-1,1]){
+      box(base,tx+side*.69,(height+.28)/2,tz,1.36,height-.28,1.07)
+      for(const band of [-.96,-.42,.42,.96])
+        box(iron,tx+band,.8,tz+side*.54,.045,1.03,.024)
+      for(const end of [-1,1])box(black,tx+side*1.16,.09,tz+end*.4,.19,.18,.14)
+    }
+    // Folded leaves in small windblown clusters with a few outliers.
+    for(let i=0;i<38;i++){
+      const cx=rand()*10-7.5,cz=rand()*31
+      for(let j=0;j<8;j++){
+        const x=cx+(rand()-.5)*2,z=cz+(rand()-.5)*2
+        const s=.05+rand()*.096
+        const p=group(new Mesh('leaf',scene),leaf,x,.008,z)
+        p.setVerticesData('position',[0,0,-s,-.39*s,.03*s,0,0,.19*s,0,.49*s,0,.14*s,0,0,s])
+        p.setVerticesData('normal',[0,1,0,0,1,0,0,1,0,0,1,0,0,1,0])
+        p.setIndices([0,1,2,2,1,4,0,2,3,3,2,4])
+        p.rotation.y=rand()*6.28
+      }
+    }
+    for(let i=0;i<250;i++){
+      const x=rand()*15-7.5,z=rand()*31
+      const size=rand()**3*.22+.03
+      box(i%11===0?paper:i%2?iron:wall,x,.009,z,size,i%11===0?.009:size*.33,size*.72).rotation.y=rand()*6
+    }
+    // Recessed steel doors under one caged emergency light.
+    box(wall,.6,3.4,26,7.1,6.8,.5)
+    box(black,.6,1.77,25.68,3.85,3.54,.22)
+    for(const side of [-1,1]){
+      const x=.6+side*.897
+      box(iron,x,1.7,25.52,1.76,3.39,.11)
+      box(black,x,1.69,25.45,1.56,3.18,.05)
+      box(black,x,2.38,25.4,.68,.83,.06)
+      for(const offset of [-.23,0,.23])box(iron,x+offset,2.38,25.35,.026,.83,.04)
+      box(iron,x,1.15,25.35,1.33,.09,.17)
+      box(iron,.6+side*.16,1.48,25.31,.045,.5,.13)
+      box(iron,x,.3,25.4,1.54,.46,.07)
+    }
+    box(black,.6,4.12,25.53,1.12,.38,.45)
+    box(bulb,.6,4.12,25.25,.85,.18,.19)
+    for(const [m,parts] of groups){
+      const mesh=Mesh.MergeMeshes(parts,true,true)
+      mesh.name=m.name;mesh.freezeWorldMatrix()
+      if(m instanceof PBRMaterial){casters.push(mesh);mesh.receiveShadows=true}
+    }
+    function card(name,w,h,color,paint){
+      const map=texture(scene,name,128,128,paint);map.hasAlpha=true
+      const m=lit(name,color,map);m.opacityTexture=map;m.backFaceCulling=false
+      m.alphaMode=Engine.ALPHA_ADD;m.fogEnabled=false
+      const mesh=MeshBuilder.CreatePlane(name,{width:w,height:h},scene)
+      mesh.material=m
+      return mesh
+    }
+    for(const [w,z,a] of [[8,25.12,.32],[2.8,25,.77],[12,24,.13]]){
+      const halo=card('haze',w,w*.85,new C(1,.19,.036),c=>{
+        const g=c.createRadialGradient(64,64,0,64,64,64)
+        g.addColorStop(0,'white');g.addColorStop(.32,'#ffffff50');g.addColorStop(1,'#ffffff00')
+        c.fillStyle=g;c.fillRect(0,0,128,128)
+      })
+      halo.material.alpha=a;halo.position.set(.6,4.12,z)
+      halo.billboardMode=Mesh.BILLBOARDMODE_ALL
+    }
+    const shaft=card('shafts',10.6,4,new C(.38,.64,.89),c=>{
+      const g=c.createLinearGradient(0,0,128,0)
+      g.addColorStop(0,'white');g.addColorStop(1,'#ffffff00')
+      c.fillStyle=g
+      for(let i=0;i<128;i++){c.globalAlpha=(.4+rand()*.6)*Math.min(1,i/8,(128-i)/8);c.fillRect(0,i,128,1)}
     })
-    halo.material.alpha=a;halo.position.set(.6,4.12,z)
-    halo.billboardMode=Mesh.BILLBOARDMODE_ALL
+    shaft.material.alpha=.049
+    for(let z=5;z<=30;z+=5)for(let j=0;j<3;j++){
+      const s=cards.length?shaft.clone('light'):shaft
+      s.rotation.x=Math.PI/2; s.rotate(new V(0,0,1),-.48,1)
+      s.position.set(-3.28,1.42+j*.93, z+1.9)
+      cards.push(s)
+    }
+    const rays=Mesh.MergeMeshes(cards,true,true)
+    rays.freezeWorldMatrix()
+    groups.clear()
+    return scene.meshes.filter(m=>!existing.has(m))
   }
-  const shaft=card('shafts',10.6,4,new C(.38,.64,.89),c=>{
-    const g=c.createLinearGradient(0,0,128,0)
-    g.addColorStop(0,'white');g.addColorStop(1,'#ffffff00')
-    c.fillStyle=g
-    for(let i=0;i<128;i++){c.globalAlpha=(.4+rand()*.6)*Math.min(1,i/8,(128-i)/8);c.fillRect(0,i,128,1)}
-  })
-  shaft.material.alpha=.049
-  for(let z=5;z<=30;z+=5)for(let j=0;j<3;j++){
-    const s=cards.length?shaft.clone('light'):shaft
-    s.rotation.x=Math.PI/2; s.rotate(new V(0,0,1),-.48,1)
-    s.position.set(-3.28,1.42+j*.93, z+1.9)
-    cards.push(s)
-  }
-  const rays=Mesh.MergeMeshes(cards,true,true)
-  rays.freezeWorldMatrix()
-  const floors=[]
+  let detail=true
+  const floors=new Set()
   function floor(r){
     const set={}
     for(const [key,t] of Object.entries(maps.concrete)){
@@ -218,7 +224,14 @@ export function hall(scene){
     }
     set.normal.level=.3
     const m=pbr(r.id+' slab','#919fa6',1,set)
-    floors.push(m)
+    floors.add(m)
+    m.disableBumpMap=!detail
+    m.reflectionTexture=detail?maps.night:null
+    m.onDisposeObservable.add(()=>{
+      floors.delete(m)
+      for(const tile of Object.values(set))tile.dispose()
+      m.emissiveTexture.dispose()
+    })
     m.roughness=.46
     m.environmentIntensity=.06
     m.emissiveColor=new C(.87,.94,1)
@@ -228,15 +241,16 @@ export function hall(scene){
     mesh.material=m
     return mesh
   }
-  const hallParts=scene.meshes.slice()
+
   groups.clear()
   const forest=lit('moonlit yard',new C(.115,.19,.28),maps.forest)
-  const mill=millGeometry(scene,{groups,box,rod,glass:forest,lit,floor,wall,base,black,iron,paper,bulb,casters,hallParts,red,rays})
+  const mill=millGeometry(scene,{groups,box,rod,glass:forest,lit,floor,wall,base,black,iron,paper,bulb,casters,buildHall,red})
   function setDetail(enabled){
+    detail=enabled
     mill.detail(enabled)
     for(const m of [wall,iron,black,base,paper,slab,...floors])m.disableBumpMap=!enabled
     for(const m of [slab,...floors])m.reflectionTexture=enabled?maps.night:null
-    rays.setEnabled(enabled&&mill.hallVisible())
+
   }
   return {mill,casters,beam:maps.beam,setDetail}
 }

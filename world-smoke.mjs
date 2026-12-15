@@ -29,6 +29,7 @@ async function sample(name){
 }
 async function start(){
   await page.goto('http://127.0.0.1:3000/?seed=1994&ghosts=punch-in&clock=1')
+  if(!await page.evaluate(()=>localStorage.getItem('greywater.settings.v1')))await page.click('#acknowledge')
   await page.waitForSelector('canvas[data-ready=true]')
   await key('p');await key('n')
   await page.waitForSelector('#team')

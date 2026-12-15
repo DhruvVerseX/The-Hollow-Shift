@@ -80,7 +80,10 @@ function start(){
   window.onresize=()=>engine.resize()
   const fps=document.querySelector('#fps')
   scene.executeWhenReady(()=>{
-    step=shift(canvas,cam,lamp,scene,room.mill,()=>{shadowDirty=true})
+    step=shift(canvas,cam,lamp,scene,room.mill,()=>{
+      shadowDirty=true
+      if(shadow)shadow.getShadowMap().renderList=room.casters.slice()
+    })
     canvas.dataset.ready='true'
     canvas.style.opacity='1'
   })

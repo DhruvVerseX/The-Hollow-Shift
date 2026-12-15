@@ -109,11 +109,11 @@ function archive(r,{box,iron,black,base,paper,wall}){
 const builders={boiler:boilerRoom,yard:gatehouse,dock,break:breakRoom,offices,records:archive}
 
 export function millGeometry(scene,kit){
-  const {groups,box,lit,wall,base,black,iron,bulb,casters,hallParts,red,rays}=kit
+  const {groups,box,lit,wall,base,black,iron,bulb,casters,buildHall,red}=kit
   const cold=lit('frosted glass',new Color3(.14,.32,.49))
   const lamp=lit('dying strips',new Color3(.44,.79,1.1))
   const ink=lit('safety amber',new Color3(.44,.25,.065))
-  const parts={hall:hallParts},gates=[]
+  const parts={},gates=[]
   const location=document.querySelector('.location')
   function merge(){
     const out=[]
@@ -127,7 +127,9 @@ export function millGeometry(scene,kit){
     return out
   }
   const preview=buildWorld(0)
-  for(const r of [...wings,records,boiler,yard]){
+  function load(id){
+    if(id==='hall')return buildHall()
+    const r=[...wings,records,boiler,yard].find(r=>r.id===id)
     const {height:h,width:w,length:l}=r
     const ground=kit.floor(r)
     groups.set(ground.material,[ground])
@@ -145,7 +147,18 @@ export function millGeometry(scene,kit){
       for(const offset of [-.1,.1])box(z===6?lamp:iron,0,h-.38,z+offset,1.58,.05,.054)
     }
     builders[r.id](r,{...kit,cold,ink})
-    parts[r.id]=merge()
+    return merge()
+  }
+  function unload(id){
+    for(const mesh of parts[id]){
+      const index=casters.indexOf(mesh)
+      if(index>=0)casters.splice(index,1)
+      const material=mesh.material
+      mesh.dispose()
+      if(material.name===id+' slab')material.dispose()
+      if(['haze','shafts'].includes(material.name))material.dispose(false,true)
+    }
+    delete parts[id]
   }
   // Label both approaches with the destination. Shared material per room.
   const labels={}
@@ -181,38 +194,46 @@ export function millGeometry(scene,kit){
   const powerLight=new PointLight('mains',new Vector3(),scene)
   powerLight.diffuse=new Color3(.56,.77,.87)
   powerLight.range=11;powerLight.intensity=0
-  function show(world,p,stage=0){
+  const aim=new Vector3()
+  function show(world,p,stage=0,dt=1/60){
     const here=roomAt(world,p)
     if(!here)return false
-    const zone=Math.floor((p.z-here.z)/6)
-    const key=here.id+' '+world.dark+' '+stage+' '+zone+' '+world.doors.map(d=>d.value).join(',')
+    const litHere=isLit(world,p,stage)
+    const blend=last===world?1-Math.exp(-dt*6):1
+    const film=scene.imageProcessingConfiguration
+    scene.fogDensity+=(here.fog-scene.fogDensity)*blend
+    film.exposure+=(here.light*(litHere?1.25:1)-film.exposure)*blend
+    aim.set(here.x,Math.min(4,here.height-.54),here.z+Math.max(2,Math.min(here.length-2,p.z-here.z)))
+    powerLight.position.addInPlaceFromFloats((aim.x-powerLight.position.x)*blend,
+      (aim.y-powerLight.position.y)*blend,(aim.z-powerLight.position.z)*blend)
+    powerLight.intensity+=((litHere?27:0)-powerLight.intensity)*blend
+    const key=here.id+' '+world.dark+' '+world.doors.map(d=>d.value).join(',')
     if(world===last&&key===signature)return false
     signature=key
-    if(world!==last){
-      for(const r of world.rooms){
-        if(r.id==='hall')continue
-        for(const m of parts[r.id])m.position.set(r.x,0,r.z)
-      }
-      // The terminal room has no south connection. Seal its unused socket.
-      const first=world.rooms[0]
-      cap.position.set(first.x+first.ports.south,lintel/2,first.z)
-      last=world
-    }
+    const first=world.rooms[0]
+    cap.position.set(first.x+first.ports.south,lintel/2,first.z)
+    last=world
     location.textContent=here.name
-    scene.fogDensity=here.fog
-    const litHere=isLit(world,p,stage)
-    powerLight.position.set(here.x,Math.min(4,here.height-.54),here.z+Math.min(here.length-1,zone*6+3))
-    powerLight.intensity=litHere?27:0
-    scene.imageProcessingConfiguration.exposure=here.light*(litHere?1.25:1)
     visible=new Set([here.id])
-    for(const d of here.links)if((d.value===OPEN||sliding(d))&&Math.abs(here.z+zone*6+3-d.z)<18)
+    for(const d of here.links)if(d.value===OPEN||sliding(d))
       visible.add(d.from===here.id?d.to:d.from)
-    for(const [id,list] of Object.entries(parts))for(const m of list)
-      m.setEnabled(visible.has(id)&&(m!==rays||detail))
+    // Keep only direct neighbours warm for a return trip. Dispose distant
+    // geometry and unique floor textures, retaining the shared PBR maps.
+    const nearby=new Set([here.id,...here.links.flatMap(d=>[d.from,d.to])])
+    for(const id of Object.keys(parts))if(!nearby.has(id))unload(id)
+    for(const id of visible)parts[id]??=load(id)
+    for(const r of world.rooms)for(const m of parts[r.id]??[]){
+      if(r.id!=='hall')m.position.set(r.x,0,r.z)
+      m.setEnabled(visible.has(r.id)&&(m.material.name!=='shafts'||detail))
+    }
     red.setEnabled(visible.has('hall')&&!(world.dark&2))
     cap.setEnabled(visible.has(world.rooms[0].id))
     for(const [i,d] of world.doors.entries()){
       const {frame,signs,slab}=gates[i],on=visible.has(d.from)||visible.has(d.to)
+      // A second open portal must end in fog rather than a view into the void.
+      const edge=on&&(!visible.has(d.from)||!visible.has(d.to))
+      screens[i].position.set(d.x,lintel/2,d.z)
+      screens[i].setEnabled(edge&&(d.value===OPEN||sliding(d)))
       for(const m of frame){m.position.set(d.x,0,d.z);m.setEnabled(on)}
       for(const [j,m] of signs.entries()){
         m.position.set(d.x,2.89,d.z+(j?.21:-.21));m.material=labels[j?d.from:d.name?d.id:d.to];m.setEnabled(on)
@@ -226,8 +247,13 @@ export function millGeometry(scene,kit){
     return true
   }
   const cap=box(wall,0,0,0,halfDoor*2,lintel,.24)
+  const veil=lit('portal fog',scene.fogColor)
+  const screens=gates.map(()=>box(veil,0,0,0,halfDoor*2,lintel,.04))
   groups.clear();casters.push(cap)
   show(preview,{x:0,z:2})
-  return {show,reset:()=>show(preview,{x:0,z:2}),detail:on=>{detail=on},
+  return {show,reset:()=>show(preview,{x:0,z:2}),detail:on=>{
+      detail=on
+      for(const mesh of parts.hall??[])if(mesh.material.name==='shafts')mesh.setEnabled(on&&visible.has('hall'))
+    },
     hallVisible:()=>visible.has('hall'),inView:p=>visible.has(roomAt(last,p)?.id)}
 }

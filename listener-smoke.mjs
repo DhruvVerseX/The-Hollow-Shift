@@ -10,6 +10,7 @@ page.on('pageerror',e=>{errors.push(e);console.error(e)})
 page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,240))})
 try{
   await page.goto('http://127.0.0.1:3000/?ghosts=listener')
+  if(!await page.evaluate(()=>localStorage.getItem('greywater.settings.v1')))await page.click('#acknowledge')
   await page.waitForSelector('canvas[data-ready=true]')
   await page.keyboard.press('g')
   await page.keyboard.press('e')

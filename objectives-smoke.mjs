@@ -32,6 +32,7 @@ async function measure(room){
 }
 try{
   await page.goto('http://127.0.0.1:3000/?seed=1994')
+  if(!await page.evaluate(()=>localStorage.getItem('greywater.settings.v1')))await page.click('#acknowledge')
   await page.waitForSelector('canvas[data-ready=true]')
   await press('n');await page.click('#freeze')
   await check('#freeze','Resume ghosts')

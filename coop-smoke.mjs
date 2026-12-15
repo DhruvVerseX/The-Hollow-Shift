@@ -13,6 +13,7 @@ try{
     page.on('console',m=>{if(m.type()==='error')console.error(name,m.text().slice(0,200),m.location().url)})
     page.on('response',r=>{if(r.status()>=400)console.warn('HTTP',r.status(),r.url())})
     await page.goto('http://127.0.0.1:3000')
+    if(!await page.evaluate(()=>localStorage.getItem('greywater.settings.v1')))await page.click('#acknowledge')
     await page.click('#crew')
     pages.push(page)
   }
