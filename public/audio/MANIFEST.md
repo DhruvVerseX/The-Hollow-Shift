@@ -8,7 +8,7 @@ All source packs below are listed as [CC0](https://creativecommons.org/publicdom
 | Storm loop and thunder rolls | [Rain and Thunders](https://opengameart.org/content/rain-and-thunders) by kindland |
 | Exploration score | [Lost in a Bad Place](https://opengameart.org/content/lost-in-a-bad-place-horror-ambience-loop) by congusbongus |
 | Cell and approach | [Abandoned Passages](https://opengameart.org/content/abandoned-passages-horror-ambience-loop) by congusbongus |
-| Pursuit | [Tension Theme](https://opengameart.org/content/tension-theme) by Umplix |
+| Pursuit | Original granular mix of the factory, sheet metal, spring and female vocal samples credited here |
 | Six footfalls | [Footsteps](https://opengameart.org/content/footsteps-0) by GboxMikeFozzy |
 | Four scream takes | [Female high-pitched scream](https://opengameart.org/content/female-high-pitched-scream-sfx) by WuxiaScrub |
 | Doors, switches, drawer, lock, paper, creaks and handling | [Various Sound Effects](https://opengameart.org/content/various-sound-effects) by laleksic |

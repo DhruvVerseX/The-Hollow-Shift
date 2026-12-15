@@ -68,6 +68,21 @@ export function mixer(ctx,master,music,ambience,ghost){
       track.target=target
     }
   }
+  // Keep the pursuit under the footsteps until the hunter is close.
+  const pursuit=ctx.createBiquadFilter()
+  pursuit.frequency.value=380
+  pursuit.Q.value=-4
+  pursuit.connect(music)
+  let pressure=0
+  function chase(hunt){
+    const intensity=Math.round(hunt*50)/50
+    layer('chase',pursuit,intensity*(.32+.36*intensity),intensity>pressure ? .28 : .92)
+    if(!loops.has('chase')||intensity===pressure)return
+    const fade=intensity>pressure ? .24 : .73
+    pressure=intensity
+    pursuit.frequency.setTargetAtTime(340+2950*pressure**3,ctx.currentTime,fade)
+    loops.get('chase').voice.playbackRate.setTargetAtTime(.78+.38*pressure,ctx.currentTime,fade)
+  }
   function pulse(t,level){
     const beat=ctx.createOscillator(),amp=ctx.createGain()
     beat.frequency.setValueAtTime(89,t)
@@ -95,7 +110,7 @@ export function mixer(ctx,master,music,ambience,ghost){
       for(const {voice,node} of loops.values()){
         node.gain.setTargetAtTime(0,t,.05);voice.stop(t+.32)
       }
-      loops.clear();previousRoom=null;thunder=creak=0
+      loops.clear();pressure=0;previousRoom=null;thunder=creak=0
       return
     }
     const outside=room==='yard',cell=room==='cell',car=room==='car'
@@ -108,8 +123,8 @@ export function mixer(ctx,master,music,ambience,ghost){
     layer('storm',rain,outside?.64:car?.49:cell?.07:room==='dock'?.4:.22,.42)
     layer('machine',ambience,factory*(power?1.22:.8),.55)
     layer('score',music,(room==='break'?.13:.29)*(1-threat),.72)
-    layer('tension',music,cell?.41:.05+.48*threat,.45)
-    layer('chase',music,.74*hunt,hunt>.4?.22:1.1)
+    layer('tension',music,cell?.41:(.05+.48*threat)*(1-.59*hunt),.45)
+    chase(hunt)
     if(!thunder)thunder=t+6+Math.random()*12
     if(t>thunder){
       sample('thunder',rain,outside?1:cell?.18:.52)
@@ -126,6 +141,7 @@ export function mixer(ctx,master,music,ambience,ghost){
     }
     if(threat>.22&&t>nextBeat&&t>quietUntil){
       pulse(t,.17*threat);pulse(t+.135,.093*threat)
+      if(hunt>.42)sample('heavy',pursuit,.28*hunt,.62+.24*hunt)
       nextBeat=t+.95-.56*threat
     }
   }
