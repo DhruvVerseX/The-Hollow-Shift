@@ -1,8 +1,10 @@
+import {weathering} from './weathering'
+import {dressings} from './dressing'
 import {exterior,glazing,serviceLine} from './exterior'
 import {millGeometry,endWall} from './mill'
 import {hall as hallChunk} from './sim/chunks.mjs'
 import {pillars,looms} from './sim/layout.mjs'
-import {MeshBuilder, Mesh, Vector3 as V, Color3 as C, PBRMaterial, StandardMaterial, PointLight, Engine} from './babylon'
+import {MeshBuilder, Mesh, Vector3 as V, Color3 as C, PBRMaterial, StandardMaterial, Engine} from './babylon'
 import {texture,surfaces,random} from './textures'
 
 export function hall(scene){
@@ -52,7 +54,7 @@ export function hall(scene){
   slab.environmentIntensity=.09
   function group(mesh,m,x,y,z){
     // Tile concrete at a consistent physical scale across box faces.
-    if(m instanceof PBRMaterial){
+    if(m instanceof PBRMaterial&&!m.printed){
       const pos=mesh.getVerticesData('position'),norm=mesh.getVerticesData('normal')
       const uv=mesh.getVerticesData('uv')
       for(let i=0,j=0;i<pos.length;i+=3,j+=2){
@@ -79,14 +81,12 @@ export function hall(scene){
   leaf.backFaceCulling=false
   const bulb=lit('emergency',new C(14,.46,.095))
   bulb.fogEnabled=false
-  const red=new PointLight('emergency',new V(.6,3.87,24.65),scene)
-  red.diffuse=new C(1,.085,.012);red.range=6
-  red.specular=new C(.015,.003,.001)
-  red.intensity=8
+  const dressing=dressings(scene,{box,rod,group,pbr,base,black,wall,iron,paper,bulb,lit})
   function buildHall(){
     const existing=new Set(scene.meshes),cards=[],rand=random(1994)
     const ground=MeshBuilder.CreateGround('wet floor',{width:16,height:32},scene)
     ground.position.z=16;ground.material=slab;ground.receiveShadows=true
+    weathering(scene,hallChunk)
     box(wall,0,6.64,16,16,.4,32)
     for(const z of [0,32])endWall(box,brick,hallChunk,z,true)
     box(brick,8,3.8,16,.3,7.6,32)
@@ -178,6 +178,7 @@ export function hall(scene){
       const size=rand()**3*.1+.01
       box(i%11===0?paper:i%2?iron:wall,x,.009,z,size,i%11===0?.009:size*.33,size*.72).rotation.y=rand()*6
     }
+    dressing.hallDetails()
     // Recessed steel doors under one caged emergency light.
     box(wall,.6,3.4,26,7.1,6.8,.5)
     box(black,.6,1.77,25.68,3.85,3.54,.22)
@@ -251,7 +252,7 @@ export function hall(scene){
       for(const tile of Object.values(set))tile.dispose()
       m.emissiveTexture.dispose()
     })
-    m.roughness=.46
+    m.roughness=(['records','break','offices'].includes(r.id)?.79:.62)
     m.environmentIntensity=.06
     m.emissiveColor=new C(.87,.94,1)
     m.emissiveTexture=maps.spill(r)
@@ -262,11 +263,11 @@ export function hall(scene){
   }
 
   groups.clear()
-  const mill=millGeometry(scene,{groups,box,rod,glass:valley,lit,floor,wall,brick,base,black,iron,paper,bulb,casters,buildHall,red})
+  const mill=millGeometry(scene,{...dressing,groups,box,rod,glass:exterior(scene,true),lit,floor,wall,brick,base,black,iron,paper,bulb,casters,buildHall})
   function setDetail(enabled){
     detail=enabled
     mill.detail(enabled)
-    for(const m of [wall,brick,iron,black,frame,base,paper,slab,...floors])m.disableBumpMap=!enabled
+    for(const m of [wall,brick,iron,black,frame,base,paper,dressing.cloth,dressing.timber,dressing.enamel,slab,...floors])m.disableBumpMap=!enabled
     for(const m of [slab,...floors])m.reflectionTexture=enabled?maps.night:null
 
   }

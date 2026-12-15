@@ -1,7 +1,10 @@
+import {millAir} from './air'
+import {weathering} from './weathering'
+import {practicals} from './lighting'
 import {works} from './works'
 import {dyeHouse,boilerRoom,gatehouse} from './foundry'
-import {isLit} from './sim/objectives.mjs'
-import {Mesh,Color3,PBRMaterial,PointLight,Vector3} from './babylon'
+import {isLit,lights} from './sim/objectives.mjs'
+import {Mesh,Color3,PBRMaterial} from './babylon'
 import {wings,records,boiler,yard,hall,dye} from './sim/chunks.mjs'
 import {texture} from './textures'
 import {buildWorld,roomAt,halfDoor,OPEN,JAMMED,slideTicks,sliding} from './sim/world.mjs'
@@ -17,16 +20,22 @@ export function endWall(box,m,r,z,linked){
   box(m,c,(h+lintel)/2,face,halfDoor*2,h-lintel,.12)
 }
 
-function dock(r,{box,iron,black,base,paper,cold}){
+function dock(r,{box,iron,black,base,paper,cold,timber}){
   for(const [a,b,s,t,h] of r.collision){
     const x=(a+b)/2,z=(s+t)/2,w=b-a,l=t-s
     for(let i=0;i<5;i++)box(iron,x,.09,s+l*(i+.5)/5,w,.18,l*.14)
     for(let j=0;j<2;j++)for(let k=0;k<2;k++){
       const u=x+w*(j-.5)/2,v=z+l*(k-.5)/2
-      box(base,u,(h+.18)/2,v,w*.48,h-.18,l*.48)
+      box(timber,u,(h+.18)/2,v,w*.48,h-.18,l*.48)
+      for(const y of [.263,h-.08]){
+        box(timber,u,y,v-l*.244,w*.48,.138,.064)
+        box(timber,u-Math.sign(x)*w*.244,y,v,.063,.138,l*.48)
+      }
+      box(timber,u,h*.5+.09,v-l*.244,.127,Math.hypot(w*.44,h-.54),.054).rotation.z=Math.atan2(w*.44,h-.54)
+      box(timber,u-Math.sign(x)*w*.244,h*.5+.09,v,.058,Math.hypot(l*.44,h-.54),.139).rotation.x=Math.atan2(l*.44,h-.54)
       for(const sign of [-1,1])box(black,u+w*.14*sign,(h+.18)/2,v,.058,h-.16,l*.49)
-      box(cold,u,h*.63,v-l*.244,.32,.2,.014)
-      box(cold,u-Math.sign(x)*w*.244,h*.63,v,.014,.2,.32)
+      box(paper,u+.31,h*.63,v-l*.244,.32,.2,.014)
+      box(paper,u-Math.sign(x)*w*.244,h*.63,v-.28,.014,.2,.32)
     }
   }
   for(let i=0;i<3;i++){
@@ -96,7 +105,7 @@ function archive(r,{box,iron,black,base,paper,wall}){
       box(iron,side*2.9,y-.04,z,.12,.05,.29)
     }
     box(base,side*1.15,.44,10.12,.66,.88,.96)
-    for(let j=0;j<5;j++)box(paper,side*.98,.94+j*.021,10,.46,.02,.45).rotation.y=.07*j
+    for(let j=0;j<5;j++)box(paper,side*.68,.93+j*.02,9.91,.34,.02,.36).rotation.y=.07*j
     for(let i=0;i<6;i++){
       const z=7.6+i*.6
       box(iron,side*3.48,1.19,z,.76,2.38,.13)
@@ -110,7 +119,7 @@ function archive(r,{box,iron,black,base,paper,wall}){
 const builders={dye:dyeHouse,boiler:boilerRoom,yard:gatehouse,dock,break:breakRoom,offices,records:archive}
 
 export function millGeometry(scene,kit){
-  const {groups,box,lit,wall,base,black,iron,bulb,casters,buildHall,red}=kit
+  const {groups,box,lit,wall,base,black,iron,bulb,casters,buildHall}=kit
   const cold=lit('frosted glass',new Color3(.14,.32,.49))
   const lamp=lit('dying strips',new Color3(.44,.79,1.1))
   const ink=lit('safety amber',new Color3(.44,.25,.065))
@@ -127,28 +136,30 @@ export function millGeometry(scene,kit){
     groups.clear()
     return out
   }
-  const fittings=works(scene)
+  const fittings=works(scene),air=millAir(scene)
   const preview=buildWorld(0)
   function load(id){
     if(id==='hall')return buildHall()
     const r=[...wings,records,boiler,yard,dye].find(r=>r.id===id)
     const {height:h,width:w,length:l}=r
+    const marks=weathering(scene,r)
+    groups.set(marks.material,[marks])
     const ground=kit.floor(r)
     groups.set(ground.material,[ground])
     if(r!==yard)box(wall,0,h+.1,l/2,w,.2,l)
     for(const side of [-1,1]){
       box(kit.brick,side*(w/2-.06),h/2,l/2,.12,h,l)
       box(base,side*(w/2-.13),.58,l/2,.06,1.16,l)
-      box(iron,side*1.28,h-.33,l/2,.08,.1,l)
-      box(ink,side*1.12,.004,l/2,.04,.006,l)
+      if(r!==yard)box(iron,side*(w/2-.19),1.17,l/2,.08,.065,l)
     }
     for(const z of [0,l])endWall(box,kit.brick,r,z,!z||r.ports.north!==undefined)
     for(let z=2;r!==yard&&z<l;z+=4){
       box(wall,0,h-.12,z,w,.24,.32)
       box(black,0,h-.29,z,1.8,.15,.4)
-      for(const offset of [-.1,.1])box(z===6?lamp:iron,0,h-.38,z+offset,1.58,.05,.054)
+      for(const offset of [-.1,.1])box(z===6&&r.id==='offices'?lamp:iron,0,h-.38,z+offset,1.58,.05,.054)
     }
     builders[r.id](r,{...kit,cold,ink})
+    kit.decorate(r,cold)
     return merge()
   }
   function unload(id){
@@ -158,7 +169,7 @@ export function millGeometry(scene,kit){
       const material=mesh.material
       mesh.dispose()
       if(material.name===id+' slab')material.dispose()
-      if(['haze','shafts'].includes(material.name))material.dispose(false,true)
+      if(['haze','shafts','floor wear'].includes(material.name))material.dispose(false,true)
     }
     delete parts[id]
   }
@@ -193,22 +204,17 @@ export function millGeometry(scene,kit){
     gates.push({frame,signs,slab:merge()})
   }
   let last,detail=true,visible=new Set(),signature=''
-  const powerLight=new PointLight('mains',new Vector3(),scene)
-  powerLight.diffuse=new Color3(.56,.77,.87)
-  powerLight.range=11;powerLight.intensity=0
-  const aim=new Vector3()
+  const illuminate=practicals(scene)
   function show(world,p,stage=0,dt=1/60){
     const here=roomAt(world,p)
     if(!here)return false
+    air(here,detail)
     const litHere=isLit(world,p,stage)
     const blend=last===world?1-Math.exp(-dt*6):1
     const film=scene.imageProcessingConfiguration
-    scene.fogDensity+=(here.fog-scene.fogDensity)*blend
+    scene.fogDensity+=(here.fog*.79-scene.fogDensity)*blend
     film.exposure+=(here.light*(litHere?1.25:1)-film.exposure)*blend
-    aim.set(here.x,Math.min(4,here.height-.54),here.z+Math.max(2,Math.min(here.length-2,p.z-here.z)))
-    powerLight.position.addInPlaceFromFloats((aim.x-powerLight.position.x)*blend,
-      (aim.y-powerLight.position.y)*blend,(aim.z-powerLight.position.z)*blend)
-    powerLight.intensity+=((litHere?27:here.id==='hall'?0:6)-powerLight.intensity)*blend
+    illuminate(here,litHere,world.dark&(1<<lights.indexOf(here.id)),blend)
     const key=here.id+' '+world.dark+' '+world.doors.map(d=>d.value).join(',')
     if(world===last&&key===signature)return false
     signature=key
@@ -229,7 +235,6 @@ export function millGeometry(scene,kit){
       if(r.id!=='hall')m.position.set(r.x,0,r.z)
       m.setEnabled(visible.has(r.id)&&(m.material.name!=='shafts'||detail))
     }
-    red.setEnabled(visible.has('hall')&&!(world.dark&2))
     cap.setEnabled(visible.has(world.rooms[0].id))
     for(const [i,d] of world.doors.entries()){
       const {frame,signs,slab}=gates[i],on=visible.has(d.from)||visible.has(d.to)

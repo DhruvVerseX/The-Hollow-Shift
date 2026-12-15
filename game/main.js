@@ -27,7 +27,7 @@ function start(){
   const post=new DefaultRenderingPipeline('film',true,scene,[cam])
   const film=scene.imageProcessingConfiguration
   film.toneMappingEnabled=true;film.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES
-  film.exposure=.94;film.contrast=1.055;film.vignetteEnabled=true;film.vignetteWeight=4.45
+  film.exposure=.94;film.contrast=1.055;film.vignetteEnabled=true;film.vignetteWeight=3.18
   film.vignetteColor=new Color4(0,.003,.01,1)
   post.bloomThreshold=.54;post.bloomWeight=.32;post.bloomKernel=38
   const bench=benchmark(scene)
@@ -46,10 +46,10 @@ function start(){
     currentTier=tier
     const fx=tier!=='Low'
     room.setDetail(fx)
-    post.bloomEnabled=fx;post.grainEnabled=fx;post.chromaticAberrationEnabled=fx
+    post.fxaaEnabled=fx;post.bloomEnabled=fx;post.grainEnabled=fx;post.chromaticAberrationEnabled=fx
     if(fx){
-      post.grain.intensity=10;post.grain.animated=true
-      post.chromaticAberration.aberrationAmount=4
+      post.grain.intensity=5;post.grain.animated=true
+      post.chromaticAberration.aberrationAmount=1.2
     }
     if(tier==='High'&&!shadow){
       shadow=new ShadowGenerator(1024,lamp)

@@ -42,6 +42,14 @@ export function gatehouse(r,{box,iron,wall,black,base,glass,cold,ink,bulb}){
   box(glass,0,7.96,9,14,.04,18)
   for(const s of [-1,1]){
     box(glass,s*6.86,4,9,.03,8,18)
+    // Close the fence against each gate post along the solid south boundary.
+    box(wall,s*4.8,.34,.4,4.2,.68,.38)
+    box(iron,s*4.8,.69,.4,4.2,.08,.44)
+    for(const y of [.89,2.49])box(black,s*4.8,y,.43,4.2,.085,.095)
+    for(let i=0;i<20;i++){
+      const x=s*(2.82+.206*i)
+      box(black,x,1.68,.42,i%5?.038:.077,2.02,.067)
+    }
     box(wall,s*2.52,2,.3,.47,4,.65)
     box(bulb,s*2.52,3.78,.66,.24,.19,.14)
     for(let j=0;j<10;j++)box(black,s*(.12+j*.22),1.67,.34,.055,3.34,.12)
@@ -55,12 +63,16 @@ export function gatehouse(r,{box,iron,wall,black,base,glass,cold,ink,bulb}){
   box(base,-4.7,1.74,11,4.2,3.48,6)
   box(black,-4.7,3.58,11,4.56,.21,6.42)
   for(let j=0;j<6;j++){
-    box(cold,-2.58,2.14,8.58+j*.95,.05,1.28,.87)
+    box(black,-2.58,2.14,8.58+j*.95,.05,1.28,.87)
     box(black,-2.51,2.14,8.58+j*.95,.08,.074,.96)
   }
-  for(let j=0;j<4;j++)box(cold,-6.23+j,2.14,14.04,.89,1.28,.04)
+  for(let j=0;j<4;j++)box(black,-6.23+j,2.14,14.04,.89,1.28,.04)
   for(const [x,z,h] of [[4.6,5.5,1.7],[3.74,13.5,2.5]]){
-    box(iron,x,h/2,z,2.5,h,3)
+    box(base,x,h/2,z,2.5,h,3)
+    for(const end of [-1,1]){
+      for(let i=0;i<9;i++)box(iron,x-1.14+i*.285,h/2,z+end*1.5,.177,h-.18,.084)
+      for(const y of [.09,h-.09])box(black,x,y,z+end*1.5,2.5,.18,.12)
+    }
     for(let i=0;i<8;i++)box(black,x-1.26,h/2,z-1.3+i*.37,.09,h,.07)
   }
 }

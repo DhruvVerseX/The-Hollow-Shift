@@ -1,6 +1,6 @@
 import {LoadAssetContainerAsync} from '@babylonjs/core/Loading/sceneLoader'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
-import {Color3,PointLight,Vector3} from './babylon'
+import {Color3} from './babylon'
 
 // Metres relative to the south threshold. Keep each prop attached to
 // its room even when the server changes the order of the wings.
@@ -48,19 +48,12 @@ export function works(scene){
   for(const [x,z] of [[-2,4],[1.96,8.5]])prop('break',crate,x,.94,z,.15,.86)
   prop('boiler','portable_generator',4.85,2.15,8,Math.PI/2,1.45)
   prop('offices','hanging_industrial_lamp',0,3.33,8.3,0,.83)
-  for(const z of [3,9])prop('break','hanging_industrial_lamp',0,3.55,z,0,.78)
 
-  const moon=new PointLight('broken skylight',new Vector3(-4.6,3.5,10.8),scene)
-  moon.diffuse=new Color3(.36,.64,1);moon.range=12;moon.intensity=58
-  const amber=new PointLight('inspection bulb',new Vector3(1.23,1.58,7.22),scene)
-  amber.diffuse=new Color3(1,.43,.135);amber.range=6;amber.intensity=10
   return (world,visible)=>{
     for(const r of world.rooms){
       const node=rooms.get(r.id)
       if(!node)continue
       node.position.set(r.x,0,r.z);node.setEnabled(visible.has(r.id))
     }
-    moon.setEnabled(visible.has('hall'))
-    amber.setEnabled(visible.has('hall'))
   }
 }

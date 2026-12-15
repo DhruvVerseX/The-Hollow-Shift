@@ -5,7 +5,7 @@ import {texture,random} from './textures'
 
 // Project by sight line, not by window UV. The distant ridge stays aligned
 // across all bays while nearby cables and mullions move past it.
-export function exterior(scene){
+export function exterior(scene,yard=false){
   const sky=new Texture('/assets/mill-horizon.png',scene)
   sky.wrapU=sky.wrapV=Texture.CLAMP_ADDRESSMODE
   sky.anisotropicFilteringLevel=4
@@ -22,21 +22,23 @@ export function exterior(scene){
       varying vec3 point;
       uniform vec3 cameraPosition;
       uniform sampler2D landscape;
+      uniform float yard;
       void main(){
         vec3 ray=normalize(point-cameraPosition);
-        float azimuth=atan(ray.z,-ray.x)-.17;
+        float azimuth=atan(ray.z,-ray.x)-.17+yard*1.57;
         // Mirror the rear half of the panorama around the yard.
         float u=0.5+asin(sin(azimuth))/3.141593;
         float pitch=asin(clamp(ray.y,-1.,1.));
-        float v=.19+pitch*.96+(cameraPosition.y-1.64)*.013;
+        float v=mix(.19,.23,yard)+pitch*mix(.96,.64,yard)+(cameraPosition.y-1.64)*.013;
         vec3 image=texture2D(landscape,vec2(u,clamp(v,.001,.999))).rgb;
         vec3 night=pow(image,vec3(1.85))*vec3(.64,.75,.79);
         night=mix(night,vec3(.026,.051,.089),smoothstep(.86,1.,v));
         night=mix(vec3(.002,.005,.008),night,smoothstep(-.06,.085,v));
         gl_FragColor=vec4(night,1.);
       }`
-  },{attributes:['position'],uniforms:['world','worldViewProjection','cameraPosition'],samplers:['landscape']})
+  },{attributes:['position'],uniforms:['world','worldViewProjection','cameraPosition','yard'],samplers:['landscape']})
   horizon.backFaceCulling=false
+  horizon.setFloat('yard',yard?1:0)
   horizon.setTexture('landscape',sky)
   return horizon
 }

@@ -32,7 +32,7 @@ export default function Hall() {
       <small>Current room · <span id="activeDifficulty">None</span></small>
       <label>Quality<select id="quality">{['Low','Medium','High'].map(v=><option key={v}>{v}</option>)}</select></label>
       {Object.entries({resolution:'Resolution scale',master:'Master',music:'Music / ambience',effects:'Effects',sensitivity:'Look sensitivity'}).map(([id,name])=>
-        <label key={id}>{name}<input id={id} type="range" min={id==='resolution'?50:id==='sensitivity'?10:0} max={id==='resolution'?75:id==='sensitivity'?250:100}/><output/></label>)}
+        <label key={id}>{name}<input id={id} type="range" min={id==='resolution'?50:id==='sensitivity'?10:0} max={id==='resolution'?100:id==='sensitivity'?250:100}/><output/></label>)}
       <div><button id="logToggle"/><button id="downloadLog" disabled>Download JSON</button></div>
       <p>Live shifts continue while this menu is open. Download your playtest before reloading.</p>
       <button id="closeSettings">Done · O</button>

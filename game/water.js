@@ -1,22 +1,52 @@
 import {MeshBuilder,Color3,StandardMaterial} from './babylon'
-import {texture} from './textures'
+import {texture,random} from './textures'
 import {distance} from './sim/navigation.mjs'
 
 export function water(scene,mill){
   const film=document.getElementById('chemistry')
   const pool=new StandardMaterial('dye runoff',scene)
-  pool.emissiveColor=new Color3(.09,.48,.5)
+  pool.emissiveColor=new Color3(.026,.19,.21)
   pool.specularColor=new Color3(.68,.98,1)
-  pool.alpha=.66
-  pool.diffuseTexture=texture(scene,'surface ripples',256,256,c=>{
-    c.fillStyle='#114558';c.fillRect(0,0,256,256)
-    for(let i=0;i<160;i++){
-      c.fillStyle=i%3?'#00182188':'#88ead944'
-      c.fillRect((i*73)%256,(i*47)%256,5+i%32,1+i%2)
+  pool.alpha=.77
+  pool.useAlphaFromDiffuseTexture=true
+  // Keep the playable wet area legible, breaking up its boundary with dry islands.
+  pool.diffuseTexture=texture(scene,'dye film',384,640,(c,w,h)=>{
+    const rand=random(576)
+    const data=c.createImageData(w,h)
+    for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++){
+      const edge=Math.min(i,w-i,j,h-j)
+      const vein=Math.sin(i*.09+j*.025)+Math.sin(j*.13+Math.sin(i*.07)*2)+Math.sin((j-i)*.043)
+      const ripple=Math.sin(j*.56+vein)*7+rand()*17
+      const fade=Math.min(1,Math.max(0,(edge-15+vein*6+ripple*.4)/12))
+      data.data[k++]=11+ripple*.7
+      data.data[k++]=71+ripple+vein*9
+      data.data[k++]=78+ripple+vein*7
+      data.data[k++]=fade*(210+vein*15)
+    }
+    c.putImageData(data,0,0)
+    for(let i=0;i<46;i++){
+      const x=rand()*(w-76)+38,y=rand()*(h-76)+38
+      c.strokeStyle='#b8efed38'
+      for(const r of [4,9,13]){
+        c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()
+      }
     }
   })
+  pool.diffuseTexture.hasAlpha=true
   const stain=new StandardMaterial('verdigris',scene)
   stain.disableLighting=true;stain.emissiveColor=new Color3(.1,1.15,.66)
+  stain.opacityTexture=texture(scene,'tread',64,128,c=>{
+    c.fillStyle='#fff'
+    for(let j=0;j<11;j++){
+      if(j===7)continue
+      const width=26-Math.abs(3-j)*1.55
+      for(const sign of [-1,1]){
+        c.save();c.translate(32+sign*2,8+j*11);c.rotate(.23*sign)
+        c.fillRect(0,0,width*sign,7);c.restore()
+      }
+    }
+  })
+  stain.opacityTexture.hasAlpha=true
   const pools=[],marks=[]
   function hide(){
     for(const m of pools)m.setEnabled(false)
