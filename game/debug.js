@@ -98,7 +98,7 @@ export function drawDebug(canvas,map,night,player,sounds){
   const last=sounds.at(-1)
   text('Light '+(player.light?'ON':'OFF')+' · Noise '+(last?last.kind+' '+last.radius+'m':'—'),454)
   const powered=map.rooms.filter(r=>isLit(map,r,night.stage)).length
-  text('SEED '+map.seed+' · '+night.fuses+'/3 · '+powered+'/'+lights.length+' lit',473)
+  text('SEED '+map.seed+' · '+night.fuses+'/'+map.required+' · '+powered+'/'+lights.length+' lit',473)
   text('L book · O furnace · E exit',490)
 
 }

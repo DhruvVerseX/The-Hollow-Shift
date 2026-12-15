@@ -205,3 +205,18 @@ test('one player carries a fuse while Greta investigates their teammate',async t
   await until(()=>a.state.ghosts.get('listener').target===b.sessionId)
   assert.ok([...b.state.items.values()].some(i=>i.kind==='fuse'&&i.holder===a.sessionId))
 })
+
+test('shared difficulty and private timestamped playtest events',async t=>{
+  const [a,b]=await pair(t,{difficulty:'Relaxed'})
+  assert.equal(b.state.difficulty,'Relaxed')
+  assert.equal([...a.state.items.values()].filter(i=>i.kind==='fuse').length,2)
+  const log=[],other=[]
+  a.onMessage('playtest',e=>log.push(e))
+  b.onMessage('playtest',e=>other.push(e))
+  a.send('logging',true)
+  a.send('debug','spawn')
+  await until(()=>log.some(e=>e.type==='foreman_spawn'))
+  assert.deepEqual(log.map(e=>e.type),['logging_started','ledger_taken','foreman_spawn'])
+  assert.ok(log.every(e=>e.players===2&&e.seed===1994&&e.elapsed>=0&&e.clock>=79200))
+  assert.equal(other.length,0)
+})

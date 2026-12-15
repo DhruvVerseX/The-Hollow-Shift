@@ -79,3 +79,31 @@ test('both ghosts visit every unlocked chunk without crossing a solid door, even
   }
   assert.equal(seen.size,6)
 })
+
+import {difficulties} from './balance.mjs'
+test('each profile places the required number of reachable fuses',()=>{
+  for(const tuning of Object.values(difficulties))for(let seed=0;seed<12;seed++){
+    const w=buildWorld(seed,tuning),items=placeItems(w)
+    assert.equal(items.filter(i=>i.kind==='fuse').length,tuning.fuses)
+    assert.ok(validate(w,items))
+  }
+})
+test('opposing ghosts pass a player in a jammed shutter without stacking',()=>{
+  for(const x of [0,.3,-.3]){
+    const map=buildWorld(1994),d=map.doors.find(d=>d.value===JAMMED)
+    const configs=[1,-1].map(dir=>{
+      const at=n=>({x:d.x+x,z:d.z+dir*n})
+      return {...listener,id:String(dir),movement:{route:[at(-2)]},
+        decide(g,w,h){h.move(at(2),1.4);return true}}
+    })
+    const sim=createNight(map,configs,clockSettings)
+    const [a,b]=sim.state.ghosts
+    for(let i=0;i<190;i++){
+      tickDoors(map)
+      sim.step({players:[{id:'A',x:d.x,z:d.z+(d.value===OPEN?0:-.6)}]})
+      assert.ok(distance(a,b)>=.75)
+      if(d.value===OPEN)assert.equal(operate(map,d,'A',[a,b,d]),undefined)
+    }
+    assert.ok(a.z>d.z+1&&b.z<d.z-1)
+  }
+})

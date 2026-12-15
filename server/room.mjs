@@ -5,7 +5,7 @@ import {createNight} from '../game/sim/night.mjs'
 import {fixedLoop,DT,HZ} from '../game/sim/fixed.mjs'
 import {noise,footfall,newCan,fly} from '../game/sim/noise.mjs'
 import {resolveRun,defaultRun} from '../game/sim/listener.mjs'
-import {clockSettings} from '../game/sim/punch-in.mjs'
+import {difficultyName,difficulties} from '../game/sim/balance.mjs'
 import {buildWorld,routes,tickDoors} from '../game/sim/world.mjs'
 import {settings,validate,placeItems,isLit,inventory,nextTarget} from '../game/sim/objectives.mjs'
 import {takeBook,checkExit,finish,task,cancel,drain,spill,powerStage} from './tasks.mjs'
@@ -27,8 +27,9 @@ function decode(m,round){
 export class MillRoom extends Room {
   async onCreate(options={}){
     // Rules are supplied by the server, never by the matchmaker request.
-    this.rules={...defaults,...this.constructor.rules}
-    this.clockSettings={...clockSettings}
+    const difficulty=difficultyName(this.constructor.rules?.difficulty??options.difficulty)
+    this.rules={...defaults,...difficulties[difficulty],...this.constructor.rules}
+    this.clockSettings={...difficulties[difficulty]}
     if(this.rules.solo){
       if(Number.isInteger(options.seed)&&options.seed>=0&&options.seed<=0xffffffff)this.rules.seed=options.seed
       const scale=Number(options.clock)
@@ -40,6 +41,12 @@ export class MillRoom extends Room {
     this.maxClients=Math.min(4,this.rules.capacity)
     this.inputs=new Map()
     this.setState(new ShiftState())
+    this.state.difficulty=difficulty
+    this.onMessage('logging',(client,on)=>{
+      if(typeof on!=='boolean'||client.logging===on)return
+      client.logging=on
+      if(on&&this.state.round)this.record('logging_started',{},client)
+    })
     this.setPatchRate(1000/HZ)
     await this.setPrivate(true)
     this.onMessage('start',c=>{
@@ -84,6 +91,13 @@ export class MillRoom extends Room {
     const advance=fixedLoop(()=>this.simulate())
     this.setSimulationInterval(ms=>advance(Math.min(.25,ms/1000)),DT*1000)
   }
+  record(type,data={},only){
+    const s=this.state
+    for(const c of this.clients)if(c.logging&&(!only||c===only)){
+      c.send('playtest',{room:this.roomId,round:s.round,seed:s.seed,players:this.playerCount,
+        difficulty:s.difficulty,elapsed:(s.tick-this.startTick)/HZ,clock:s.seconds,type,...data})
+    }
+  }
   connected(){
     return [...this.state.players].filter(([,p])=>p.connected)
   }
@@ -120,7 +134,8 @@ export class MillRoom extends Room {
     this.lock()
     s.phase='running';s.round++;this.startTick=s.tick
     s.seed=this.rules.seed??randomInt(0x100000000)
-    this.world=buildWorld(s.seed)
+    this.playerCount=this.connected().length
+    this.world=buildWorld(s.seed,this.rules)
     const items=placeItems(this.world)
     if(!validate(this.world,items))throw Error('Unreachable objectives for seed '+s.seed)
     s.items.clear()
@@ -138,6 +153,7 @@ export class MillRoom extends Room {
       this.inputs.set(id,{queue:[],lastNoise:-Infinity})
     }
     this.syncGhost()
+    this.record('start')
   }
   syncGhost(){
     const {seconds,ghosts}=this.night.state
@@ -163,7 +179,7 @@ export class MillRoom extends Room {
       return
     }
     if(this.night.state.seconds+DT*this.clockSettings.secondsPerSecond>=s.dawn){
-      s.seconds=s.dawn;s.phase='dawn';this.resetAt=s.tick+HZ*this.rules.restartSeconds
+      s.seconds=s.dawn;s.phase='dawn';this.record('ending',{ending:'dawn'});this.resetAt=s.tick+HZ*this.rules.restartSeconds
       return
     }
     const players=[],sounds=this.deferred.splice(0)
@@ -197,15 +213,17 @@ export class MillRoom extends Room {
       players.push({id,lit:isLit(this.world,p,s.stage),x:p.x,z:p.z,crouched:p.crouched,light:p.light})
     }
     for(const event of sounds)this.broadcast('event',event)
-    s.stage=powerStage(s,this.powerTick)
+    s.stage=powerStage(s,this.powerTick,this.world.required)
+    const waiting=!s.ghosts.has('foreman')
     const book=s.items.get('ledger')
     const ledger=book&&{kind:'ledger',holder:book.holder,...position(book.holder?s.players.get(book.holder):book)}
     const bodies=book?[...players,...this.night.state.ghosts.filter(g=>g.active),...[...s.items.values()].filter(i=>!i.holder),this.can]:[]
     const events=this.night.step({players,sounds,ledger,paused:s.paused,signals:{force:this.force,dawn:s.dawn,bodies}})
     this.force=false
     this.syncGhost()
+    if(waiting&&s.ghosts.has('foreman'))this.record('foreman_spawn')
     if(s.seconds>=s.dawn){
-      s.seconds=s.dawn;s.phase='dawn';this.resetAt=s.tick+HZ*this.rules.restartSeconds
+      s.seconds=s.dawn;s.phase='dawn';this.record('ending',{ending:'dawn'});this.resetAt=s.tick+HZ*this.rules.restartSeconds
       return
     }
     for(const e of events){
@@ -213,6 +231,7 @@ export class MillRoom extends Room {
       else if(e.type==='caught'){
         const victim=s.players.get(e.playerId)
         if(victim&&!victim.out){
+          this.record('capture',{player:victim.slot+1,cause:e.id})
           victim.out=true;victim.sprinting=false
           spill(this,victim,e.playerId,this.deferred)
         }
@@ -229,6 +248,7 @@ export class MillRoom extends Room {
     checkExit(this)
     if(connected.length&&connected.every(([,p])=>p.out)){
       s.phase='over'
+      this.record('ending',{ending:'wipe'})
       this.resetAt=s.tick+HZ*this.rules.restartSeconds
     }
   }

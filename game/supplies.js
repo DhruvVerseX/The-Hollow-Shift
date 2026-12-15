@@ -1,5 +1,5 @@
 import {MeshBuilder,StandardMaterial,Color3} from './babylon'
-import {inventory,interact,names,settings} from './sim/objectives.mjs'
+import {inventory,interact,names} from './sim/objectives.mjs'
 import {roomAt} from './sim/world.mjs'
 import {texture} from './textures'
 
@@ -87,7 +87,7 @@ export function supplies(scene,mill){
     const {world,player,players,localId,items,can,fuses,dawn,seconds}=view
     panel.position.set(world.panel.x,1.49,world.panel.z)
     panel.setEnabled(mill.inView(world.panel))
-    sockets.forEach((m,i)=>m.material=i<fuses?glass:red)
+    sockets.forEach((m,i)=>m.material=i>=world.required?dark:i<fuses?glass:red)
     book.position.set(world.ledger.x,.99,world.ledger.z+.44)
     const ledger=items.find(i=>i.kind==='ledger')
     book.setEnabled(!ledger&&!view.ending&&mill.inView(world.ledger))
@@ -111,7 +111,7 @@ export function supplies(scene,mill){
     }
     $('mission').hidden=false
     const inWing=roomAt(world,player)?.id==='records'
-    const goal=ledger?(ledger.holder===localId?'Burn at furnace or carry out':ledger.holder?'Escort the carrier':'Recover the dropped ledger'):fuses<3?'Restore power · '+fuses+'/3 fuses':inWing?'Take the ledger':'Find the Records Wing'
+    const goal=ledger?(ledger.holder===localId?'Burn at furnace or carry out':ledger.holder?'Escort the carrier':'Recover the dropped ledger'):fuses<world.required?'Restore power · '+fuses+'/'+world.required+' fuses':inWing?'Take the ledger':'Find the Records Wing'
     text('goal',goal)
     const minutes=Math.max(0,Math.ceil((dawn-seconds)/60))
     text('remaining',Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'m until dawn'+(view.paused?' · Ghosts stopped':''))
@@ -124,7 +124,7 @@ export function supplies(scene,mill){
     $('charge').classList.toggle('low',player.battery<=20)
     $('swap').hidden=!bag.some(i=>i.kind==='battery')
     $('work').hidden=!player.work
-    if(player.work)$('work').value=100*player.progress/settings[player.work+'Ticks']
+    if(player.work)$('work').value=100*player.progress/world.tuning[player.work+'Ticks']
     const action=interact(world,player,items,can,localId,fuses,slot)
     $('useCan').hidden=!action
     if(action)text('useCan',action.label)

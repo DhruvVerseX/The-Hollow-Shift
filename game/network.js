@@ -1,3 +1,5 @@
+import {difficulties} from './sim/balance.mjs'
+import {preferences,playtest} from './settings'
 import {foreman} from './sim/foreman.mjs'
 import {Client} from 'colyseus.js'
 import {movePlayer} from './sim/move.mjs'
@@ -75,6 +77,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
     const label=room.name==='solo'?'Solo · '+clockText(s.seconds):
       room.roomId+' · '+clockText(s.seconds)+' · '+(other.join('/')||'Alone')+(host()?' · Host':'')
+    $('activeDifficulty').textContent=s.difficulty
     const dead=me().out||s.phase!=='running'
     const key=label+s.phase+dead+s.paused+host()
     if(renderedLabel===key)return
@@ -98,7 +101,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     const player=me()
     if(state.phase!=='lobby'){
       if(fresh){
-        world=buildWorld(state.seed)
+        world=buildWorld(state.seed,difficulties[state.difficulty])
         configs=Object.fromEntries(routes(world,resolveRun(Object.keys(state.ghosts).filter(id=>id!==foreman.id))).map(g=>[g.id,g]))
         pending=[];history=[];acc=0;seq=player.ack;previousInput=''
         if(!entering){noise=false;item=0;actions.resetInput();actions.setPose(player)}
@@ -126,6 +129,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     }
     display(state)
   }
+  window.addEventListener('playtest-toggle',()=>{if(room?.connection.isOpen)room.send('logging',preferences.logging)})
   function attach(next){
     room=next;retrying=false;local=null;latest=-1;previousTick=0
     rx=tx=corrections=error=0;lastSample=now()
@@ -145,6 +149,8 @@ export function multiplayer(scene,cam,actions,audio,model){
       if(latency())setTimeout(deliver,latency())
       else deliver()
     })
+    next.onMessage('playtest',e=>{if(next===room)playtest(e)})
+    if(preferences.logging)next.send('logging',true)
     next.onMessage('event',e=>{
       setTimeout(()=>{
         if(room!==next)return
@@ -185,8 +191,8 @@ export function multiplayer(scene,cam,actions,audio,model){
     showMessage('Connecting…')
     try{
       const params=new URLSearchParams(location.search)
-      const next=await (solo?client.create('solo',{seed:params.has('seed')?Number(params.get('seed')):undefined,clock:Number(params.get('clock')),ghosts:params.get('ghosts')?.split(',')}):
-        code?client.joinById(code):client.create('mill'))
+      const next=await (solo?client.create('solo',{difficulty:preferences.difficulty,seed:params.has('seed')?Number(params.get('seed')):undefined,clock:Number(params.get('clock')),ghosts:params.get('ghosts')?.split(',')}):
+        code?client.joinById(code):client.create('mill',{difficulty:preferences.difficulty}))
       if(epoch!==key){next.leave();return}
       attach(next)
     }catch{

@@ -28,10 +28,12 @@ export function takeBook(room,id){
   if(s.items.has('ledger')||items.filter(i=>i.holder===id).length+Number(room.can.holder===id)>=2)return
   s.items.set('ledger',Object.assign(new Item(),room.world.ledger,{kind:'ledger',id:'ledger',holder:id}))
   s.carrier=id
+  room.record?.('ledger_taken',{player:s.players.get(id).slot+1})
 }
 export function finish(room,ending){
   const s=room.state
   s.phase='ended';s.ending=ending
+  room.record?.('ending',{ending})
   if(ending==='burn'){
     s.items.delete('ledger');s.carrier='';s.stage=0;s.dark=127
   }
@@ -62,13 +64,16 @@ export function task(room,p,id,b,input,sounds){
     if(b.done)return
     p.work=act
     if(++p.progress===1||(act==='burn'&&p.progress%HZ===0))sounds.push(noise(act,p,id))
-    if(p.progress<settings[act+'Ticks'])return
+    if(p.progress<world.tuning[act+'Ticks'])return
     cancel(p);b.done=true
     if(act==='burn'){room.burner=id;return}
     s.items.delete(item.id)
     if(act==='swap'){
       b.charge=undefined;p.battery=100
-    }else if(++s.fuses===3){
+    }else{
+      s.fuses++
+      room.record?.('fuse_inserted',{player:p.slot+1,count:s.fuses})
+      if(s.fuses!==world.required)return
       room.powerTick=s.tick
       unlock(world,world.doors.find(d=>d.requires==='power'))
     }
@@ -94,12 +99,15 @@ export function task(room,p,id,b,input,sounds){
       const event=handleCan(can,p,id,act,world)
       if(event)sounds.push(event)
     }else{
-      if(act==='pickup')item.holder=id
+      if(act==='pickup'){
+        item.holder=id
+        if(item.kind==='ledger')room.record?.('ledger_taken',{player:p.slot+1})
+      }
       else Object.assign(item,{holder:'',x:p.x,z:p.z})
       sounds.push(noise(act,act==='pickup'?item:p,id))
     }
   }
 }
-export function powerStage(s,start){
-  return s.fuses===3?Math.min(lights.length,1+Math.floor((s.tick-start)/HZ)):0
+export function powerStage(s,start,required=settings.fuses){
+  return s.fuses===required?Math.min(lights.length,1+Math.floor((s.tick-start)/HZ)):0
 }
