@@ -1,3 +1,4 @@
+import {works} from './works'
 import {dyeHouse,boilerRoom,gatehouse} from './foundry'
 import {isLit} from './sim/objectives.mjs'
 import {Mesh,Color3,PBRMaterial,PointLight,Vector3} from './babylon'
@@ -126,6 +127,7 @@ export function millGeometry(scene,kit){
     groups.clear()
     return out
   }
+  const fittings=works(scene)
   const preview=buildWorld(0)
   function load(id){
     if(id==='hall')return buildHall()
@@ -219,6 +221,7 @@ export function millGeometry(scene,kit){
       visible.add(d.from===here.id?d.to:d.from)
     // Keep only direct neighbours warm for a return trip. Dispose distant
     // geometry and unique floor textures, retaining the shared PBR maps.
+    fittings(world,visible)
     const nearby=new Set([here.id,...here.links.flatMap(d=>[d.from,d.to])])
     for(const id of Object.keys(parts))if(!nearby.has(id))unload(id)
     for(const id of visible)parts[id]??=load(id)

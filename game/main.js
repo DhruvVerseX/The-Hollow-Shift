@@ -17,6 +17,7 @@ function start(){
   cam.minZ=.065;cam.maxZ=55;cam.fov=1.12;cam.rotation.set(-.022,.015,0)
   const room=hall(scene)
   const lamp=new SpotLight('torch',V.Zero(),new V(0,-.21,1).normalize(),.86,3,scene)
+  lamp.renderPriority=10
   lamp.parent=cam;lamp.position.set(.14,-.14,.03)
   lamp.diffuse=new C(1,.94,.81);lamp.intensity=420;lamp.range=17
   lamp.projectionTexture=room.beam

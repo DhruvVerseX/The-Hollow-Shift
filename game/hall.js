@@ -1,6 +1,6 @@
 import {millGeometry,endWall} from './mill'
 import {hall as hallChunk} from './sim/chunks.mjs'
-import {pillars,looms,trolley} from './sim/layout.mjs'
+import {pillars,looms} from './sim/layout.mjs'
 import {MeshBuilder, Mesh, Vector3 as V, Color3 as C, PBRMaterial, StandardMaterial, PointLight, Engine} from './babylon'
 import {texture,surfaces,random} from './textures'
 
@@ -133,14 +133,20 @@ export function hall(scene){
       }
       for(let i=0;i<20;i++)box(black,x-1.1+i*.115,1.46,z,.033,.58,.46)
     }
-    const [west,east,south,north,height]=trolley
-    const tx=(west+east)/2,tz=(south+north)/2
-    box(iron,tx,.19,tz,east-west,.21,north-south)
-    for(const side of [-1,1]){
-      box(base,tx+side*.69,(height+.28)/2,tz,1.36,height-.28,1.07)
-      for(const band of [-.96,-.42,.42,.96])
-        box(iron,tx+band,.8,tz+side*.54,.045,1.03,.024)
-      for(const end of [-1,1])box(black,tx+side*1.16,.09,tz+end*.4,.19,.18,.14)
+    // Inspection station, trouble light, and its trailing power lead.
+    const tungsten=lit('filament',new C(3.7,1.48,.36))
+    box(iron,1.16,1.06,7.22,.026,.98,.026)
+    box(black,1.16,1.52,7.22,.24,.18,.14)
+    box(tungsten,1.16,1.52,7.143,.193,.132,.018)
+    for(let j=0;j<4;j++)box(iron,1.08+.052*j,1.52,7.127,.009,.16,.01)
+    const lead=t=>new V(.65+3.5*t+Math.sin(t*11)*.66,.024,7.05+Math.sin(t*8)*1.2)
+    for(let j=0;j<56;j++)rod(black,lead(j/56),lead((j+1)/56),.022)
+    for(const z of [7.5,17.5,27.5]){
+      rod(iron,new V(-2.1,5.93,z),new V(-2.1,6.38,z),.033)
+      for(let k=0;k<3;k++){
+        const sag=t=>new V(-7.58+t*10.98,5.79-(1.35+.33*k)*Math.sin(Math.PI*t),z+.51+k*.095)
+        for(let j=0;j<22;j++)rod(black,sag(j/22),sag((j+1)/22),.023)
+      }
     }
     // Folded leaves in small windblown clusters with a few outliers.
     for(let i=0;i<38;i++){
@@ -155,9 +161,9 @@ export function hall(scene){
         p.rotation.y=rand()*6.28
       }
     }
-    for(let i=0;i<250;i++){
+    for(let i=0;i<82;i++){
       const x=rand()*15-7.5,z=rand()*31
-      const size=rand()**3*.22+.03
+      const size=rand()**3*.1+.01
       box(i%11===0?paper:i%2?iron:wall,x,.009,z,size,i%11===0?.009:size*.33,size*.72).rotation.y=rand()*6
     }
     // Recessed steel doors under one caged emergency light.

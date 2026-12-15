@@ -59,3 +59,16 @@ The new dye vats, valves, character variants, papers, deck, particle artwork and
 - [Brick Wall 001](https://polyhaven.com/a/brick_wall_001) and [Worn Tile Floor](https://polyhaven.com/a/worn_tile_floor) from Poly Haven. Each uses the 1K diffuse, ARM and OpenGL normal maps. The brick diffuse file uses the local `_diff` suffix.
 
 The game animates both character meshes at runtime. All visual assets are served from `public/assets/`.
+
+## Inspection aisle
+
+The CC0 1K glTF models in `public/assets/works` are from Poly Haven. The game places and lights them at runtime.
+
+- [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart)
+- [Tool Cart](https://polyhaven.com/a/tool_cart)
+- [Portable Generator](https://polyhaven.com/a/portable_generator)
+- [Wooden Crate 01](https://polyhaven.com/a/wooden_crate_01)
+- [Industrial Caged Sconce](https://polyhaven.com/a/industrial_caged_sconce)
+- [Hanging Industrial Lamp](https://polyhaven.com/a/hanging_industrial_lamp)
+
+The original generated portrait in `public/assets/veil.png` supplies Greta's facial texture.
