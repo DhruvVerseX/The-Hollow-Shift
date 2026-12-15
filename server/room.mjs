@@ -12,7 +12,7 @@ import {direct,nudge,pacing} from '../game/sim/director.mjs'
 import {wetAt,roomAt} from '../game/sim/world.mjs'
 import {resolveRun} from '../game/sim/listener.mjs'
 import {difficultyName,difficulties} from '../game/sim/balance.mjs'
-import {buildWorld,routes,tickDoors} from '../game/sim/world.mjs'
+import {buildWorld,routes,tickDoors,operate,OPEN as DOOR_OPEN} from '../game/sim/world.mjs'
 import {settings,validate,placeItems,isLit,inventory,nextTarget} from '../game/sim/objectives.mjs'
 import {takeBook,checkExit,finish,task,cancel,drain,spill,powerStage} from './tasks.mjs'
 import {movePlayer} from '../game/sim/move.mjs'
@@ -255,6 +255,12 @@ export class MillRoom extends Room {
             b.pickAt=s.tick+5
           }
           if(p.cell===OPEN&&p.z>5.17){
+            const door=this.world.doors.find(d=>d.id==='cell')
+            if(door.value!==DOOR_OPEN){
+              const event=operate(this.world,door,id)
+              if(event)sounds.push(event)
+              if(door.value!==DOOR_OPEN)continue
+            }
             Object.assign(p,hallExit(p),{out:false,cell:0,pitch:0,crouched:false,light:p.battery>0})
             p.warp++
             b.queue.length=0;b.safeUntil=s.tick+HZ*6

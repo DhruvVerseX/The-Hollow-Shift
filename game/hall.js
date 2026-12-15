@@ -1,10 +1,11 @@
-import {hallDoor} from './sim/cell.mjs'
+import {cellRoom} from './cellRoom'
+import {hallDoor,door as cellDoor} from './sim/cell.mjs'
 import {weathering} from './weathering'
 import {dressings} from './dressing'
 import {exterior,glazing,serviceLine} from './exterior'
 import {millGeometry,endWall} from './mill'
 import {hall as hallChunk} from './sim/chunks.mjs'
-import {pillars,looms} from './sim/layout.mjs'
+import {pillars,looms,partition} from './sim/layout.mjs'
 import {MeshBuilder, Mesh, Vector3 as V, Color3 as C, PBRMaterial, StandardMaterial, Engine} from './babylon'
 import {texture,surfaces,random} from './textures'
 
@@ -83,8 +84,40 @@ export function hall(scene){
   const bulb=lit('emergency',new C(14,.46,.095))
   bulb.fogEnabled=false
   const tungsten=lit('filament',new C(3.7,1.48,.36))
-  const cellInterior=lit('cell interior',new C(2.65,1.26,.55),maps.brick.color)
+  const cellWindow=lit('cell window',new C(.25,.57,.92))
   const dressing=dressings(scene,{box,rod,group,pbr,base,black,wall,iron,paper,bulb,lit})
+  // Batch moving panels separately so both faces respond to the same state.
+  function hallPanels(id,merge){
+    if(id==='cell'){
+      const dx=0,dz=0
+      box(base,dx,.68,dz,.114,1.36,1.56)
+      box(base,dx,2.16,dz,.114,.54,1.56)
+      for(const side of [-1,1])box(base,dx,1.625,dz+side*.615,.114,.53,.33)
+      for(let i=-3;i<=3;i++)rod(iron,new V(dx,1.35,dz+i*.13),new V(dx,1.9,dz+i*.13),.03)
+      for(const y of [.22,1.32,1.93,2.28])box(iron,dx-.071,y,dz,.033,.055,1.54)
+      for(const y of [.42,1.14,2.11])rod(iron,new V(dx-.134,y-.095,dz-.71),new V(dx-.134,y+.095,dz-.71),.043)
+      box(iron,dx-.13,1.49,dz+.25,.12,.13,1.28)
+      for(const offset of [-.23,.54,.8])box(black,dx-.15,1.49,dz+offset,.176,.214,.073)
+      box(black,dx-.11,1.14,dz+.5,.11,.28,.18)
+      box(iron,dx-.195,1.17,dz+.4,.087,.052,.31)
+      box(iron,.108,1.17,.4,.09,.052,.31)
+      return [{meshes:merge(),dz:-1.74}]
+    }
+    const leaves=[]
+    for(const side of [-1,1]){
+      const x=side*.897
+      box(iron,x,1.7,0,1.76,3.39,.11)
+      box(black,x,1.69,-.07,1.56,3.18,.05)
+      box(black,x,2.38,-.12,.68,.83,.06)
+      for(const offset of [-.23,0,.23])box(iron,x+offset,2.38,-.17,.026,.83,.04)
+      box(iron,x,1.15,-.17,1.33,.09,.17)
+      box(iron,side*.16,1.48,-.21,.045,.5,.13)
+      box(iron,x,.3,-.12,1.54,.46,.07)
+      box(iron,x,1.15,.11,1.33,.09,.14)
+      leaves.push({meshes:merge(),dx:side*1.84})
+    }
+    return leaves
+  }
   function buildHall(){
     const existing=new Set(scene.meshes),cards=[],rand=random(1994)
     const ground=MeshBuilder.CreateGround('wet floor',{width:16,height:32},scene)
@@ -110,20 +143,12 @@ export function hall(scene){
     box(black,dx-.15,2.74,dz,.24,.23,.71)
     box(bulb,dx-.28,2.74,dz,.056,.126,.55)
     for(let i=-2;i<=2;i++)box(iron,dx-.319,2.74,dz+i*.111,.026,.17,.018)
-    // Lit recess behind the barred hatch, with the bolt on the hall side.
-    box(black,dx+.82,1.23,dz,.09,2.46,1.69)
-    box(cellInterior,dx+.74,1.62,dz,.03,1.12,1.58)
-    for(const side of [-1,1])box(black,dx+.39,1.57,dz+side*.77,.81,.84,.08)
-    box(base,dx,.68,dz,.114,1.36,1.56)
-    box(base,dx,2.16,dz,.114,.54,1.56)
-    for(const side of [-1,1])box(base,dx,1.625,dz+side*.615,.114,.53,.33)
-    for(let i=-3;i<=3;i++)rod(iron,new V(dx,1.35,dz+i*.13),new V(dx,1.9,dz+i*.13),.03)
-    for(const y of [.22,1.32,1.93,2.28])box(iron,dx-.071,y,dz,.033,.055,1.54)
-    for(const y of [.42,1.14,2.11])rod(iron,new V(dx-.134,y-.095,dz-.71),new V(dx-.134,y+.095,dz-.71),.043)
-    box(iron,dx-.13,1.49,dz+.25,.12,.13,1.28)
-    for(const offset of [-.23,.54,.8])box(black,dx-.15,1.49,dz+offset,.176,.214,.073)
-    box(black,dx-.11,1.14,dz+.5,.11,.28,.18)
-    box(iron,dx-.195,1.17,dz+.4,.087,.052,.31)
+    const back=dx+cellDoor.z
+    cellRoom({
+      black,steel:iron,amber:tungsten,red:bulb,brick,cement:wall,paint:base,glow:cellWindow,
+      box:(m,x,y,z,w,h,d)=>box(m,back-z,y,dz+x,d,h,w),
+      rod:(m,x,y,z,r,h)=>rod(m,new V(back-z,y-h/2,dz+x),new V(back-z,y+h/2,dz+x),r)
+    },true)
     box(wall,-8,6.95,16,.42,1.4,32)
     // The sky is behind the service poles, with returns above and below
     // so the background also covers steep views beside a windowsill.
@@ -212,17 +237,11 @@ export function hall(scene){
     }
     dressing.hallDetails()
     // Recessed steel doors under one caged emergency light.
-    box(wall,.6,3.4,26,7.1,6.8,.5)
-    box(black,.6,1.77,25.68,3.85,3.54,.22)
+    const span=partition.halfWidth
+    box(wall,.6,5.15,25.75,7.1,3.3,1)
     for(const side of [-1,1]){
-      const x=.6+side*.897
-      box(iron,x,1.7,25.52,1.76,3.39,.11)
-      box(black,x,1.69,25.45,1.56,3.18,.05)
-      box(black,x,2.38,25.4,.68,.83,.06)
-      for(const offset of [-.23,0,.23])box(iron,x+offset,2.38,25.35,.026,.83,.04)
-      box(iron,x,1.15,25.35,1.33,.09,.17)
-      box(iron,.6+side*.16,1.48,25.31,.045,.5,.13)
-      box(iron,x,.3,25.4,1.54,.46,.07)
+      box(wall,.6+side*(span+.875),1.75,25.75,1.75,3.5,1)
+      box(black,.6+side*span,1.75,25.75,.09,3.5,1.06)
     }
     box(black,.6,4.12,25.53,1.12,.38,.45)
     box(bulb,.6,4.12,25.25,.85,.18,.19)
@@ -295,7 +314,7 @@ export function hall(scene){
   }
 
   groups.clear()
-  const mill=millGeometry(scene,{...dressing,groups,box,rod,glass:exterior(scene,true),lit,floor,wall,brick,base,black,iron,paper,bulb,casters,buildHall})
+  const mill=millGeometry(scene,{...dressing,groups,box,rod,glass:exterior(scene,true),lit,floor,wall,brick,base,black,iron,paper,bulb,casters,buildHall,hallPanels})
   function setDetail(enabled){
     detail=enabled
     mill.detail(enabled)

@@ -2,7 +2,7 @@ import {Item} from './schema.mjs'
 import {distance,forward,walkable,clear} from '../game/sim/navigation.mjs'
 import {settings,interact,lights,inventory} from '../game/sim/objectives.mjs'
 import {noise,handleCan} from '../game/sim/noise.mjs'
-import {unlock,operate} from '../game/sim/world.mjs'
+import {unlock,operate,OPEN} from '../game/sim/world.mjs'
 import {HZ} from '../game/sim/fixed.mjs'
 
 export function drain(p,track,seconds){
@@ -40,8 +40,12 @@ export function finish(room,ending){
 }
 export function checkExit(room){
   const s=room.state,holder=s.items.get('ledger')?.holder
+  const gate=room.world.gate
+  if(gate&&gate.value!==OPEN)return
   for(const [id,p] of s.players){
-    if(!p.connected||p.out||distance(p,room.world.exit)>1.6)continue
+    if(!p.connected||p.out)continue
+    const atExit=gate?Math.abs(p.x-gate.x)<=2.1&&p.z<=gate.z+.35:distance(p,room.world.exit)<=1.6
+    if(!atExit)continue
     if(!holder||id===holder)return finish(room,holder?'take':'leave')
   }
 }
@@ -89,8 +93,8 @@ export function task(room,p,id,b,input,sounds){
   }else if(act==='ledger'){
     takeBook(room,id)
   }else if(act==='furnace'){
-    s.furnaceOpen=world.furnaceOpen=true
-    sounds.push(noise('open',world.furnace,id))
+    s.furnaceOpen=world.furnaceOpen=!world.furnaceOpen
+    sounds.push(noise(world.furnaceOpen?'open':'close',world.furnace,id))
   }else if(act==='unlock'&&item){
     unlock(world,door);s.items.delete(item.id)
   }else if(act==='door'&&s.tick>=(door.ready??0)){

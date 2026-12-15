@@ -112,7 +112,7 @@ export function createNight(map,configs,clock){
 function passAtDoor(map,ghosts,g,next){
   const dir=Math.sign(next.z-g.z)
   if(!dir)return
-  const door=map.doors.find(d=>Math.abs(d.z-g.z)<1.7&&Math.abs(d.x-g.x)<1.2)
+  const door=map.doors.find(d=>!d.sideways&&Math.abs(d.z-g.z)<1.7&&Math.abs(d.x-g.x)<1.2)
   if(!door)return
   const other=ghosts.find(o=>o!==g&&o.active&&Math.abs(o.x-door.x)<1.25&&
     Math.abs(o.z-door.z)<2&&dir*(o.z-g.z)>-.15)

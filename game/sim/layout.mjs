@@ -2,7 +2,11 @@
 export const spawn={x:-2.46,z:3.62}
 export const looms=[[5,6],[5.6,13],[5,21],[5,28]]
 export const pillars=[-7.51,3.45]
-export const blocks=[[-2.95,4.15,25.25,26.25,6.8]]
+export const partition={x:.6,z:25.6,halfWidth:1.8}
+export const blocks=[
+  [-2.95,partition.x-partition.halfWidth,25.25,26.25,6.8],
+  [partition.x+partition.halfWidth,4.15,25.25,26.25,6.8]
+]
 for(let z=2.5;z<32;z+=5)
   for(const x of pillars)blocks.push([x-.45,x+.45,z-.475,z+.475,6.6])
 for(const [x,z] of looms)blocks.push([x-1.4,x+1.4,z-1.13,z+1.13,1.76])

@@ -20,7 +20,7 @@ export function endWall(box,m,r,z,linked){
   box(m,c,(h+lintel)/2,face,halfDoor*2,h-lintel,.12)
 }
 
-function dock(r,{box,iron,black,base,paper,cold,timber}){
+function dock(r,{box,iron,black,base,paper,cold,timber,glass}){
   for(const [a,b,s,t,h] of r.collision){
     const x=(a+b)/2,z=(s+t)/2,w=b-a,l=t-s
     for(let i=0;i<5;i++)box(iron,x,.09,s+l*(i+.5)/5,w,.18,l*.14)
@@ -40,8 +40,9 @@ function dock(r,{box,iron,black,base,paper,cold,timber}){
   }
   for(let i=0;i<3;i++){
     const z=3+5*i
-    box(black,-6.83,2.3,z,.14,4.6,4.6)
-    for(let j=0;j<18;j++)box(iron,-6.735,.12+j*.245,z,.05,.217,4.26)
+    box(glass,-6.83,2.3,z,.04,4.6,4.6)
+    for(let j=-8;j<=8;j++)box(black,-6.79,2.25,z+j*.245,.044,4.5,.041)
+    for(const y of [.18,1.25,2.75,4.15])box(iron,-6.79,y,z,.06,.065,4.35)
     box(cold,-6.7,4.23,z,.06,.09,4.2)
     for(const side of [-1,1])box(base,-6.68,1.8,z+side*2.18,.27,3.6,.2)
   }
@@ -185,6 +186,23 @@ export function millGeometry(scene,kit){
     labels[r.id]=lit(r.name,new Color3(.76,.86,.89),map)
   }
   for(const d of preview.doors){
+    if(d.bay){
+      for(let j=0;j<18;j++)box(iron,0,.12+j*.245,0,.05,.217,4.26)
+      gates.push({panels:[{meshes:merge(),dy:4.46}]})
+      continue
+    }
+    if(d.id==='exit'){
+      const panels=[]
+      for(const s of [-1,1]){
+        for(let j=0;j<10;j++)box(black,s*(.12+j*.22),1.67,0,.055,3.34,.12)
+        for(const y of [.19,1,2.84,3.19])box(iron,s*1.17,y,0,2.3,.096,.12)
+        box(iron,s*1.17,1.9,.04,.085,2.86,.083).rotation.z=s*.81
+        panels.push({meshes:merge(),dx:s*2.35})
+      }
+      gates.push({panels})
+      continue
+    }
+    if(d.internal){gates.push({panels:kit.hallPanels(d.id,merge)});continue}
     for(const s of [-1,1]){
       box(iron,s*1.31,1.38,0,.12,2.76,.39)
       for(let j=0;j<5;j++)box(ink,s*1.31,.19+j*.27,0,.13,.12,.4)
@@ -201,10 +219,29 @@ export function millGeometry(scene,kit){
     for(let i=0;i<18;i++)box(iron,0,.075+i*.15,0,2.48,.129,.158)
     for(const s of [-1,1])box(black,s*.43,1.12,0,.08,.34,.2)
     box(iron,0,1.12,0,.91,.079,.24)
-    gates.push({frame,signs,slab:merge()})
+    gates.push({frame,signs,panels:[{meshes:merge(),dy:lintel}]})
   }
   let last,detail=true,visible=new Set(),signature=''
   const illuminate=practicals(scene)
+  function moveGates(world,dt){
+    let moved=false
+    for(const [i,d] of world.doors.entries()){
+      const gate=gates[i]
+      if(!gate.visible)continue
+      const target=sliding(d)?1-(d.value-JAMMED)/slideTicks:d.value===OPEN?1:0
+      if(gate.amount===target)continue
+      const a=gate.amount??target
+      const step=dt*(d.bay?1.4:3.8)
+      gate.amount=sliding(d)?target:a+Math.max(-step,Math.min(step,target-a))
+      const t=gate.amount
+      for(const {meshes,dx=0,dy=0,dz=0} of gate.panels)for(const mesh of meshes){
+        mesh.position.set(d.x+dx*t,dy*t,d.z+dz*t)
+        mesh.setEnabled(t<1)
+      }
+      moved=true
+    }
+    return moved
+  }
   function show(world,p,stage=0,dt=1/60){
     const here=roomAt(world,p)
     if(!here)return false
@@ -214,9 +251,9 @@ export function millGeometry(scene,kit){
     const film=scene.imageProcessingConfiguration
     scene.fogDensity+=(here.fog*.79-scene.fogDensity)*blend
     film.exposure+=(here.light*(litHere?1.25:1)-film.exposure)*blend
-    illuminate(here,litHere,world.dark&(1<<lights.indexOf(here.id)),blend)
+    illuminate(here,litHere,world.dark&(1<<lights.indexOf(here.id)),blend,p)
     const key=here.id+' '+world.dark+' '+world.doors.map(d=>d.value).join(',')
-    if(world===last&&key===signature)return false
+    if(world===last&&key===signature)return moveGates(world,dt)
     signature=key
     const first=world.rooms[0]
     cap.position.set(first.x+first.ports.south,lintel/2,first.z)
@@ -237,7 +274,15 @@ export function millGeometry(scene,kit){
     }
     cap.setEnabled(visible.has(world.rooms[0].id))
     for(const [i,d] of world.doors.entries()){
-      const {frame,signs,slab}=gates[i],on=visible.has(d.from)||visible.has(d.to)
+      const gate=gates[i],on=visible.has(d.from)||visible.has(d.to)
+      if(!on||!gate.visible||gate.world!==world){
+        gate.amount=undefined
+        gate.world=world
+        for(const panel of gate.panels)for(const mesh of panel.meshes)mesh.setEnabled(false)
+      }
+      gate.visible=on
+      if(d.internal)continue
+      const {frame,signs}=gate
       // A second open portal must end in fog rather than a view into the void.
       const edge=on&&(!visible.has(d.from)||!visible.has(d.to))
       screens[i].position.set(d.x,lintel/2,d.z)
@@ -246,17 +291,13 @@ export function millGeometry(scene,kit){
       for(const [j,m] of signs.entries()){
         m.position.set(d.x,2.89,d.z+(j?.21:-.21));m.material=labels[j?d.from:d.name?d.id:d.to];m.setEnabled(on)
       }
-      const lift=sliding(d)?1-(d.value-JAMMED)/slideTicks:0
-      for(const m of slab){
-        m.position.set(d.x,lintel*lift,d.z)
-        m.setEnabled(on&&d.value!==OPEN)
-      }
     }
+    moveGates(world,dt)
     return true
   }
   const cap=box(wall,0,0,0,halfDoor*2,lintel,.24)
   const veil=lit('portal fog',scene.fogColor)
-  const screens=gates.map(()=>box(veil,0,0,0,halfDoor*2,lintel,.04))
+  const screens=gates.map(g=>g.frame&&box(veil,0,0,0,halfDoor*2,lintel,.04))
   groups.clear();casters.push(cap)
   show(preview,{x:0,z:2})
   return {show,reset:()=>show(preview,{x:0,z:2}),detail:on=>{

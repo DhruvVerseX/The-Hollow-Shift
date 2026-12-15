@@ -1,7 +1,7 @@
 import {HZ} from './fixed.mjs'
 import {normal} from './balance.mjs'
 import {clear,distance,facing,navigator,walkable} from './navigation.mjs'
-import {roomAt,LOCKED,JAMMED,OPEN,doorLabel,SEALED} from './world.mjs'
+import {withinDoor,roomAt,LOCKED,JAMMED,OPEN,doorLabel,SEALED} from './world.mjs'
 
 export const settings=normal
 export const lights=['offices','hall','break','dock','records','boiler','yard','dye']
@@ -72,6 +72,7 @@ export function interact(world,p,items,can,id,count,slot){
   if(near(world.furnace)){
     if(!world.furnaceOpen)return {act:'furnace',label:'E · Open furnace'}
     if(has('ledger'))return {act:'burn',item:has('ledger'),label:'Hold E · Burn ledger · '+world.tuning.burnTicks/HZ+'s'}
+    return {act:'furnace',label:'E · Close furnace'}
   }
   if(count===(world.required??normal.fuses)&&!items.some(i=>i.kind==='ledger')&&near(world.ledger)&&bag.length<2)
     return {act:'ledger',label:'E · Take Shift Ledger'}
@@ -93,8 +94,15 @@ export function interact(world,p,items,can,id,count,slot){
   }
   if(item?.storage===1)return {act:'search',item,label:'E · Search '+(roomAt(world,item).id==='break'?'locker':'drawer')}
   if(item&&bag.length<2)return {act:'pickup',item,label:'E · Pick up '+names[item.kind]}
-  const door=world.doors.find(d=>facingTarget(d,2.05)&&Math.abs(p.x-d.x)<1.25&&clear({blocks:world.walls},p,d))
+  const door=world.doors.find(d=>{
+    if(!withinDoor(p,d))return false
+    // Wide shutters are reachable at their edges even when cargo blocks the centre.
+    const target=d.bay?{x:d.x,z:p.z}:d.id==='exit'?{x:p.x,z:d.z}:d
+    return facingTarget(target,2.05)&&clear({blocks:world.walls},p,target)
+  })
   if(door){
+    if(door.bay||door.id==='exit')return {act:'door',door,
+      label:'E · '+(door.value===OPEN?'Close':'Open')+(door.bay?' shutter':' exit gate')}
     if(door.value===LOCKED){
       const key=has(door.requires)
       return {act:'unlock',door,item:key,label:key?'E · Unlock office':door.requires==='power'?'Locked · Restore power':'Office key required'}

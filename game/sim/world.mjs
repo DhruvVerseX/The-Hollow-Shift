@@ -1,3 +1,5 @@
+import {hallDoor,door as cellDoor,cellMap} from './cell.mjs'
+import {partition} from './layout.mjs'
 import {normal} from './balance.mjs'
 import {hall,wings,dye,records,boiler,yard} from './chunks.mjs'
 import {clear,distance} from './navigation.mjs'
@@ -14,6 +16,8 @@ export function wetAt(world,p){
   return world.zones?.find(w=>!(world.dry&w.bit)&&p.x>=w.left&&p.x<=w.right&&p.z>=w.start&&p.z<=w.end)
 }
 export function roomAt(world,p){
+  if(p.x>8&&p.x<=hallDoor.x+cellDoor.z&&Math.abs(p.z-hallDoor.z)<=2.4)
+    return world.rooms.find(r=>r.id==='hall')
   return world.rooms.find(r=>p.z>=r.z&&p.z<r.z+r.length&&Math.abs(p.x-r.x)<=r.width/2)
 }
 export function buildWorld(seed,tuning=normal){
@@ -33,7 +37,21 @@ export function buildWorld(seed,tuning=normal){
     r.z=prev?prev.z+prev.length:-r.length-order[0].length
     const {x,z,length,width}=r,a=x-width/2,b=x+width/2,end=z+length
     left=Math.min(left,a);right=Math.max(right,b)
-    walls.push([a-.12,a+.12,z,end,8],[b-.12,b+.12,z,end,8])
+    walls.push([a-.12,a+.12,z,end,8])
+    if(r.id!=='hall')walls.push([b-.12,b+.12,z,end,8])
+    else{
+      const {x:dx,z:dz,halfWidth:h}=hallDoor
+      const back=dx+cellDoor.z
+      right=Math.max(right,back+.1)
+      walls.push([b-.24,b+.12,z,dz-h,8],[b-.24,b+.12,dz+h,end,8],
+        [back,back+.2,dz-2.4,dz+2.4,3.3])
+      for(const side of [-1,1]){
+        const v=dz+side*2.4
+        walls.push([b,back,v-.1,v+.1,3.3])
+      }
+      for(const [u,v,start,stop,height] of cellMap.blocks)
+        walls.push([back-stop,back-start,dz+u,dz+v,height])
+    }
     for(const [l,h,s,t,y] of r.collision)walls.push([l+x,h+x,s+z,t+z,y])
     for(const [side,edge,linked] of [['south',z,prev],['north',end,rooms[i+1]]]){
       if(linked){
@@ -55,10 +73,25 @@ export function buildWorld(seed,tuning=normal){
     doors.push({...lock,x,z,from:end.id,to:end.id,requires:lock.key,value:LOCKED,
       block:[x-halfDoor,x+halfDoor,z-.12,z+.12,3.2]})
   }
+  // Internal hall doors share the normal server-side collision and sound rules.
+  for(const [id,position,sideways] of [['cell',hallDoor,true],['double',partition,false]]){
+    const {x,z,halfWidth:h}=position
+    doors.push({id,x,z,halfWidth:h,sideways,internal:true,from:'hall',to:'hall',value:CLOSED,
+      block:sideways?[x-.12,x+.12,z-h,z+h,3]:[x-h,x+h,z-.16,z+.16,3.5]})
+  }
+  const yardRoom=rooms[0],dock=rooms.find(r=>r.id==='dock')
+  const gate={id:'exit',x:yardRoom.x,z:yardRoom.z+.34,halfWidth:2.3,internal:true,from:'yard',to:'yard',value:CLOSED}
+  gate.block=[gate.x-2.3,gate.x+2.3,gate.z-.1,gate.z+.1,3.34]
+  doors.push(gate)
+  for(const bay of [3,8,13]){
+    const x=dock.x-6.73,z=dock.z+bay
+    doors.push({id:'bay'+bay,bay,x,z,halfWidth:2.12,sideways:true,internal:true,from:'dock',to:'dock',
+      value:CLOSED,block:[x-.03,x+.03,z-2.12,z+2.12,4.4]})
+  }
   const bounds=[left,right,rooms[0].z,rooms.at(-1).z+records.length]
   const navMap={bounds,blocks:[...walls,...doors.filter(d=>d.value===LOCKED).map(d=>d.block)]}
   const offices=rooms.find(r=>r.id==='offices')
-  const world={seed,tuning,required:tuning.fuses,dark:0,furnaceOpen:false,furnace:place(rooms[4],[-3.58,8]),exit:place(rooms[0],[0,.75]),panel:place(offices,[2.62,6]),ledger:place(end,[0,9.49]),rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[2],p)),
+  const world={seed,gate,tuning,required:tuning.fuses,dark:0,furnaceOpen:false,furnace:place(rooms[4],[-3.58,8]),exit:place(rooms[0],[0,.75]),panel:place(offices,[2.62,6]),ledger:place(end,[0,9.49]),rooms,doors,walls,bounds,navMap,spawns:hall.spawns.map(p=>place(rooms[2],p)),
     can:place(rooms[2],hall.items[0])}
   world.dry=0
   world.zones=rooms.flatMap(r=>(r.water??[]).map(([a,b,c,d,x,z])=>({
@@ -91,13 +124,16 @@ export function syncDoors(world,values){
   }
   if(changed)refresh(world)
 }
+export function withinDoor(p,d){
+  return Math.abs(d.sideways?p.z-d.z:p.x-d.x)<(d.halfWidth??halfDoor)
+}
 export function nearbyDoor(world,p,can){
   if(can&&!can.holder&&!can.airborne&&!can.flight&&distance(can,p)<=1.85&&clear(world,p,can)&&
     world.doors.some(d=>!clear({blocks:[d.block]},can,can,.4)))return
-  return world.doors.find(d=>distance(p,d)<2.05&&Math.abs(p.x-d.x)<halfDoor&&clear({blocks:world.walls},p,d))
+  return world.doors.find(d=>distance(p,d)<2.05&&withinDoor(p,d)&&clear({blocks:world.walls},p,d))
 }
 export function seal(world,d,ticks,bodies){
-  if(![OPEN,CLOSED].includes(d.value)||bodies.some(p=>!clear({blocks:[d.block]},p,p,.41)))return false
+  if(d.internal||![OPEN,CLOSED].includes(d.value)||bodies.some(p=>!clear({blocks:[d.block]},p,p,.41)))return false
   d.value=SEALED;d.remaining=ticks;refresh(world)
   return true
 }
@@ -121,7 +157,7 @@ export function tickDoors(world){
 // including when a player closes it after the path was computed.
 export function gateStep(world,g,next,events){
   for(const d of world.doors){
-    if(d.value===OPEN||clear({blocks:[d.block]},g,next,.32))continue
+    if(d.bay||d.id==='exit'||d.value===OPEN||clear({blocks:[d.block]},g,next,.32))continue
     const sound=operate(world,d,g.config.id)
     if(sound)events.push(sound)
     return d.value===OPEN

@@ -1,9 +1,11 @@
+import {hallDoor} from './sim/cell.mjs'
 import {PointLight,Vector3,Color3} from './babylon'
 
 // Three stationary sources leave the fourth material light slot for the torch.
 // Local coordinates follow the shuffled rooms. Colours are linear RGB.
 const moon=[.33,.62,1],ember=[1,.105,.022],amber=[1,.49,.19],ice=[.57,.86,1]
 const rigs={
+  cell:   [[10.65,1.47,2.21,amber,9,5],[11.31,2.36,5.93,moon,17,6],[8.54,2.49,3.96,ember,7,4]],
   hall:   [[-5.1,3.88,9.24,moon,78,14],[1.23,1.7,7.05,amber,24,8],[.6,4,24.3,ember,108,13]],
   break:  [[-1.89,2.56,4.3,amber,33,6],[2.24,2.7,8.25,[.47,1,.85],38,7],[0,2.85,11.42,ember,9,4]],
   offices:[[-2.25,2.36,3.7,moon,26,6],[2.18,2.22,9.6,amber,25,6],[-1.75,2.44,14.8,moon,37,7]],
@@ -19,16 +21,17 @@ const mist={
 }
 export function practicals(scene){
   const lamps=Array.from({length:3},(_,i)=>new PointLight('mill lamp '+i,Vector3.Zero(),scene))
-  let last
-  return (room,powered,outage,blend)=>{
-    const changed=room!==last
-    last=room
+  let last,inside
+  return (room,powered,outage,blend,p)=>{
+    const cell=room.id==='hall'&&p.x>hallDoor.x&&Math.abs(p.z-hallDoor.z)<2.45
+    const changed=room!==last||cell!==inside
+    last=room;inside=cell
     const id=room.id
     const [r,g,b]=mist[id]
     const fog=scene.fogColor
     fog.set(fog.r+(r-fog.r)*blend,fog.g+(g-fog.g)*blend,fog.b+(b-fog.b)*blend)
     lamps.forEach((lamp,i)=>{
-      const [x,y,z,color,power,range]=rigs[id][i]
+      const [x,y,z,color,power,range]=rigs[cell?'cell':id][i]
       if(changed){
         lamp.position.set(room.x+x,y,room.z+z)
         lamp.diffuse.set(...color)

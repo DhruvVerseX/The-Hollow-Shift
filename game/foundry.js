@@ -52,9 +52,6 @@ export function gatehouse(r,{box,iron,wall,black,base,glass,cold,ink,bulb}){
     }
     box(wall,s*2.52,2,.3,.47,4,.65)
     box(bulb,s*2.52,3.78,.66,.24,.19,.14)
-    for(let j=0;j<10;j++)box(black,s*(.12+j*.22),1.67,.34,.055,3.34,.12)
-    for(const y of [.19,1,2.84,3.19])box(iron,s*1.17,y,.34,2.3,.096,.12)
-    box(iron,s*1.17,1.9,.38,.085,2.86,.083).rotation.z=s*.81
     for(let i=0;i<8;i++)box(ink,s*1.85,.009,1.7+i*1.85,.072,.009,1.09)
     for(let i=0;i<9;i++)box(black,6.74*s,1.35,1+i*2,.105,2.7,.105)
     for(const y of [.35,1.8,2.6])box(iron,6.73*s,y,9,.071,.072,18)
