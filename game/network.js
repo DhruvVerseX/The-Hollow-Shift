@@ -311,8 +311,7 @@ export function multiplayer(scene,cam,actions,audio,model){
       cam.position.x+=(ahead.x-cam.position.x)*smoothing
       cam.position.z+=(ahead.z-cam.position.z)*smoothing
     }
-    if(state.phase==='arrival'||(state.phase==='running'&&local.cell>=SEARCH))
-      return {sequence:state.phase==='arrival'?'arrival':'cell',player:local,tick:state.tick}
+    if(state.phase==='arrival')return {sequence:'arrival'}
     const time=now()-100
     while(history.length>2&&history[1].time<=time)history.shift()
     const a=history[0],b=history[1]??a
@@ -330,6 +329,10 @@ export function multiplayer(scene,cam,actions,audio,model){
     const can=interpolate(a.can,b.can,t)
     if(a.can.airborne&&b.can.airborne)can.y=a.can.y+(b.can.y-a.can.y)*t
     const view={world,pages:state.pages,run:room.roomId+'-'+state.round,roster:state.roster,tension:state.tension,ending:state.ending,items:Object.values(state.items),stage:state.stage,fuses:state.fuses,dawn:state.dawn,phase:state.phase,paused:state.paused,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
+    if(state.phase==='running'&&local.cell>=SEARCH){
+      view.sequence='cell'
+      view.tick=state.tick
+    }
     model(view,dt)
     return view
   }

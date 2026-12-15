@@ -90,8 +90,8 @@ export function apparition(scene,cam,mill){
   hide()
   return {hide,draw(view,dt,now){
     const p=view.player,g=view.ghosts.find(g=>g.active)
-    const caught=p.out&&!view.ending&&view.phase!=='dawn'
-    const close=g&&g.state==='Hunt'&&g.target===view.localId&&distance(p,g)<3.2&&clear(view.world,p,g)
+    const caught=view.sequence!=='cell'&&p.out&&!view.ending&&view.phase!=='dawn'
+    const close=view.sequence!=='cell'&&g&&g.state==='Hunt'&&g.target===view.localId&&distance(p,g)<3.2&&clear(view.world,p,g)
     if(!reduced.matches&&!view.paused){
       if(caught&&!dead)until=now+830
       else if(close&&!near&&!caught&&now>ready){ready=now+45000}

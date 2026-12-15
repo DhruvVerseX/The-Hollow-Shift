@@ -1,5 +1,6 @@
+import {Plane} from '@babylonjs/core/Maths/math.plane'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
-import {nearLock,nearPick,needle,target,tolerance,PICK,SEARCH,OPEN} from './sim/cell.mjs'
+import {hallDoor,door,nearLock,nearPick,needle,target,tolerance,PICK,SEARCH,OPEN} from './sim/cell.mjs'
 
 const $=id=>document.getElementById(id)
 export function captivity(kit,playerCam){
@@ -7,7 +8,10 @@ export function captivity(kit,playerCam){
   const paint=mat('cell paint','#42605f','concrete_floor_02')
   const glow=mat('daylight','#81cbf8',null,1.15)
   const brass=mat('brass','#ffbc53',null,.65)
-  box(cement,0,-.11,3,5,.22,7)
+  scene.autoClear=false
+  cam.fov=playerCam.fov
+  box(cement,0,-.11,2.5,5,.22,5.5)
+  box(steel,0,.018,door.z+.13,1.65,.036,.58)
   box(cement,0,3.37,3,5,.22,7)
   box(brick,0,1.65,-.1,5,3.3,.2)
   for(const s of [-1,1]){
@@ -22,7 +26,6 @@ export function captivity(kit,playerCam){
   box(brick,0,2.89,5.11,1.64,.86,.24)
   box(black,0,2.51,4.98,1.78,.15,.22)
   box(red,0,2.72,4.86,.4,.08,.11)
-  box(black,0,1.55,6.32,4,3.1,.14)
   box(steel,1.96,.69,1.43,.85,.09,2.19)
   box(paint,1.96,.85,1.43,.84,.23,2.17)
   box(cement,1.96,1.041,.69,.69,.14,.41).rotation.y=.13
@@ -57,7 +60,26 @@ export function captivity(kit,playerCam){
   light(0,2.49,4.38,'#ff4824',1.23,3.65)
   light(.5,1.5,5.85,'#c6ecff',1.2,2.4)
   let angle=0
-  return {frame({player:p,tick},dt){
+  // Render the mill from the matching point behind the east wall. Clip its
+  // duplicate door and let the cell walls and moving door mask the hall.
+  const plane=new Plane(1,0,0,-(hallDoor.x-.35))
+  const savedPosition=playerCam.position.clone()
+  function background(){
+    const hall=playerCam.getScene(),previous=hall.clipPlane
+    savedPosition.copyFrom(playerCam.position)
+    const yaw=playerCam.rotation.y
+    try{
+      playerCam.position.set(hallDoor.x+door.z-cam.position.z,cam.position.y,hallDoor.z+cam.position.x)
+      playerCam.rotation.y=yaw-Math.PI/2
+      hall.clipPlane=plane
+      hall.render()
+    }finally{
+      hall.clipPlane=previous
+      playerCam.position.copyFrom(savedPosition)
+      playerCam.rotation.y=yaw
+    }
+  }
+  return {background,frame({player:p,tick},dt){
     cam.position.set(playerCam.position.x,1.6,playerCam.position.z)
     cam.rotation.copyFrom(playerCam.rotation)
     pick.setEnabled(p.cell===SEARCH)

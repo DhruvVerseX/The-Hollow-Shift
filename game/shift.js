@@ -1,3 +1,4 @@
+import {hallDoor} from './sim/cell.mjs'
 import {story} from './story'
 import {journal} from './journal'
 import {water} from './water'
@@ -54,7 +55,12 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   }
   function render(view,dt){
     const now=performance.now()
-    if(mill.show(view.world,cam.position,view.stage,dt))invalidate()
+    const captive=view.sequence==='cell'
+    if(mill.show(view.world,captive?hallDoor:cam.position,view.stage,dt))invalidate()
+    if(captive){
+      greta.draw(view,dt,now)
+      return
+    }
     signals(view,dt,now)
     const foreman=view.ghosts.find(g=>g.config.id==='foreman')
     const live=view.phase==='running'

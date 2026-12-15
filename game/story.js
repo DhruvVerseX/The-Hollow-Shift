@@ -76,6 +76,7 @@ export function story(main,playerCam,net){
       shot.scene=kit.scene
     }
     shot.frame(view,dt)
+    shot.background?.()
     return shot.scene
   }
 }
