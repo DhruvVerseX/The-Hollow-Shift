@@ -1,6 +1,6 @@
 import {Item} from './schema.mjs'
-import {distance} from '../game/sim/navigation.mjs'
-import {settings,interact,lights} from '../game/sim/objectives.mjs'
+import {distance,forward,walkable,clear} from '../game/sim/navigation.mjs'
+import {settings,interact,lights,inventory} from '../game/sim/objectives.mjs'
 import {noise,handleCan} from '../game/sim/noise.mjs'
 import {unlock,operate} from '../game/sim/world.mjs'
 import {HZ} from '../game/sim/fixed.mjs'
@@ -48,7 +48,8 @@ export function checkExit(room){
 export function task(room,p,id,b,input,sounds){
   const {state:s,world,can}=room
   const items=[...s.items.values()]
-  const action=input.swap?{act:'swap',item:items.find(i=>i.holder===id&&i.kind==='battery')}:
+  const bag=inventory(items,can,id)
+  const action=input.item==='drop'?{act:'drop',item:bag[input.slot]??bag[0]}:input.swap?{act:'swap',item:items.find(i=>i.holder===id&&i.kind==='battery')}:
     interact(world,p,items,can,id,s.fuses,input.slot)
   const hold=input.swap?'swap':input.hold?(['burn','valve'].includes(action?.act)?action.act:'insert'):''
   if(!hold)b.done=false
@@ -108,7 +109,11 @@ export function task(room,p,id,b,input,sounds){
         item.holder=id
         if(item.kind==='ledger')room.record?.('ledger_taken',{player:p.slot+1})
       }
-      else Object.assign(item,{holder:'',x:p.x,z:p.z})
+      else{
+        const spot=forward(p,p.yaw,.82)
+        const landing=walkable(world,spot,.14)&&clear(world,p,spot,.14)?spot:p
+        Object.assign(item,{holder:'',x:landing.x,z:landing.z})
+      }
       sounds.push(noise(act,act==='pickup'?item:p,id))
     }
   }

@@ -322,6 +322,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     solo(){if(!room&&!joining&&!lobby.open)join(null,true)},
     debugKey(key){if(room?.name==='solo')send('debug',key)},
     tool(action){if(state?.phase==='running')send('tool',action)},
+    drop(){item=128},
     use(){item=4},
     throw(){if(room&&state?.can?.holder===room.sessionId)item=8},
     restart(){if(!room){join(null,true);return}if(host())send('restart')},noise(){noise=true},lost:()=>me()?.out}

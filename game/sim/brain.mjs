@@ -78,13 +78,23 @@ export function updateGhost(g,world,events){
   g.target=player?.id??''
   player??=crew[0]
   let sound=world.elapsed<(c.investigationGrace??0)?undefined:listen(g,sounds,map)
+  // Let the crew break sight before the first charge.
+  if(signals.single&&g.active&&g.seen&&world.elapsed<c.graceSeconds&&best<4.7){
+    g.yaw=facing(g,player)
+    g.heard=false;g.path=[];g.goal=null
+    return
+  }
+  // A lit player crossing her field of view can draw her into the aisle.
+  if(signals.single&&world.elapsed>=c.investigationGrace&&!sound&&g.seen){
+    sound={...point(player),source:player.id,kind:'sight'}
+  }
   // The ledger gives away its carrier once per second, even across rooms.
   if(signals.single&&ledger?.holder&&Math.floor(world.elapsed)!==Math.floor(world.elapsed-DT)){
     sound={...ledger,source:ledger.holder,kind:'ledger'}
   }
-  g.heard=!!sound
+  g.heard=!!sound&&sound.kind!=='sight'
   if(hearing.memory){
-    // Sight can confirm a recent sound, but never starts an investigation.
+    // Keep the current focus until a new stimulus takes over.
     g.target=g.focus??''
     if(g.seen&&player.id!==g.focus)g.seen=false
   }

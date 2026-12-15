@@ -2,8 +2,8 @@ import {LoadAssetContainerAsync} from '@babylonjs/core/Loading/sceneLoader'
 import '@babylonjs/loaders/glTF/glTFFileLoader'
 import '@babylonjs/loaders/glTF/2.0/glTFLoader'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
-import {texture} from './textures'
-import {Color3,MeshBuilder,StandardMaterial} from './babylon'
+import {Texture} from '@babylonjs/core/Materials/Textures/texture'
+import {Color3,Mesh,StandardMaterial} from './babylon'
 import {clear,distance} from './sim/navigation.mjs'
 
 const libraries=new WeakMap()
@@ -37,8 +37,8 @@ export function figure(scene,name){
         const x=rest[i],y=rest[i+1],z=rest[i+2]
         if(ghost){
           const hair=clamp((y-.44)*4),hem=clamp(-y*1.6)
-          v[i]=x+(y-.62)*hair*bend+hem*stride*.045
-          v[i+1]=y-x*hair*bend
+          v[i]=x-(y-.62)*hair*bend+hem*stride*.045
+          v[i+1]=y+x*hair*bend
           v[i+2]=z+hair*Math.abs(bend)*.18+hem*stride*x*.35
         }else{
           const leg=clamp(-y*1.14),arm=clamp((Math.abs(x)-.21)*9)*clamp((.55-y)*2)
@@ -55,32 +55,36 @@ export function figure(scene,name){
 
 export function apparition(scene,cam,mill){
   const {root,pose}=figure(scene,'greta')
-  const eyes=new TransformNode('under the veil',scene)
-  eyes.parent=root
-  const iris=new StandardMaterial('clouded eyes',scene)
-  iris.disableLighting=true
-  iris.emissiveColor=new Color3(.56,.68,.75)
-  iris.diffuseTexture=texture(scene,'eye',128,128,c=>{
-    const g=c.createRadialGradient(64,64,0,64,64,62)
-    for(const [r,col] of [[0,'#112025'],[.14,'#1a2b31'],[.19,'#e6e5cc'],[.36,'#97a7a4'],[.45,'#27363b'],[.48,'#727875'],[.75,'#232122'],[1,'#030305']])g.addColorStop(r,col)
-    c.fillStyle=g;c.fillRect(0,0,128,128)
-    for(let x=0;x<128;x++){
-      const edge=30+Math.pow((x-64)/12,2)+Math.sin(x*3)*3
-      c.fillStyle='#020406'
-      c.fillRect(x,0,1,edge);c.fillRect(x,137-edge,1,edge)
-    }
-    c.fillStyle='white';c.beginPath();c.arc(54,56,5,0,Math.PI*2);c.fill()
-  })
-  for(const sign of [-1,1]){
-    const eye=MeshBuilder.CreatePlane('glint',{width:.044,height:.021},scene)
-    eye.parent=eyes;eye.material=iris;eye.rotation.y=Math.PI
-    eye.position.x=sign*.029;eye.rotation.z=sign*.1
+  // Model the brow, bridge and recessed mouth on a curved facial shell.
+  const face=new Mesh('Greta • veil',scene)
+  face.parent=root;face.isPickable=false
+  const uv=[],vertices=[],indices=[]
+  for(let j=0;j<=48;j++)for(let i=0;i<=48;i++){
+    const u=i/48,v=j/48,x=u*2-1,y=v*2-1
+    const ridge=(a,b,w,h)=>Math.exp(-(((x-a)/w)**2+((y-b)/h)**2))
+    const depth=.168-.048*x*x-.027*y*y+.019*ridge(0,.08,.12,.22)
+      -.012*ridge(0,-.36,.19,.14)-.009*ridge(Math.sign(x)*.31,.43,.17,.11)
+    vertices.push(x*.112*(1-.14*y*y),y*.139,depth)
+    uv.push(u,v)
+    const n=j*49+i
+    if(i&&j)indices.push(n-50,n-49,n,n-50,n,n-1)
+  }
+  face.setVerticesData('position',vertices);face.setVerticesData('uv',uv);face.setIndices(indices)
+  const skin=new StandardMaterial('cold skin',scene)
+  skin.disableLighting=true;skin.backFaceCulling=false
+  skin.diffuseTexture=new Texture('/assets/veil.png',scene)
+  skin.emissiveColor=new Color3(.83,.91,1)
+  face.material=skin
+  function turn(bend,swing){
+    face.position.set(.15*bend,1.72,Math.abs(bend)*.18)
+    face.rotation.z=-bend
+    pose(swing,bend)
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let time=0,tilt=0,until=0,ready=0,dead=false,near=false
   function hide(){
     root.setEnabled(false);root.parent=null
-    document.body.classList.remove('seized')
+    document.body.classList.remove('seized','ambushed')
     dead=near=false;until=ready=time=0
   }
   hide()
@@ -90,34 +94,34 @@ export function apparition(scene,cam,mill){
     const close=g&&g.state==='Hunt'&&g.target===view.localId&&distance(p,g)<3.2&&clear(view.world,p,g)
     if(!reduced.matches&&!view.paused){
       if(caught&&!dead)until=now+830
-      else if(close&&!near&&!caught&&now>ready){until=now+235;ready=now+45000}
+      else if(close&&!near&&!caught&&now>ready){ready=now+45000}
     }
     near=close;dead=caught
     const scare=now<until&&!view.paused
+    const rush=!scare&&!caught&&!view.paused&&ready-now>44650
+    document.body.classList.toggle('ambushed',rush)
     document.body.classList.toggle('seized',scare&&caught)
     root.setEnabled(scare||Boolean(!caught&&g&&mill.inView(g)))
     if(!root.isEnabled())return
     if(!view.paused)time+=dt
-    eyes.setEnabled(scare||g?.state==='Hunt')
     if(scare){
-      const t=1-(until-now)/(caught?830:235)
+      const t=clamp(1-(until-now)/830)
+      const snap=clamp((t-.09)*3.8)
+      const bend=.22-.45*snap
+      const zoom=.335
       root.parent=cam
-      root.position.set(.19*.19*Math.cos(t*7)+.007*Math.sin(t*18),-1.755,.406+1.12*Math.pow(1-t,6))
-      root.rotation.set(0,Math.PI,.035*Math.sin(t*26))
-      const bend=.19*Math.cos(t*7)
-      eyes.position.set(.19*bend,1.755,.155+Math.abs(bend)*.18)
-      eyes.rotation.z=-bend
-      pose(0,bend)
+      root.position.set(.15*bend+.006*Math.sin(t*22),-1.727,zoom+1.45*(1-snap)**3+.03*t)
+      root.rotation.set(0,Math.PI+.09*Math.sin(t*9),0)
+      turn(bend,0)
       return
     }
     root.parent=null
     const hunt=g.state==='Hunt'
     root.position.set(g.x,.055+.039*Math.sin(time*2.3),g.z)
-    root.rotation.set(hunt?.095:0,g.yaw,0)
-    const target=hunt?-.35:g.state==='Search'?.49:Math.sin(time*.91)*.115
+    root.rotation.set(rush?.23:hunt?.095:0,g.yaw,0)
+    const watching=g.seen&&g.state==='Patrol'
+    const target=rush?.41:hunt?-.18:watching?.26:g.state==='Search'?.24:Math.sin(time*.91)*.115
     tilt+=(target-tilt)*Math.min(1,dt*14)
-    eyes.position.set(.19*tilt,1.755,.155+Math.abs(tilt)*.18)
-    eyes.rotation.z=-tilt
-    pose(Math.sin(time*(hunt?9:3)),tilt)
+    turn(tilt,Math.sin(time*(hunt?9:3)))
   }}
 }

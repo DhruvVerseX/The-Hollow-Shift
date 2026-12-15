@@ -64,7 +64,7 @@ export default function Hall() {
       <strong id="goal"/><span id="remaining"/>
     </section>
     <div id="kit" hidden>
-      <div id="pack"><button id="slot0"/><button id="slot1"/><span id="charge"/></div>
+      <div id="pack"><button id="slot0"/><button id="slot1"/><span id="charge"/><button id="drop" hidden>Del · Drop</button></div>
       <button id="swap" hidden>Hold X · Swap battery</button>
       <progress id="work" hidden max="100" aria-label="Interaction progress"/>
       <div><span id="pace">Stamina</span><meter min="0" max="100" value="100" aria-label="Stamina"/></div>

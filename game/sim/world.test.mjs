@@ -7,7 +7,7 @@ import {listen,noise} from './noise.mjs'
 import {resolveRun,listener} from './listener.mjs'
 import {clockSettings,punchIn} from './punch-in.mjs'
 import {createNight} from './night.mjs'
-import {validate,placeItems} from './objectives.mjs'
+import {validate,placeItems,interact,nextTarget} from './objectives.mjs'
 import {sees} from './brain.mjs'
 
 test('100 seeds reproduce the same chunks and navigable path to the locked threshold',()=>{
@@ -107,4 +107,31 @@ test('opposing ghosts pass a player in a jammed shutter without stacking',()=>{
     }
     assert.ok(a.z>d.z+1&&b.z<d.z-1)
   }
+})
+
+test('search and pickup follow the crosshair and a miss never drops a held item',()=>{
+  const w=buildWorld(1994),items=placeItems(w),p=nextTarget(w,items,[],0)
+  const use=()=>interact(w,p,items,w.can,'A',0,0)
+  assert.equal(use().act,'search')
+  const fuse=use().item
+  fuse.storage=2
+  assert.equal(use().act,'pickup')
+  p.pitch=-.7
+  assert.equal(use(),undefined)
+  fuse.holder='A'
+  assert.equal(use(),undefined)
+})
+
+test('opening patrol is visible from spawn and respects the grace period',()=>{
+  const w=buildWorld(1994),roster=routes(w,[listener],true)
+  roster[0].vision={...listener.vision,angle:95,range:7.5}
+  roster[0].movement.walk=1.12
+  const night=createNight(w,roster,w.tuning)
+  const g=night.state.ghosts[0],p={...w.spawns[0],id:'A',light:true}
+  assert.equal(roomAt(w,g).id,'hall')
+  assert.ok(clear(w,p,g))
+  const step=()=>night.step({players:[p],signals:{single:true}})
+  for(let n=0;n<170;n++)step()
+  assert.ok(distance(g,p)>4&&distance(g,p)<5)
+  assert.ok(Array.from({length:80},step).flat().some(e=>e.type==='caught'))
 })

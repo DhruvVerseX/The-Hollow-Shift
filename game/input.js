@@ -6,6 +6,7 @@ export function controls(canvas,camera,light,actions){
   sprint.onlostpointercapture=()=>{held=false}
   let using=false,swapping=false
   const use=document.querySelector('#useCan'),swap=document.querySelector('#swap')
+  document.getElementById('drop').onclick=()=>actions.drop()
   use.onpointerdown=e=>{use.setPointerCapture(e.pointerId);using=true;actions.begin();actions.use()}
   use.onlostpointercapture=()=>{using=false}
   swap.onpointerdown=e=>{swap.setPointerCapture(e.pointerId);swapping=true}
@@ -53,6 +54,7 @@ export function controls(canvas,camera,light,actions){
     if(['KeyW','KeyA','KeyS','KeyD','KeyC','KeyN','KeyE'].includes(e.code))actions.begin()
     keys.add(e.code)
     if(!e.repeat&&e.code==='KeyG')actions.debug()
+    if(!e.repeat&&e.code==='Delete')actions.drop()
     if(!e.repeat&&e.code==='KeyE')actions.use()
     if(e.code==='Digit1'||e.code==='Digit2')actions.slot=e.code==='Digit1'?0:1
     if(!e.repeat){

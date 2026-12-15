@@ -128,7 +128,7 @@ export function gateStep(world,g,next,events){
   }
   return true
 }
-export function routes(world,configs){
+export function routes(world,configs,opening=false){
   const tuning=world.tuning
   const [yard,south,centre,north,boiler,far,dye]=world.rooms
   const points=r=>r.patrol.map(p=>place(r,p))
@@ -139,7 +139,8 @@ export function routes(world,configs){
   slots.push(route.length)
   route.push(...points(yard))
   world.roster=configs.map(c=>{
-    const path=c.id==='absent'?[place(centre,[.85,7])]:c.trigger.activate==='clock'?route:[...points(north),...points(boiler),...points(far),...points(dye),...points(centre).reverse(),...points(south),...points(yard)]
+    const path=c.id==='absent'?[place(centre,[-.95,7])]:c.trigger.activate==='clock'?route:[...points(north),...points(boiler),...points(far),...points(dye),...points(centre).reverse(),...points(south),...points(yard)]
+    if(opening)path.unshift(place(centre,[-2.38,11.8]),place(centre,[-2.3,6.9]),...points(south),...points(centre))
     const trigger=c.trigger.schedule?{...c.trigger,schedule:c.trigger.schedule.map((s,i)=>({...s,index:slots[i]??s.index}))}:c.trigger
     return {...c,graceSeconds:tuning.graceSeconds,investigationGrace:tuning.investigationGrace,alertRates:tuning.alert,trigger,movement:{...c.movement,route:path}}
   })

@@ -6,36 +6,19 @@ import {controls} from './input'
 import {millAudio} from './sound'
 import {drawDebug,clockText} from './debug'
 import {apparition} from './figures'
-import {MeshBuilder,StandardMaterial,Color3} from './babylon'
 import {supplies} from './supplies'
 import {spawn} from './sim/layout.mjs'
 
 
-function canModel(scene){
-  const body=MeshBuilder.CreateCylinder('tin',{height:.24,diameter:.15,tessellation:14},scene)
-  body.material=new StandardMaterial('oxide paint',scene)
-  body.material.disableLighting=true
-  body.material.diffuseColor=new Color3(.44,.18,.06)
-  body.material.emissiveColor=new Color3(.38,.19,.064)
-  const steel=new StandardMaterial('tin rim',scene)
-  steel.disableLighting=true
-  steel.emissiveColor=new Color3(.54,.6,.62)
-  for(const y of [-.114,.114]){
-    const rim=MeshBuilder.CreateCylinder('lid',{height:.018,diameter:.158,tessellation:14},scene)
-    rim.material=steel;rim.parent=body;rim.position.y=y
-  }
-  body.setEnabled(false)
-  return body
-}
-
 export function shift(canvas,cam,lamp,scene,mill,invalidate){
   const props=supplies(scene,mill,cam),audio=millAudio(),greta=apparition(scene,cam,mill)
   const $=id=>document.getElementById(id)
-  const radar=$('radar'),kit=$('kit'),can=canModel(scene),meter=kit.querySelector('meter')
+  const radar=$('radar'),kit=$('kit'),can=props.build('can'),meter=kit.querySelector('meter')
+  can.setEnabled(false)
   let sounds=[],debugTime=0
   const files=journal(scene,mill,audio,()=>actions.tool('read'))
   const runoff=water(scene,mill),radio=$('comms'),dial=$('dial')
-  const warnings={'punch-in':'Clock punches after closing.',listener:'Greta hears you. Search marked drawers quietly.',echo:'Intercom repeats calls. Verify codes.',dyer:'Green runoff moves. Stay on grating.'}
+  const warnings={'punch-in':'Clock punches after closing.',listener:'Greta sees your light. F · Lights out   C · Crouch',echo:'Intercom repeats calls. Verify codes.',dyer:'Green runoff moves. Stay on grating.'}
   let briefUntil=0,transmissions=[]
   const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
   function signals(view,dt,now){
@@ -113,7 +96,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     },
     clear(){sounds=[];hide()},
     brief(roster){
-      briefUntil=performance.now()+12000
+      briefUntil=performance.now()+7300
       write($('briefing'),['Shift notice',...roster.split(',').map(id=>warnings[id]).filter(Boolean)].join('\n'))
     },
     tool(action){
@@ -137,6 +120,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     metrics:()=>net.toggle(),
     debug(){radar.hidden=!radar.hidden;debugTime=0},
     noise:()=>net.noise(),
+    drop:()=>net.drop(),
     use:()=>net.use(),
     throw:()=>net.throw()
   }

@@ -128,3 +128,13 @@ input{width:54px}
 .lost.seized #caught{visibility:hidden;opacity:0;transition:none}
 .seized main > :not(#view){visibility:hidden!important}
 .seized #view{filter:contrast(1.1) saturate(.4) brightness(1.35)}
+
+.ambushed #view{filter:contrast(1.24) saturate(.22);mask-image:radial-gradient(ellipse,#000 27%,#0005 69%,transparent)}
+
+.dot.target{width:15px;height:15px;border:1px solid #ffdeb0;border-radius:50%;background:#ffdfad22;box-shadow:0 0 7px #000}
+@media(pointer:fine){
+  .playing #kit{bottom:3%}
+  .playing #useCan{position:absolute;left:50%;transform:translateX(-50%);bottom:120%;background:#080d0ee0;border-color:#eacf9766;color:#ffeac9}
+  .playing #comms{bottom:6%}
+  .playing #comms button:not([aria-pressed=true]),.playing #journalButton{opacity:.45}
+}

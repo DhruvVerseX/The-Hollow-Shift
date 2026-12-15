@@ -1,6 +1,6 @@
 import {hands} from './hands'
-import {MeshBuilder,StandardMaterial,Color3} from './babylon'
-import {inventory,interact,names,placeItems} from './sim/objectives.mjs'
+import {MeshBuilder,PBRMaterial,StandardMaterial,Color3} from './babylon'
+import {inventory,interact,names,placeItems,tray} from './sim/objectives.mjs'
 import {roomAt} from './sim/world.mjs'
 import {texture} from './textures'
 
@@ -9,22 +9,34 @@ function text(id,value){
   if($(id).textContent!==value)$(id).textContent=value
 }
 export function supplies(scene,mill,cam){
-  const material=(name,r,g,b)=>{
-    const m=new StandardMaterial(name,scene)
-    m.disableLighting=true;m.emissiveColor=new Color3(r,g,b)
+  const reticle=document.querySelector('.dot')
+  const painted=scene.getMaterialByName('iron')
+  function material(name,color,metal=0,wear=false){
+    const m=new PBRMaterial(name,scene)
+    m.albedoColor=Color3.FromHexString(color)
+    m.metallic=metal;m.roughness=metal?.53:.81
+    m.directIntensity=.055
+    m.emissiveColor=m.albedoColor.scale(.18)
+    if(wear&&painted){
+      m.albedoTexture=painted.albedoTexture
+      m.bumpTexture=painted.bumpTexture
+      m.emissiveTexture=m.albedoTexture
+    }
     return m
   }
-  const bronze=material('aged brass',1.32,.73,.17),steel=material('steel',.24,.32,.34)
-  const glass=material('fuse glass',.26,1.8,1.47),red=material('flat cell',1.27,.18,.08)
-  const dark=material('enamel',.038,.071,.082),page=material('vellum',.94,.75,.5)
-  const cover=material('oxblood',.49,.057,.028)
+  const bronze=material('worn brass','#d79b4c',.58)
+  const steel=material('galvanized metal','#91a1a4',.54,true)
+  const glass=material('ceramic fuse','#e0ddc5'),red=material('flat cell','#8c3320')
+  const dark=material('chipped enamel','#476065',.32,true),page=material('vellum','#ccaf78')
+  const cover=material('oxblood','#5d2118')
   function part(m,w,h,d,parent,x=0,y=0,z=0){
     const mesh=MeshBuilder.CreateBox(m.name,{width:w,height:h,depth:d},scene)
     mesh.material=m;mesh.parent=parent;mesh.position.set(x,y,z)
     return mesh
   }
   function label(title,w,h,parent,x,y,z){
-    const m=material(title,.96,.89,.76)
+    const m=new StandardMaterial(title,scene)
+    m.disableLighting=true;m.emissiveColor=new Color3(.44,.37,.27)
     m.diffuseTexture=texture(scene,title,512,128,c=>{
       c.fillStyle='#241d1a';c.fillRect(0,0,512,128)
       c.strokeStyle='#cb9861';c.lineWidth=5;c.strokeRect(9,9,494,110)
@@ -63,9 +75,10 @@ export function supplies(scene,mill,cam){
       return m
     }
     if(kind==='key'){
-      const k=part(bronze,.31,.056,.058)
-      part(bronze,.135,.066,.15,k,-.15,0)
-      part(bronze,.05,.057,.102,k,.13,0,.045)
+      const k=part(bronze,.174,.018,.023)
+      const ring=MeshBuilder.CreateTorus('bow',{diameter:.082,thickness:.016,tessellation:22},scene)
+      ring.parent=k;ring.position.x=-.117;ring.material=bronze
+      for(const x of [.04,.066,.083])part(bronze,.012,.018,x===.066?.028:.048,k,x,0,.015)
       return k
     }
     if(kind==='can'||kind==='fuse'){
@@ -88,6 +101,7 @@ export function supplies(scene,mill,cam){
     }
     const b=part(red,.19,.21,.143)
     part(dark,.2,.064,.15,b,0,.11)
+    label('6 VOLT',.158,.064,b,0,0,-.073)
     for(const x of [-.05,.05])part(steel,.043,.039,.05,b,x,.155)
     return b
   }
@@ -97,37 +111,43 @@ export function supplies(scene,mill,cam){
   function storage(view){
     if(run!==view.run){
       run=view.run
-      for(const d of drawers.values())d.front.dispose()
+      for(const d of drawers.values()){d.front.dispose();d.surround.dispose()}
       drawers.clear()
       for(const i of placeItems(view.world)){
-        const r=roomAt(view.world,i),side=Math.sign(i.x-r.x)
-        const front=part(steel,.065,.153,.56)
+        const {side}=tray(view.world,i)
+        const room=roomAt(view.world,i)
+        const width=room.id==='offices'?.89:room.id==='dock'?.68:.55
+        const front=part(steel,.065,.153,width)
         front.position.set(i.x+side*.43,.893,i.z)
-        part(steel,.49,.028,.522,front,side*.238,-.06)
-        for(const s of [-1,1])part(dark,.49,.11,.023,front,side*.238,-.01,s*.254)
+        const surround=part(dark,.17,.246,width+.035)
+        surround.position.set(i.x+side*.545,.896,i.z)
+        part(steel,.49,.028,width-.035,front,side*.238,-.06)
+        for(const s of [-1,1])part(dark,.49,.11,.023,front,side*.238,-.01,s*(width/2-.026))
         part(bronze,.05,.029,.233,front,-side*.078,.033)
         for(const s of [-1,1])part(steel,.073,.031,.03,front,-side*.05,.033,s*.1)
         part(page,.008,.059,.164,front,-side*.035,-.03)
         for(let j=0;j<3;j++)part(cover,.009,.039,.018,front,-side*.04,-.03,.04*(j-1)).rotation.x=.25
-        drawers.set(i.id,{front,side,x:front.position.x,open:0})
+        drawers.set(i.id,{front,surround,side,x:front.position.x,open:0})
       }
     }
     for(const [id,d] of drawers){
       const i=view.items.find(item=>item.id===id)
-      d.front.setEnabled(mill.inView(d.front.position))
+      const visible=mill.inView(d.front.position)
+      d.front.setEnabled(visible);d.surround.setEnabled(visible)
       if(i?.storage!==1)d.open=Math.min(1,d.open+scene.getEngine().getDeltaTime()*.0036)
       d.front.position.x=d.x-d.side*.52*(1-(1-d.open)**3)
     }
   }
   function hide(){
+    reticle.classList.remove('target')
     rig.hide()
-    for(const d of drawers.values())d.front.setEnabled(false)
+    for(const d of drawers.values()){d.front.setEnabled(false);d.surround.setEnabled(false)}
     gate.setEnabled(false);hatch.setEnabled(false);panel.setEnabled(false);book.setEnabled(false)
     for(const m of meshes.values())m.setEnabled(false)
     $('mission').hidden=true
   }
   hide()
-  return {hide,draw(view,slot){
+  return {build,hide,draw(view,slot){
     const {world,player,players,localId,items,can,fuses,dawn,seconds}=view
     storage(view)
     panel.position.set(world.panel.x,1.49,world.panel.z)
@@ -167,6 +187,7 @@ export function supplies(scene,mill,cam){
     const minutes=Math.max(0,Math.ceil((dawn-seconds)/60))
     text('remaining',Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'m until dawn'+(view.paused?' · Ghost stopped':''))
     const bag=inventory(items,can,localId)
+    $('drop').hidden=!bag.length
     rig.draw(player,bag[slot]??bag[0])
     for(let i=0;i<2;i++){
       text('slot'+i,(i+1)+' · '+(names[bag[i]?.kind]??'Empty'))
@@ -178,6 +199,7 @@ export function supplies(scene,mill,cam){
     $('work').hidden=!player.work
     if(player.work)$('work').value=100*player.progress/world.tuning[player.work+'Ticks']
     const action=interact(world,player,items,can,localId,fuses,slot)
+    reticle.classList.toggle('target',!!action&&action.act!=='full')
     $('useCan').hidden=!action
     if(action)text('useCan',action.label)
   }}

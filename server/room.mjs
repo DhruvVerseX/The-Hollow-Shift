@@ -7,7 +7,7 @@ import {createNight} from '../game/sim/night.mjs'
 import {fixedLoop,DT,HZ} from '../game/sim/fixed.mjs'
 import {noise,footfall,newCan,fly} from '../game/sim/noise.mjs'
 import {intercom,ping,messages,words,scan,recorder} from '../game/sim/intercom.mjs'
-import {direct,nudge} from '../game/sim/director.mjs'
+import {direct,nudge,pacing} from '../game/sim/director.mjs'
 import {wetAt} from '../game/sim/world.mjs'
 import {resolveRun} from '../game/sim/listener.mjs'
 import {difficultyName,difficulties} from '../game/sim/balance.mjs'
@@ -16,6 +16,7 @@ import {settings,validate,placeItems,isLit,inventory,nextTarget} from '../game/s
 import {takeBook,checkExit,finish,task,cancel,drain,spill,powerStage} from './tasks.mjs'
 import {movePlayer} from '../game/sim/move.mjs'
 
+const stalking={...pacing,safe:18,cooldown:26}
 const position=p=>({x:p.x,z:p.z})
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const code=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('')
@@ -25,8 +26,8 @@ function decode(m,round){
   if(!Array.isArray(m)||m.length!==9||m[0]!==round||!m.every(Number.isFinite))return
   const [,seq,a,b,yaw,pitch,crouch,light,flags]=m
   if(!Number.isSafeInteger(seq)||seq<1||seq>0xffffffff||Math.abs(a)>1||Math.abs(b)>1||
-    Math.abs(pitch)>1.5||Math.abs(yaw)>Math.PI+.001||!Number.isInteger(flags)||flags<0||flags>127||![crouch,light].every(v=>v===0||v===1))return
-  return {seq,a,b,yaw,pitch,crouched:!!crouch,light:!!light,hold:!!(flags&16),swap:!!(flags&32),slot:flags&64?1:0,noise:flags&1,sprint:!!(flags&2),item:flags&8?'throw':flags&4?'pickup':null}
+    Math.abs(pitch)>1.5||Math.abs(yaw)>Math.PI+.001||!Number.isInteger(flags)||flags<0||flags>255||![crouch,light].every(v=>v===0||v===1))return
+  return {seq,a,b,yaw,pitch,crouched:!!crouch,light:!!light,hold:!!(flags&16),swap:!!(flags&32),slot:flags&64?1:0,noise:flags&1,sprint:!!(flags&2),item:flags&128?'drop':flags&8?'throw':flags&4?'pickup':null}
 }
 
 export class MillRoom extends Room {
@@ -172,7 +173,13 @@ export class MillRoom extends Room {
     s.ending='';s.dark=0;s.furnaceOpen=false;this.burner=null;this.force=false
     s.paused=false;s.fuses=s.stage=0;s.carrier=''
     s.dawn=(this.rules.dawnHour+(this.rules.dawnHour<=this.clockSettings.startHour?24:0))*3600
-    this.night=createNight(this.world,routes(this.world,resolveRun(ids.filter(id=>id!=='echo'))),this.clockSettings)
+    const roster=routes(this.world,resolveRun(ids.filter(id=>id!=='echo')),!this.rules.ghosts)
+    if(!this.rules.ghosts){
+      const greta=roster[0]
+      greta.vision={...greta.vision,angle:95,range:7.5}
+      greta.movement.walk=1.12
+    }
+    this.night=createNight(this.world,roster,this.clockSettings)
     this.can={...newCan(),...this.world.can};this.deferred=[]
     for(const g of this.night.state.ghosts)if(!s.ghosts.has(g.config.id))s.ghosts.set(g.config.id,new Ghost())
     for(const [id,p] of s.players){
@@ -260,7 +267,7 @@ export class MillRoom extends Room {
       identify(p,track,extra,this.world)
     }
     if(!s.paused&&players.length){
-      const result=direct(this.director,this.night.state.ghosts.some(g=>g.active&&g.state==='Hunt'))
+      const result=direct(this.director,this.night.state.ghosts.some(g=>g.active&&g.state==='Hunt'),this.rules.ghosts?undefined:stalking)
       s.tension=Math.round(this.director.tension)
       const p=players.reduce((a,b)=>s.players.get(a.id).battery<s.players.get(b.id).battery?a:b)
       if(result==='rattle'&&!nudge(this.world,this.night.state.ghosts,p))this.broadcast('event',{type:'rattle',x:p.x+2,z:p.z-3})

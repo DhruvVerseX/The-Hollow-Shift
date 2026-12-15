@@ -99,7 +99,8 @@ test('two actual clients join, move, make noise, get seen, reconnect and restart
   assert.ok(listener())
   const echoed=[]
   b.onMessage('event',e=>echoed.push(e))
-  b.send('input',[2,1,0,0,0,0,0,1,4])
+  const dx=b.state.can.x-other().x,dz=b.state.can.z-other().z
+  b.send('input',[2,1,0,0,Math.atan2(dx,dz),Math.atan2(1.52,Math.hypot(dx,dz)),0,1,4])
   await until(()=>a.state.can.holder===id)
   await until(()=>a.state.seconds>=22*3600+74,8000)
   b.send('input',[2,2,0,0,0,0,0,1,8])

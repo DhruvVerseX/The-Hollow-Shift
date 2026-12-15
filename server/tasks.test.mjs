@@ -112,7 +112,7 @@ async function warp(c){
   await until(()=>me(c).warp>n)
 }
 function input(c,flags){
-  c.send('input',[1,c.seq=(c.seq??0)+1,0,0,me(c).yaw,0,0,0,flags])
+  c.send('input',[1,c.seq=(c.seq??0)+1,0,0,me(c).yaw,me(c).pitch,0,0,flags])
 }
 async function searchAndTake(c,observer){
   await warp(c);input(c,4)

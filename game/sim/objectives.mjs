@@ -55,6 +55,12 @@ export function inventory(items,can,id){
   if(can.holder===id)pack.push({...can,kind:'can',id:'can'})
   return pack
 }
+// Use the same handle and tray coordinates for interaction and drawing.
+export function tray(world,i,opened=i.storage===2){
+  const side=Math.sign(i.x-roomAt(world,i).x)
+  return {side,x:i.x+side*(opened?.175:.35),z:i.z,y:.91}
+}
+
 export function interact(world,p,items,can,id,count,slot){
   const bag=inventory(items,can,id)
   const has=kind=>bag.find(i=>i.kind===kind)
@@ -69,10 +75,22 @@ export function interact(world,p,items,can,id,count,slot){
   }
   if(count===(world.required??normal.fuses)&&!items.some(i=>i.kind==='ledger')&&near(world.ledger)&&bag.length<2)
     return {act:'ledger',label:'E · Take Shift Ledger'}
-  const candidates=items.filter(i=>!i.holder&&near(i))
-  if(!can.holder&&!can.flight&&!can.airborne&&near(can))candidates.push({...can,kind:'can',id:'can'})
-  const score=i=>distance(p,i)-Math.cos(facing(p,i)-p.yaw)
-  const item=candidates.sort((a,b)=>score(a)-score(b))[0]
+  const candidates=items.filter(i=>!i.holder)
+  if(!can.holder&&!can.flight&&!can.airborne)candidates.push({...can,kind:'can',id:'can'})
+  let item,best=Infinity
+  for(const i of candidates){
+    const target=i.storage?tray(world,i):i
+    const range=distance(p,target)
+    if(range>1.85||!clear(world,p,target))continue
+    const down=(p.crouched?.86:1.64)-(target.y??.12)
+    const pitch=p.pitch??Math.atan2(down,range)
+    const along=range*Math.cos(facing(p,target)-p.yaw)*Math.cos(pitch)+down*Math.sin(pitch)
+    const error=Math.sqrt(Math.max(0,range*range+down*down-along*along))
+    const tolerance=(i.storage?.32:.19)+.12*along
+    if(along<=0||error>tolerance)continue
+    const score=error+.06*along
+    if(score<best){item=i;best=score}
+  }
   if(item?.storage===1)return {act:'search',item,label:'E · Search '+(roomAt(world,item).id==='break'?'locker':'drawer')}
   if(item&&bag.length<2)return {act:'pickup',item,label:'E · Pick up '+names[item.kind]}
   const door=world.doors.find(d=>facingTarget(d,2.05)&&Math.abs(p.x-d.x)<1.25&&clear({blocks:world.walls},p,d))
@@ -84,8 +102,7 @@ export function interact(world,p,items,can,id,count,slot){
     return {act:'door',door,label:door.value===SEALED?'E · Force sealed shutter':door.value>JAMMED?doorLabel(door.value):
       'E · '+(door.value===OPEN?'Close':door.value===JAMMED?'Force jammed door':'Open')}
   }
-  const drop=bag[slot]??bag[0]
-  if(drop)return {act:'drop',item:drop,label:(item?'Full · ':'')+'E · Drop '+names[drop.kind]}
+  if(item)return {act:'full',label:'Pack full · Drop an item first'}
 }
 
 export function nextTarget(world,items,bag,count){
