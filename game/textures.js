@@ -153,5 +153,5 @@ export function surfaces(scene){
       return [blue*.42+red,blue*.76+red*.24,blue+red*.06]
     })
   }
-  return {concrete,rust,night,floor,glass,forest,beam,spill}
+  return {brick:materialSet("brick_wall_001"),tile:materialSet("worn_tile_floor"),concrete,rust,night,floor,glass,forest,beam,spill}
 }

@@ -135,12 +135,12 @@ export function millGeometry(scene,kit){
     groups.set(ground.material,[ground])
     if(r!==yard)box(wall,0,h+.1,l/2,w,.2,l)
     for(const side of [-1,1]){
-      box(wall,side*(w/2-.06),h/2,l/2,.12,h,l)
+      box(kit.brick,side*(w/2-.06),h/2,l/2,.12,h,l)
       box(base,side*(w/2-.13),.58,l/2,.06,1.16,l)
       box(iron,side*1.28,h-.33,l/2,.08,.1,l)
       box(ink,side*1.12,.004,l/2,.04,.006,l)
     }
-    for(const z of [0,l])endWall(box,wall,r,z,!z||r.ports.north!==undefined)
+    for(const z of [0,l])endWall(box,kit.brick,r,z,!z||r.ports.north!==undefined)
     for(let z=2;r!==yard&&z<l;z+=4){
       box(wall,0,h-.12,z,w,.24,.32)
       box(black,0,h-.29,z,1.8,.15,.4)
@@ -206,7 +206,7 @@ export function millGeometry(scene,kit){
     aim.set(here.x,Math.min(4,here.height-.54),here.z+Math.max(2,Math.min(here.length-2,p.z-here.z)))
     powerLight.position.addInPlaceFromFloats((aim.x-powerLight.position.x)*blend,
       (aim.y-powerLight.position.y)*blend,(aim.z-powerLight.position.z)*blend)
-    powerLight.intensity+=((litHere?27:0)-powerLight.intensity)*blend
+    powerLight.intensity+=((litHere?27:here.id==='hall'?0:6)-powerLight.intensity)*blend
     const key=here.id+' '+world.dark+' '+world.doors.map(d=>d.value).join(',')
     if(world===last&&key===signature)return false
     signature=key

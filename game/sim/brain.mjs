@@ -77,7 +77,11 @@ export function updateGhost(g,world,events){
   g.seen=!!player
   g.target=player?.id??''
   player??=crew[0]
-  const sound=world.elapsed<(c.investigationGrace??0)?undefined:listen(g,sounds,map)
+  let sound=world.elapsed<(c.investigationGrace??0)?undefined:listen(g,sounds,map)
+  // The ledger gives away its carrier once per second, even across rooms.
+  if(signals.single&&ledger?.holder&&Math.floor(world.elapsed)!==Math.floor(world.elapsed-DT)){
+    sound={...ledger,source:ledger.holder,kind:'ledger'}
+  }
   g.heard=!!sound
   if(hearing.memory){
     // Sight can confirm a recent sound, but never starts an investigation.

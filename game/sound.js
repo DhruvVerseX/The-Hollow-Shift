@@ -1,44 +1,24 @@
+import {mixer} from './mix'
 import {preferences} from './settings'
 // Short synthesized strikes. Audio is only initialized by a player gesture.
 export function millAudio(){
-  let ctx,noise,motor,master,music,effects
+  let ctx,noise,bus,master,music,effects
   function mix(){
     if(!ctx)return
     for(const [name,node] of Object.entries({master,music,effects}))
       node.gain.setTargetAtTime(preferences[name]/100,ctx.currentTime,.015)
   }
   window.addEventListener('volume-change',mix)
-  function hum(on){
-    if(!ctx)return
-    if(!on&&motor){motor.stop();motor.disconnect();motor=null}
-    if(on&&!motor){
-      motor=ctx.createOscillator()
-      motor.type='triangle';motor.frequency.value=59
-      const gain=ctx.createGain();gain.gain.value=.028
-      motor.connect(gain).connect(music);motor.start()
-    }
-  }
-  let bass,level
-  function drone(g,camera){
-    if(!ctx)return
-    if(!g){
-      if(bass){bass.stop();bass.disconnect();bass=null}
-      return
-    }
-    if(!bass){
-      bass=ctx.createOscillator();bass.type='triangle';bass.frequency.value=44
-      level=ctx.createGain();level.gain.value=0
-      bass.connect(level).connect(music);bass.start()
-    }
-    const d=Math.hypot(g.x-camera.position.x,g.z-camera.position.z)
-    level.gain.setTargetAtTime(.105/(1+(d/9)**2),ctx.currentTime,.14)
+  function bed(room,hunt,power,chief,camera){
+    const d=chief?Math.hypot(chief.x-camera.position.x,chief.z-camera.position.z):Infinity
+    bus?.bed(room,hunt,power,.105/(1+(d/9)**2))
   }
   function enable(){
     if(!window.AudioContext)return
     if(!ctx){
       ctx=new AudioContext()
       master=ctx.createGain();music=ctx.createGain();effects=ctx.createGain()
-      master.connect(ctx.destination);music.connect(master);effects.connect(master)
+      bus=mixer(ctx,master,music);music.connect(master);effects.connect(master)
       mix()
       noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.2),ctx.sampleRate)
       const data=noise.getChannelData(0)
@@ -76,7 +56,8 @@ export function millAudio(){
       source.start(start);source.stop(start+length)
     }
     const kind=event.kind??event.type
-    if(event.copy)hit(.035,2750,.155,.18,true)
+    if(event.copy&&!bus.sample('static',out))hit(.035,2750,.155,.18,true)
+    if(bus.sample(kind,out))return
     if(kind==='radio'){
       hit(0,1420,.06,.081);hit(.065,975,.042,.15);hit(.02,1540,.09,.15,true)
     }else if(kind==='drip'||kind==='splash'){
@@ -135,8 +116,7 @@ export function millAudio(){
     if(!ctx)return false
     const id=request
     try{
-      const data=await fetch('/tapes/'+night+'.wav')
-      const buffer=await ctx.decodeAudioData(await data.arrayBuffer())
+      const buffer=bus.clips.get('tape-'+night)??await ctx.decodeAudioData(await (await fetch('/tapes/'+night+'.wav')).arrayBuffer())
       if(id!==request)return true
       tape=ctx.createBufferSource()
       tape.buffer=buffer;tape.playbackRate.value=.96
@@ -148,5 +128,5 @@ export function millAudio(){
       return true
     }catch{return false}
   }
-  return {enable,play,hum,drone,cassette,eject}
+  return {enable,play,bed,cassette,eject}
 }

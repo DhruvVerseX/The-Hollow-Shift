@@ -1,11 +1,11 @@
 import {journal} from './journal'
 import {water} from './water'
-import {wetAt} from './sim/world.mjs'
+import {wetAt,roomAt} from './sim/world.mjs'
 import {multiplayer} from './network'
 import {controls} from './input'
 import {millAudio} from './sound'
 import {drawDebug,clockText} from './debug'
-import {walter} from './walter'
+import {apparition} from './figures'
 import {MeshBuilder,StandardMaterial,Color3} from './babylon'
 import {supplies} from './supplies'
 import {spawn} from './sim/layout.mjs'
@@ -29,13 +29,13 @@ function canModel(scene){
 }
 
 export function shift(canvas,cam,lamp,scene,mill,invalidate){
-  const props=supplies(scene,mill),audio=millAudio(),models={'punch-in':walter(scene),listener:walter(scene,true)}
+  const props=supplies(scene,mill,cam),audio=millAudio(),greta=apparition(scene,cam,mill)
   const $=id=>document.getElementById(id)
   const radar=$('radar'),kit=$('kit'),can=canModel(scene),meter=kit.querySelector('meter')
-  let sounds=[],lastTap=-Infinity,debugTime=0
+  let sounds=[],debugTime=0
   const files=journal(scene,mill,audio,()=>actions.tool('read'))
   const runoff=water(scene,mill),radio=$('comms'),dial=$('dial')
-  const warnings={'punch-in':'Clock punches after closing.',listener:'Keep the aisles quiet.',echo:'Intercom repeats calls. Verify codes.',dyer:'Green runoff moves. Stay on grating.'}
+  const warnings={'punch-in':'Clock punches after closing.',listener:'Greta hears you. Search marked drawers quietly.',echo:'Intercom repeats calls. Verify codes.',dyer:'Green runoff moves. Stay on grating.'}
   let briefUntil=0,transmissions=[]
   const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
   function signals(view,dt,now){
@@ -66,19 +66,20 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   function hide(){
     files.hide()
     radio.hidden=true;dial.hidden=true;runoff.hide();transmissions=[]
-    props.hide();audio.hum(false);audio.drone();lamp.intensity=420
+    props.hide();audio.bed();lamp.intensity=420
     can.setEnabled(false);kit.hidden=true
-    for(const draw of Object.values(models))draw({active:false},0)
+    greta.hide()
   }
   function render(view,dt){
     const now=performance.now()
     if(mill.show(view.world,cam.position,view.stage,dt))invalidate()
     signals(view,dt,now)
-    if(!models.dyer&&view.ghosts.some(g=>g.config.id==='dyer'&&g.active))models.dyer=walter(scene,false,false,true)
     const foreman=view.ghosts.find(g=>g.config.id==='foreman')
-    if(foreman&&!models.foreman)models.foreman=walter(scene,false,true)
-    audio.drone(view.paused||view.phase!=='running'?null:foreman,cam)
-    for(const g of view.ghosts)models[g.config.id]?.(mill.inView(g)?g:{active:false},dt,(now-lastTap)/1000)
+    const live=view.phase==='running'
+    audio.bed(live&&roomAt(view.world,cam.position)?.id,
+      live&&!view.paused&&view.ghosts.some(g=>g.state==='Hunt'),live&&view.stage>0,
+      live&&!view.paused&&foreman,cam)
+    greta.draw(view,dt,now)
     const {can:item,player,localId}=view
     can.setEnabled(!item.holder&&mill.inView(item))
     can.position.set(item.x,item.y,item.z)
@@ -90,7 +91,6 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     const held=item.holder===localId
     $('toss').hidden=!held
     props.draw(view,actions.slot)
-    audio.hum(view.stage>0&&view.phase==='running')
     if(player.battery===0){lamp.setEnabled(false);$('lamp').setAttribute('aria-pressed','false')}
     lamp.intensity=view.ending==='burn'?0:player.battery<=20&&Math.sin(now*.022)+Math.sin(now*.041)>1.48?72:420
     debugTime-=dt
@@ -111,7 +111,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
       document.body.classList.remove('lost')
       radar.hidden=true
     },
-    clear(){sounds=[];lastTap=-Infinity;hide()},
+    clear(){sounds=[];hide()},
     brief(roster){
       briefUntil=performance.now()+12000
       write($('briefing'),['Shift notice',...roster.split(',').map(id=>warnings[id]).filter(Boolean)].join('\n'))
@@ -127,8 +127,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
         transmissions=transmissions.slice(-3)
         if(event.type==='reserve')return
       }
-      if(event.type==='tap')lastTap=performance.now()
-      else{
+      if(event.type!=='tap'){
         sounds.push({...event,start:performance.now()})
         if(sounds.length>32)sounds.shift()
       }

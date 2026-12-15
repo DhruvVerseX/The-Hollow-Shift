@@ -1,5 +1,6 @@
+import {hands} from './hands'
 import {MeshBuilder,StandardMaterial,Color3} from './babylon'
-import {inventory,interact,names} from './sim/objectives.mjs'
+import {inventory,interact,names,placeItems} from './sim/objectives.mjs'
 import {roomAt} from './sim/world.mjs'
 import {texture} from './textures'
 
@@ -7,7 +8,7 @@ const $=id=>document.getElementById(id)
 function text(id,value){
   if($(id).textContent!==value)$(id).textContent=value
 }
-export function supplies(scene,mill){
+export function supplies(scene,mill,cam){
   const material=(name,r,g,b)=>{
     const m=new StandardMaterial(name,scene)
     m.disableLighting=true;m.emissiveColor=new Color3(r,g,b)
@@ -67,9 +68,22 @@ export function supplies(scene,mill){
       part(bronze,.05,.057,.102,k,.13,0,.045)
       return k
     }
-    if(kind==='fuse'){
-      const f=part(glass,.115,.25,.115)
-      for(const side of [-1,1])part(steel,.145,.061,.145,f,0,.13*side)
+    if(kind==='can'||kind==='fuse'){
+      const can=kind==='can'
+      const f=MeshBuilder.CreateCylinder(kind,{diameter:can?.146:.096,height:.24},scene)
+      f.material=can?cover:glass
+      if(!can){
+        for(const y of [-.083,.083]){
+          const ring=MeshBuilder.CreateCylinder('contact',{diameter:.108,height:.012},scene)
+          ring.parent=f;ring.position.y=y;ring.material=bronze
+        }
+        label('250 V',.084,.03,f,0,0,-.049)
+        label('250 V',.084,.03,f,0,0,.049).rotation.y=Math.PI
+      }
+      for(const side of [-1,1]){
+        const cap=MeshBuilder.CreateCylinder('rim',{diameter:can?.155:.11,height:can?.018:.057},scene)
+        cap.parent=f;cap.position.y=side*.116;cap.material=steel
+      }
       return f
     }
     const b=part(red,.19,.21,.143)
@@ -77,7 +91,37 @@ export function supplies(scene,mill){
     for(const x of [-.05,.05])part(steel,.043,.039,.05,b,x,.155)
     return b
   }
+  const rig=hands(scene,cam,build)
+  const drawers=new Map()
+  let run
+  function storage(view){
+    if(run!==view.run){
+      run=view.run
+      for(const d of drawers.values())d.front.dispose()
+      drawers.clear()
+      for(const i of placeItems(view.world)){
+        const r=roomAt(view.world,i),side=Math.sign(i.x-r.x)
+        const front=part(steel,.065,.153,.56)
+        front.position.set(i.x+side*.43,.893,i.z)
+        part(steel,.49,.028,.522,front,side*.238,-.06)
+        for(const s of [-1,1])part(dark,.49,.11,.023,front,side*.238,-.01,s*.254)
+        part(bronze,.05,.029,.233,front,-side*.078,.033)
+        for(const s of [-1,1])part(steel,.073,.031,.03,front,-side*.05,.033,s*.1)
+        part(page,.008,.059,.164,front,-side*.035,-.03)
+        for(let j=0;j<3;j++)part(cover,.009,.039,.018,front,-side*.04,-.03,.04*(j-1)).rotation.x=.25
+        drawers.set(i.id,{front,side,x:front.position.x,open:0})
+      }
+    }
+    for(const [id,d] of drawers){
+      const i=view.items.find(item=>item.id===id)
+      d.front.setEnabled(mill.inView(d.front.position))
+      if(i?.storage!==1)d.open=Math.min(1,d.open+scene.getEngine().getDeltaTime()*.0036)
+      d.front.position.x=d.x-d.side*.52*(1-(1-d.open)**3)
+    }
+  }
   function hide(){
+    rig.hide()
+    for(const d of drawers.values())d.front.setEnabled(false)
     gate.setEnabled(false);hatch.setEnabled(false);panel.setEnabled(false);book.setEnabled(false)
     for(const m of meshes.values())m.setEnabled(false)
     $('mission').hidden=true
@@ -85,6 +129,7 @@ export function supplies(scene,mill){
   hide()
   return {hide,draw(view,slot){
     const {world,player,players,localId,items,can,fuses,dawn,seconds}=view
+    storage(view)
     panel.position.set(world.panel.x,1.49,world.panel.z)
     panel.setEnabled(mill.inView(world.panel))
     sockets.forEach((m,i)=>m.material=i>=world.required?dark:i<fuses?glass:red)
@@ -99,11 +144,17 @@ export function supplies(scene,mill){
     for(const i of items){
       const carrier=i.holder&&players[i.holder]
       const show=(!i.holder||(i.kind==='fuse'||i.kind==='ledger')&&i.holder!==localId&&carrier)&&mill.inView(carrier||i)
-      if(!show){meshes.get(i.id)?.setEnabled(false);continue}
+      const drawer=i.storage?drawers.get(i.id):null
+      if(!show||drawer?.open<.42){meshes.get(i.id)?.setEnabled(false);continue}
       if(!meshes.has(i.id))meshes.set(i.id,build(i.kind))
       const m=meshes.get(i.id)
       m.setEnabled(true)
-      if(carrier){
+      m.rotation.set(0,0,0)
+      if(drawer){
+        m.position.set(drawer.front.position.x+drawer.side*.265,i.kind==='key'?.875:i.kind==='fuse'?.903:.92,i.z)
+        m.rotation.y=i.kind==='key'?Math.PI/2:0
+        m.rotation.x=i.kind==='fuse'?Math.PI/2:0
+      }else if(carrier){
         const a=carrier.yaw
         m.position.set(carrier.x-.27*Math.cos(a)-.14*Math.sin(a),carrier.crouched?.58:1.24,
           carrier.z+.27*Math.sin(a)-.14*Math.cos(a))
@@ -114,8 +165,9 @@ export function supplies(scene,mill){
     const goal=ledger?(ledger.holder===localId?'Burn at furnace or carry out':ledger.holder?'Escort the carrier':'Recover the dropped ledger'):fuses<world.required?'Restore power · '+fuses+'/'+world.required+' fuses':inWing?'Take the ledger':'Find the Records Wing'
     text('goal',goal)
     const minutes=Math.max(0,Math.ceil((dawn-seconds)/60))
-    text('remaining',Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'m until dawn'+(view.paused?' · Ghosts stopped':''))
+    text('remaining',Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'m until dawn'+(view.paused?' · Ghost stopped':''))
     const bag=inventory(items,can,localId)
+    rig.draw(player,bag[slot]??bag[0])
     for(let i=0;i<2;i++){
       text('slot'+i,(i+1)+' · '+(names[bag[i]?.kind]??'Empty'))
       $('slot'+i).setAttribute('aria-pressed',String(i===(bag[slot]?slot:0)))

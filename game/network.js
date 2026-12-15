@@ -23,7 +23,7 @@ const farewell={
 function epilogue(s){
   if(s.ending==='leave')return 'By noon only the clock tower remains. The paper calls it a walkout again. Nobody prints the names.'
   if(s.ending==='take')return 'The broker leaves cash under the gate. At ten that night the carrier wakes to the sound of a time clock. A new line in the ledger bears their name.'
-  return ['The Hollow are released. For the first time, each voice answers only once.',...s.roster.split(',').concat('foreman').map(id=>farewell[id])].join('\n')
+  return ['The Hollow are released. For the first time, each voice answers only once.',...s.roster.split(',').map(id=>farewell[id])].join('\n')
 }
 function recordEnding(id){
   try{
@@ -95,7 +95,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     if(renderedLabel===key)return
     renderedLabel=key
     $('freeze').disabled=!host()||dead
-    $('freeze').textContent=s.paused?(host()?'Resume ghosts':'Ghosts stopped'):(host()?'Stop ghosts':'Ghosts active')
+    $('freeze').textContent=s.paused?(host()?'Resume ghost':'Ghost stopped'):(host()?'Stop ghost':'Ghost active')
     team.querySelector('span').textContent=label+' · '+count+' present'
     const ending=endings[s.ending]
     caught.querySelector('small').textContent=ending?recordEnding(s.ending):'Greywater Mill · Timekeeping'
@@ -204,7 +204,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     showMessage('Connecting…')
     try{
       const params=new URLSearchParams(location.search)
-      const next=await (solo?client.create('solo',{difficulty:preferences.difficulty,seed:params.has('seed')?Number(params.get('seed')):undefined,clock:Number(params.get('clock')),ghosts:params.get('ghosts')?.split(',')}):
+      const next=await (solo?client.create('solo',{difficulty:preferences.difficulty,seed:params.has('seed')?Number(params.get('seed')):undefined,clock:Number(params.get('clock'))}):
         code?client.joinById(code):client.create('mill',{difficulty:preferences.difficulty}))
       if(epoch!==key){next.leave();return}
       attach(next)

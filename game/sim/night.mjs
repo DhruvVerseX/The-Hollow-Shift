@@ -30,7 +30,7 @@ export function createNight(map,configs,clock){
     const hour=Math.floor(state.seconds/3600)
     const bell=hour>Math.floor(previous/3600)
     if(bell)events.push({type:'bell'})
-    if(ledger?.kind==='ledger'&&!summoned){
+    if(!signals.single&&ledger?.kind==='ledger'&&!summoned){
       pendingWarning??=warning(map,ghosts,ledger,clock.pressure)
       if(!paused||signals.force){
         const config=advanceWarning(map,pendingWarning,ghosts,events,signals.force)

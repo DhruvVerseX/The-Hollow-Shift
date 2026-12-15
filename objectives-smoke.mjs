@@ -13,6 +13,11 @@ const check=(selector,text)=>page.locator(selector).filter({hasText:text}).waitF
 const snap=name=>page.screenshot({path:'test-results/'+name+'.jpg'})
 async function warp(label){
   await press('t')
+  if(label==='Pick up Fuse'||label==='Office key'){
+    await check('#useCan','Search')
+    await press('e')
+    await wait(350)
+  }
   await check('#useCan',label)
   await wait(200)
 }
@@ -35,7 +40,7 @@ try{
   if(!await page.evaluate(()=>localStorage.getItem('greywater.settings.v1')))await page.click('#acknowledge')
   await page.waitForSelector('canvas[data-ready=true]')
   await press('n');await page.click('#freeze')
-  await check('#freeze','Resume ghosts')
+  await check('#freeze','Resume ghost')
   await press('p');await press('g')
   for(let i=1;i<=3;i++){
     await warp('Pick up Fuse')
@@ -62,7 +67,7 @@ try{
   await warp('Take Shift Ledger')
   await snap('ledger')
   await press('e');await check('#pack','Ledger')
-  await press('h');await check('#freeze','Stop ghosts')
+  await press('h');await check('#freeze','Stop ghost')
   await wait(5600)
   await snap('warning')
   await press('k');await check('#useCan','Open furnace')
@@ -72,7 +77,7 @@ try{
   await wait(1100);await snap('fire')
   await page.keyboard.up('e')
   await wait(350);assert.ok(await page.isHidden('#work'))
-  await press('h');await check('#freeze','Resume ghosts')
+  await press('h');await check('#freeze','Resume ghost')
   await measure('Boiler')
   await page.keyboard.down('e')
   await page.locator('#caught h2').filter({hasText:'Burn it'}).waitFor({timeout:11500})
@@ -80,12 +85,12 @@ try{
   async function restart(){
     await wait(800)
     await press('r');await page.waitForSelector('#caught',{state:'hidden'})
-    await check('#freeze','Stop ghosts')
+    await check('#freeze','Stop ghost')
   }
   await wait(750);await snap('burn')
   for(const carry of [false,true]){
     await restart()
-    await press('h');await check('#freeze','Resume ghosts')
+    await press('h');await check('#freeze','Resume ghost')
     if(carry){
       await press('j');await check('#pack','Ledger')
     }

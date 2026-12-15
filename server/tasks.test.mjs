@@ -114,13 +114,18 @@ async function warp(c){
 function input(c,flags){
   c.send('input',[1,c.seq=(c.seq??0)+1,0,0,me(c).yaw,0,0,0,flags])
 }
+async function searchAndTake(c,observer){
+  await warp(c);input(c,4)
+  await until(()=>[...observer.state.items.values()].some(i=>i.storage===2&&!i.holder))
+  input(c,4)
+}
 test('two clients share power, lock stages, ledger and dawn restart',async t=>{
   const [a,b]=await pair(t,{ghosts:[],restartSeconds:1})
   const events=[]
   b.onMessage('playtest',e=>events.push(e))
   b.send('logging',true)
   for(let i=1;i<=3;i++){
-    await warp(a);input(a,4)
+    await searchAndTake(a,b)
     await until(()=>[...b.state.items.values()].some(item=>item.kind==='fuse'&&item.holder===a.sessionId))
     await warp(a)
     for(let j=0;j<60;j++){input(a,16);await wait(52)}
@@ -129,7 +134,7 @@ test('two clients share power, lock stages, ledger and dawn restart',async t=>{
   }
   assert.deepEqual(events.filter(e=>e.type==='fuse_inserted').map(e=>e.count),[1,2,3])
   await until(()=>b.state.doors.get('4')===CLOSED&&b.state.stage>=1)
-  await warp(b);input(b,4)
+  await searchAndTake(b,a)
   await until(()=>[...a.state.items.values()].some(i=>i.kind==='key'&&i.holder===b.sessionId))
   for(const [door,value] of [['4',1],['office',0],['office',1]]){
     await warp(b);input(b,4)
@@ -162,7 +167,7 @@ test('shared exit outcomes require the book holder at the gate if someone carrie
 })
 test('a teammate draws Greta while the carrier burns the book under live Foreman pressure',async t=>{
   const [a,b]=await pair(t,{ghosts:['listener']})
-  await warp(a);input(a,4)
+  await searchAndTake(a,b)
   await until(()=>[...a.state.items.values()].some(i=>i.holder===a.sessionId))
   await warp(b)
   a.send('debug','boiler')
@@ -201,7 +206,7 @@ test('only the host can pause both ghosts, time keeps running, resume restores m
 })
 test('one player carries a fuse while Greta investigates their teammate',async t=>{
   const [a,b]=await pair(t,{ghosts:['listener']})
-  await warp(a);input(a,4)
+  await searchAndTake(a,b)
   await until(()=>[...b.state.items.values()].some(i=>i.holder===a.sessionId))
   await warp(b)
   await until(()=>b.state.seconds>=79274,7500)
@@ -219,8 +224,10 @@ test('shared difficulty and private timestamped playtest events',async t=>{
   b.onMessage('playtest',e=>other.push(e))
   a.send('logging',true)
   a.send('debug','spawn')
-  await until(()=>log.some(e=>e.type==='foreman_spawn'))
-  assert.deepEqual(log.map(e=>e.type),['logging_started','ledger_taken','foreman_spawn'])
+  await until(()=>log.some(e=>e.type==='ledger_taken'))
+  await until(()=>b.state.ghosts.get('listener').target===a.sessionId)
+  assert.deepEqual([...b.state.ghosts.keys()],['listener'])
+  assert.deepEqual(log.map(e=>e.type),['logging_started','ledger_taken'])
   assert.ok(log.every(e=>e.players===2&&e.seed===1994&&e.elapsed>=0&&e.clock>=79200))
   assert.equal(other.length,0)
 })

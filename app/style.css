@@ -124,3 +124,7 @@ input{width:54px}
 #journal h3{margin:0}
 #playTape{color:#fff}
 #caught p{white-space:pre-line}
+
+.lost.seized #caught{visibility:hidden;opacity:0;transition:none}
+.seized main > :not(#view){visibility:hidden!important}
+.seized #view{filter:contrast(1.1) saturate(.4) brightness(1.35)}

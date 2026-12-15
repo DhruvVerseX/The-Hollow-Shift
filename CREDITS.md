@@ -1,6 +1,6 @@
 # Weaving Hall assets
 
-All seven downloaded files are from [Poly Haven](https://polyhaven.com/license) under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). They are included unchanged in `public/assets/`. To restore a file, download it from the links below into that directory and keep its filename. No external requests are needed during play.
+The original seven environment files are from [Poly Haven](https://polyhaven.com/license) under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). They are included unchanged in `public/assets/`. To restore a file, download it from the links below into that directory and keep its filename. No external requests are needed during play.
 
 ## [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) by Rob Tuytel · CC0 1.0
 
@@ -43,3 +43,19 @@ Records Wing furniture, the ledger, electrical panel, inventory props and labels
 ## Milestone 6
 
 The Foreman, furnace, steam pipes, generator, gatehouse, yard and gate are original procedural geometry. Materials reuse the CC0 concrete and metal above. The yard uses the same generated forest artwork as the Hall, sampled before the glass damage is painted. The bell, boot strikes, relay trips, drone and fire use original Web Audio synthesis. No external recordings are bundled.
+
+## Final build audio and models
+
+The new dye vats, valves, character variants, papers, deck, particle artwork and journal text are project-created. The Web Audio effects, ambient tones and musical layers are synthesized in this project. See the [sound inventory](public/audio/MANIFEST.md).
+
+- **Review before publishing** — the six WAV previews in public/tapes use Microsoft Zira Desktop via Windows SAPI on original fictional scripts. These previews are not marked CC0. Replace them with cleared recordings or confirm redistribution rights first.
+- **Mixkit has a separate license.** No Mixkit recordings ship with this build. Review the [Mixkit sound effects terms](https://mixkit.co/license/) before importing suggestions from playtest guides. Credit authors whenever their license requires it.
+- Babylon.js is Apache-2.0. Next.js, React and Colyseus are MIT. Preserve the relevant package notices with distribution.
+
+## Mill visual update · CC0 1.0
+
+- [Ghost Woman in White Dress](https://mint.gg/free-3d-models/ghost-woman-in-white-dress) from Mint, stored as `greta.glb`.
+- [Miner with Headlamp](https://mint.gg/free-3d-models/miner-with-headlamp) from Mint, stored as `miner.glb`.
+- [Brick Wall 001](https://polyhaven.com/a/brick_wall_001) and [Worn Tile Floor](https://polyhaven.com/a/worn_tile_floor) from Poly Haven. Each uses the 1K diffuse, ARM and OpenGL normal maps. The brick diffuse file uses the local `_diff` suffix.
+
+The game animates both character meshes at runtime. All visual assets are served from `public/assets/`.

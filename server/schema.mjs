@@ -13,7 +13,7 @@ defineTypes(Player,{...pose,impostor:'boolean',code:'string',recorder:'boolean',
 export class Ghost extends Schema {}
 defineTypes(Ghost,{...pose,state:'string',heard:'boolean',seen:'boolean',alert:'uint8',target:'string',travel:'float32'})
 export class Item extends Schema {}
-defineTypes(Item,{id:'string',kind:'string',x:'float32',z:'float32',holder:'string'})
+defineTypes(Item,{storage:'uint8',id:'string',kind:'string',x:'float32',z:'float32',holder:'string'})
 class Can extends Schema {}
 defineTypes(Can,{x:'float32',z:'float32',y:'float32',holder:'string',airborne:'boolean'})
 export class ShiftState extends Schema {

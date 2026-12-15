@@ -20,7 +20,7 @@ export default function Hall() {
     <dialog id="warning" aria-labelledby="warningTitle">
       <div className="place"><i/> Greywater Mill / Safety</div>
       <h2 id="warningTitle">Photosensitivity warning</h2>
-      <p>This game contains flickering lights, sudden changes in brightness and moving grain. These effects may trigger seizures or discomfort. Stop playing if you feel unwell.</p>
+      <p>This game contains flickering lights, sudden changes in brightness and moving grain. There are sudden close-up scares. Your device’s reduced motion setting disables these close-ups. These effects may trigger seizures or discomfort. Stop playing if you feel unwell.</p>
       <button id="acknowledge">Continue</button>
     </dialog>
     <dialog id="settings" aria-labelledby="settingsTitle">
@@ -102,7 +102,7 @@ export default function Hall() {
       <p id="message" role="status"/>
       <button id="back">Back to solo</button>
     </dialog>
-    <div id="team" hidden><span/><button id="freeze">Stop ghosts</button><button id="netToggle">Net · M</button><button id="leave">Leave</button></div>
+    <div id="team" hidden><span/><button id="freeze">Stop ghost</button><button id="netToggle">Net · M</button><button id="leave">Leave</button></div>
     <section id="network" hidden>
       <pre/>
       <label>Latency <input id="delay" type="range" min="0" max="400" step="10" defaultValue="0"/><output>0 ms</output></label>

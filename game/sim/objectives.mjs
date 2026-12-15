@@ -22,7 +22,7 @@ export function placeItems(world){
       let roll=rand()*slots.reduce((n,s)=>n+s[2],0)
       const i=slots.findIndex(s=>(roll-=s[2])<0)
       const [[x,z]]=slots.splice(i,1)
-      items.push({id:kind+'-'+r.id,kind,x:r.x+x,z:r.z+z,holder:''})
+      items.push({id:kind+'-'+r.id,kind,storage:1,x:r.x+x,z:r.z+z,holder:''})
     }
   }
   let remaining=world.required??normal.fuses
@@ -73,6 +73,7 @@ export function interact(world,p,items,can,id,count,slot){
   if(!can.holder&&!can.flight&&!can.airborne&&near(can))candidates.push({...can,kind:'can',id:'can'})
   const score=i=>distance(p,i)-Math.cos(facing(p,i)-p.yaw)
   const item=candidates.sort((a,b)=>score(a)-score(b))[0]
+  if(item?.storage===1)return {act:'search',item,label:'E · Search '+(roomAt(world,item).id==='break'?'locker':'drawer')}
   if(item&&bag.length<2)return {act:'pickup',item,label:'E · Pick up '+names[item.kind]}
   const door=world.doors.find(d=>facingTarget(d,2.05)&&Math.abs(p.x-d.x)<1.25&&clear({blocks:world.walls},p,d))
   if(door){
@@ -92,9 +93,12 @@ export function nextTarget(world,items,bag,count){
   const target=book?(book.holder?world.furnace:book):count<(world.required??normal.fuses)?(bag.some(i=>i.kind==='fuse')?world.panel:items.find(i=>!i.holder&&i.kind==='fuse')):
     items.find(i=>!i.holder&&i.kind==='key')??world.doors.find(d=>d.requires&&d.value!==OPEN)??world.ledger
   if(!target)return
-  for(const [dx,dz] of [[0,-1.2],[-1.2,0],[1.2,0],[0,1.2],[0,-.6],[0,.6]]){
+  const approaches=[[0,-1.2],[-1.2,0],[1.2,0],[0,1.2],[0,-.6],[0,.6]]
+  // Approach drawers from the aisle to avoid aiming through adjacent items.
+  if(target.storage)approaches.unshift([Math.sign(roomAt(world,target).x-target.x)*1.05,0])
+  for(const [dx,dz] of approaches){
     const p={x:target.x+dx,z:target.z+dz}
     if(walkable(world,p,.37)&&clear({blocks:world.walls},p,target))
-      return {...p,yaw:facing(p,target),pitch:target.kind ? .74 : target===world.ledger ? .36 : .1}
+      return {...p,yaw:facing(p,target),pitch:target.storage ? .49 : target.kind ? .74 : target===world.ledger ? .36 : .1}
   }
 }

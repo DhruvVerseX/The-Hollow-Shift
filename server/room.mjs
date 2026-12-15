@@ -1,4 +1,4 @@
-import {joins,identify} from '../game/sim/absent.mjs'
+import {identify} from '../game/sim/absent.mjs'
 import {placeArchive,findPage} from '../game/sim/archive.mjs'
 import {Room} from '@colyseus/core'
 import {randomInt} from 'node:crypto'
@@ -7,7 +7,7 @@ import {createNight} from '../game/sim/night.mjs'
 import {fixedLoop,DT,HZ} from '../game/sim/fixed.mjs'
 import {noise,footfall,newCan,fly} from '../game/sim/noise.mjs'
 import {intercom,ping,messages,words,scan,recorder} from '../game/sim/intercom.mjs'
-import {choose,direct,pool,nudge} from '../game/sim/director.mjs'
+import {direct,nudge} from '../game/sim/director.mjs'
 import {wetAt} from '../game/sim/world.mjs'
 import {resolveRun} from '../game/sim/listener.mjs'
 import {difficultyName,difficulties} from '../game/sim/balance.mjs'
@@ -39,8 +39,6 @@ export class MillRoom extends Room {
       if(Number.isInteger(options.seed)&&options.seed>=0&&options.seed<=0xffffffff)this.rules.seed=options.seed
       const scale=Number(options.clock)
       if(scale>=1&&scale<=40)this.clockSettings.secondsPerSecond=scale
-      const selected=(this.rules.ghosts??[...pool,'absent']).filter(id=>Array.isArray(options.ghosts)&&options.ghosts.includes(id))
-      if(selected.length)this.rules.ghosts=selected
     }
     this.roomId=code()
     this.maxClients=Math.min(4,this.rules.capacity)
@@ -165,8 +163,7 @@ export class MillRoom extends Room {
     s.items.clear()
     for(const item of items)s.items.set(item.id,Object.assign(new Item(),item))
     s.ghosts.clear()
-    const ids=this.rules.ghosts??choose(s.seed,s.difficulty)
-    if(!this.rules.ghosts&&joins(s.seed))ids.push('absent')
+    const ids=this.rules.ghosts??['listener']
     s.roster=ids.join(',')
     this.replay=ids.includes('echo')?intercom(this.world):null
     s.dry=s.tension=0
@@ -253,7 +250,7 @@ export class MillRoom extends Room {
     const book=s.items.get('ledger')
     const ledger=book&&{kind:'ledger',holder:book.holder,...position(book.holder?s.players.get(book.holder):book)}
     const bodies=[...players,...this.night.state.ghosts.filter(g=>g.active),...[...s.items.values()].filter(i=>!i.holder),this.can]
-    const events=this.night.step({players,sounds,ledger,paused:s.paused,signals:{force:this.force,dawn:s.dawn,bodies}})
+    const events=this.night.step({players,sounds,ledger,paused:s.paused,signals:{single:!this.rules.ghosts,force:this.force,dawn:s.dawn,bodies}})
     this.force=false
     this.syncGhost()
     const extra=this.night.state.ghosts.find(g=>g.config.id==='absent')

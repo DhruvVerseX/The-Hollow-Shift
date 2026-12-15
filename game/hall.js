@@ -30,6 +30,7 @@ export function hall(scene){
   }
   const wall=pbr('cement','#a1a5aa',1),iron=pbr('iron','#a4998a',.23,maps.rust),black=pbr('tar','#252829',.095)
   const base=pbr('paint','#375050',.52),paper=pbr('paper','#e8dcc1',2)
+  const brick=pbr('fired brick','#c9c4ba',1.8,maps.brick)
   const glass=lit('windows',new C(.99,1,1),maps.glass)
   const wet={}
   for(const [key,t] of Object.entries(maps.concrete)){
@@ -80,8 +81,8 @@ export function hall(scene){
     const ground=MeshBuilder.CreateGround('wet floor',{width:16,height:32},scene)
     ground.position.z=16;ground.material=slab;ground.receiveShadows=true
     box(wall,0,6.64,16,16,.4,32)
-    for(const z of [0,32])endWall(box,wall,hallChunk,z,true)
-    box(wall,8,3.8,16,.3,7.6,32)
+    for(const z of [0,32])endWall(box,brick,hallChunk,z,true)
+    box(brick,8,3.8,16,.3,7.6,32)
     for(const x of [-8,8])box(base,x,.62,16,.45,1.24,32)
     box(wall,-8,6.95,16,.42,1.4,32)
     for(const z of [.5,31.5])box(wall,-8,3.5,z,.4,7,1)
@@ -218,7 +219,7 @@ export function hall(scene){
   const floors=new Set()
   function floor(r){
     const set={}
-    for(const [key,t] of Object.entries(maps.concrete)){
+    for(const [key,t] of Object.entries(['break','offices','records'].includes(r.id)?maps.tile:maps.concrete)){
       const tile=set[key]=t.clone()
       tile.uScale=r.width/3;tile.vScale=r.length/3
     }
@@ -244,11 +245,11 @@ export function hall(scene){
 
   groups.clear()
   const forest=lit('moonlit yard',new C(.115,.19,.28),maps.forest)
-  const mill=millGeometry(scene,{groups,box,rod,glass:forest,lit,floor,wall,base,black,iron,paper,bulb,casters,buildHall,red})
+  const mill=millGeometry(scene,{groups,box,rod,glass:forest,lit,floor,wall,brick,base,black,iron,paper,bulb,casters,buildHall,red})
   function setDetail(enabled){
     detail=enabled
     mill.detail(enabled)
-    for(const m of [wall,iron,black,base,paper,slab,...floors])m.disableBumpMap=!enabled
+    for(const m of [wall,brick,iron,black,base,paper,slab,...floors])m.disableBumpMap=!enabled
     for(const m of [slab,...floors])m.reflectionTexture=enabled?maps.night:null
 
   }

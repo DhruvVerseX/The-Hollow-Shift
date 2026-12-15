@@ -82,7 +82,10 @@ export function task(room,p,id,b,input,sounds){
   }
   cancel(p)
   if(!input.item)return
-  if(act==='ledger'){
+  if(act==='search'){
+    item.storage=2
+    sounds.push(noise('open',item,id))
+  }else if(act==='ledger'){
     takeBook(room,id)
   }else if(act==='furnace'){
     s.furnaceOpen=world.furnaceOpen=true
@@ -101,6 +104,7 @@ export function task(room,p,id,b,input,sounds){
       if(event)sounds.push(event)
     }else{
       if(act==='pickup'){
+        item.storage=0
         item.holder=id
         if(item.kind==='ledger')room.record?.('ledger_taken',{player:p.slot+1})
       }
