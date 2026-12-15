@@ -230,7 +230,8 @@ export function hall(scene){
   }
   const hallParts=scene.meshes.slice()
   groups.clear()
-  const mill=millGeometry(scene,{groups,box,rod,glass,lit,floor,wall,base,black,iron,paper,bulb,casters,hallParts,red,rays})
+  const forest=lit('moonlit yard',new C(.115,.19,.28),maps.forest)
+  const mill=millGeometry(scene,{groups,box,rod,glass:forest,lit,floor,wall,base,black,iron,paper,bulb,casters,hallParts,red,rays})
   function setDetail(enabled){
     mill.detail(enabled)
     for(const m of [wall,iron,black,base,paper,slab,...floors])m.disableBumpMap=!enabled

@@ -79,6 +79,7 @@ input{width:54px}
 .lost #caught{visibility:visible;opacity:1}
 #caught h2{font:normal clamp(32px,5vw,74px) Georgia,serif;letter-spacing:.08em;margin:18px 0 0;color:#e5ded2}
 #caught small{color:#d88770;letter-spacing:3px}
+#caught p{max-width:min(90vw,52ch);line-height:1.85;margin:20px auto 0;text-wrap:balance}
 #caught button{margin-top:28px;padding:14px 24px}
 @media(pointer:coarse),(max-width:730px){#duck{display:block}#radar{right:50%;transform:translateX(50%);bottom:3%}}
 @media(max-width:1000px){footer{gap:10px;font-size:9px;letter-spacing:1px}footer span{gap:5px}}

@@ -39,3 +39,7 @@ Loading Dock, Break Room & Lockers, Offices, steel shutters, signs, floor lightm
 ## Milestone 5B
 
 Records Wing furniture, the ledger, electrical panel, inventory props and labels are original project work. Room surfaces reuse the CC0 materials above. Generator hum, fuse and battery cues use Web Audio synthesis.
+
+## Milestone 6
+
+The Foreman, furnace, steam pipes, generator, gatehouse, yard and gate are original procedural geometry. Materials reuse the CC0 concrete and metal above. The yard uses the same generated forest artwork as the Hall, sampled before the glass damage is painted. The bell, boot strikes, relay trips, drone and fire use original Web Audio synthesis. No external recordings are bundled.

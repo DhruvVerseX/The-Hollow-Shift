@@ -30,8 +30,10 @@ try{
       socket.on('framereceived',e=>{rx+=e.payload.length})
       socket.on('framesent',e=>{tx+=e.payload.length})
     })
-    const ghosts=process.env.BENCH_GHOSTS||'punch-in,listener'
-    await page.goto('http://127.0.0.1:3000/?clock=30&ghosts='+encodeURIComponent(ghosts))
+    const roster=process.env.BENCH_GHOSTS||'punch-in,listener'
+    const pursue=process.env.BENCH_FOREMAN==='1'
+    const ghosts=roster+(pursue?',foreman':'')
+    await page.goto('http://127.0.0.1:3000/?seed=1994&clock=30&ghosts='+encodeURIComponent(roster))
     await page.waitForFunction(()=>window.renderCount>10,null,{timeout:15000})
     if(stage==='current'||stage==='match')await page.waitForSelector('canvas[data-ready=true]')
     await page.waitForTimeout(2500)
@@ -42,6 +44,14 @@ try{
     for(const tier of ['Low','Medium','High']){
       await page.click('[data-tier='+tier+']')
       if(stage==='current')await page.keyboard.press('r')
+      if(stage==='current'&&pursue){
+        await page.waitForSelector('#team')
+        await page.waitForTimeout(300)
+        await page.keyboard.press('g')
+        await page.keyboard.press('j')
+        await page.locator('#pack').filter({hasText:'Ledger'}).waitFor({timeout:4000})
+        await page.keyboard.press('g')
+      }
       await page.waitForTimeout(stage==='current'?3300:900)
       if(stage==='current')await page.waitForSelector('#team',{timeout:4000})
       rx=tx=0

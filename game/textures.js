@@ -64,6 +64,7 @@ export function surfaces(scene){
     return [blue*.44+red,blue*.78+red*.24,blue+red*.06]
   })
   // One continuous treeline behind six bays. Each opening samples its own slice.
+  let forest
   const glass=texture(scene,'tree line',3072,640,(c,w,h)=>{
     const sky=c.createLinearGradient(0,0,0,h)
     sky.addColorStop(0,'#bceaff');sky.addColorStop(.62,'#bbe6ff');sky.addColorStop(1,'#264356')
@@ -84,6 +85,10 @@ export function surfaces(scene){
         }
       }
     }
+    // Sample the undamaged forest for the open yard, before painting glass.
+    forest=texture(scene,'yard tree line',512,256,(sky,width,height)=>{
+      sky.drawImage(c.canvas,0,0,1280,h,0,0,width,height)
+    })
     for(let x=0;x<w;x+=128)for(let y=0;y<h;y+=128){
       c.save();c.translate(x,y);c.beginPath();c.rect(0,0,128,128);c.clip()
       c.fillStyle='rgba(117,155,171,'+(.08+rand()*.28)+')'
@@ -148,5 +153,5 @@ export function surfaces(scene){
       return [blue*.42+red,blue*.76+red*.24,blue+red*.06]
     })
   }
-  return {concrete,rust,night,floor,glass,beam,spill}
+  return {concrete,rust,night,floor,glass,forest,beam,spill}
 }

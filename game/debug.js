@@ -1,4 +1,4 @@
-import {isLit} from './sim/objectives.mjs'
+import {isLit,lights} from './sim/objectives.mjs'
 import {SEALED,doorLabel} from './sim/world.mjs'
 import {forward,clear} from './sim/navigation.mjs'
 import {rangeFor} from './sim/brain.mjs'
@@ -97,7 +97,8 @@ export function drawDebug(canvas,map,night,player,sounds){
   ctx.fillStyle='#ffe79e';ctx.fillText('L',x(pos)-14,z(pos)-2)
   const last=sounds.at(-1)
   text('Light '+(player.light?'ON':'OFF')+' · Noise '+(last?last.kind+' '+last.radius+'m':'—'),454)
-  text('SEED '+map.seed+' · '+night.fuses+'/3 · '+(night.stage?'ON '+night.stage+'/5':'OFF'),473)
+  const powered=map.rooms.filter(r=>isLit(map,r,night.stage)).length
+  text('SEED '+map.seed+' · '+night.fuses+'/3 · '+powered+'/'+lights.length+' lit',473)
   text('L book · O furnace · E exit',490)
 
 }
