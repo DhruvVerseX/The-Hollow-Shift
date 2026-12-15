@@ -26,27 +26,27 @@ Room geometry, foliage, window artwork, projected lighting, haze, flashlight mas
 
 ## Milestone 2
 
-Walter's model, joint animation, trolley and debug graphics are original project work. The clock punch, footsteps, metal clank and bell use Web Audio oscillators and generated noise. No sampled audio or external character assets ship with this milestone.
+Walter's model, joint animation, trolley and debug graphics are original project work.
 
 ## Milestone 4
 
-Greta Voss, her inspection stick and the tin can use original geometry and materials. The stick taps, can pickup, drop, impact and movement sounds are original Web Audio synthesis. There are no additional media downloads.
+Greta Voss, her inspection stick and the tin can use original geometry and materials.
 
 ## Milestone 5A
 
-Loading Dock, Break Room & Lockers, Offices, steel shutters, signs, floor lightmaps and synthesized shutter noises are original project work. The rooms reuse the existing CC0 concrete, rusty metal and night environment listed above.
+Loading Dock, Break Room & Lockers, Offices, steel shutters, signs and floor lightmaps are original project work. The rooms reuse the existing CC0 concrete, rusty metal and night environment listed above.
 
 ## Milestone 5B
 
-Records Wing furniture, the ledger, electrical panel, inventory props and labels are original project work. Room surfaces reuse the CC0 materials above. Generator hum, fuse and battery cues use Web Audio synthesis.
+Records Wing furniture, the ledger, electrical panel, inventory props and labels are original project work. Room surfaces reuse the CC0 materials above.
 
 ## Milestone 6
 
-The Foreman, furnace, steam pipes, generator, gatehouse, yard and gate are original procedural geometry. Materials reuse the CC0 concrete and metal above. The yard uses the same generated forest artwork as the Hall, sampled before the glass damage is painted. The bell, boot strikes, relay trips, drone and fire use original Web Audio synthesis. No external recordings are bundled.
+The Foreman, furnace, steam pipes, generator, gatehouse, yard and gate are original procedural geometry. Materials reuse the CC0 concrete and metal above. The yard uses the same generated forest artwork as the Hall, sampled before the glass damage is painted.
 
 ## Final build audio and models
 
-The new dye vats, valves, character variants, papers, deck, particle artwork and journal text are project-created. The Web Audio effects, ambient tones and musical layers are synthesized in this project. See the [sound inventory](public/audio/MANIFEST.md).
+The new dye vats, valves, character variants, papers, deck, particle artwork and journal text are project-created. The game mixes CC0 samples and music with original Web Audio effects. See the [sound inventory](public/audio/MANIFEST.md).
 
 - **Review before publishing** — the six WAV previews in public/tapes use Microsoft Zira Desktop via Windows SAPI on original fictional scripts. These previews are not marked CC0. Replace them with cleared recordings or confirm redistribution rights first.
 - **Mixkit has a separate license.** No Mixkit recordings ship with this build. Review the [Mixkit sound effects terms](https://mixkit.co/license/) before importing suggestions from playtest guides. Credit authors whenever their license requires it.
