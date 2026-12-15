@@ -1,3 +1,5 @@
+import {joins,identify} from '../game/sim/absent.mjs'
+import {placeArchive,findPage} from '../game/sim/archive.mjs'
 import {Room} from '@colyseus/core'
 import {randomInt} from 'node:crypto'
 import {ShiftState,Player,Ghost,Item} from './schema.mjs'
@@ -37,7 +39,7 @@ export class MillRoom extends Room {
       if(Number.isInteger(options.seed)&&options.seed>=0&&options.seed<=0xffffffff)this.rules.seed=options.seed
       const scale=Number(options.clock)
       if(scale>=1&&scale<=40)this.clockSettings.secondsPerSecond=scale
-      const selected=(this.rules.ghosts??pool).filter(id=>Array.isArray(options.ghosts)&&options.ghosts.includes(id))
+      const selected=(this.rules.ghosts??[...pool,'absent']).filter(id=>Array.isArray(options.ghosts)&&options.ghosts.includes(id))
       if(selected.length)this.rules.ghosts=selected
     }
     this.roomId=code()
@@ -84,6 +86,11 @@ export class MillRoom extends Room {
     this.onMessage('tool',(c,action)=>{
       const p=this.state.players.get(c.sessionId),track=this.inputs.get(c.sessionId)
       if(!p?.connected||p.out||!track||this.state.phase!=='running')return
+      if(action==='read'){
+        const page=findPage(this.world,p,this.archive,this.state.pages)
+        if(page)this.state.pages|=1<<page.index
+        return
+      }
       if(action==='recorder'){
         if(this.state.tick<(track.equipAt??0))return
         track.still=track.sample=track.flag=0
@@ -152,12 +159,14 @@ export class MillRoom extends Room {
     s.seed=this.rules.seed??randomInt(0x100000000)
     this.playerCount=this.connected().length
     this.world=buildWorld(s.seed,this.rules)
+    this.archive=placeArchive(this.world);s.pages=0
     const items=placeItems(this.world)
     if(!validate(this.world,items))throw Error('Unreachable objectives for seed '+s.seed)
     s.items.clear()
     for(const item of items)s.items.set(item.id,Object.assign(new Item(),item))
     s.ghosts.clear()
     const ids=this.rules.ghosts??choose(s.seed,s.difficulty)
+    if(!this.rules.ghosts&&joins(s.seed))ids.push('absent')
     s.roster=ids.join(',')
     this.replay=ids.includes('echo')?intercom(this.world):null
     s.dry=s.tension=0
@@ -170,7 +179,7 @@ export class MillRoom extends Room {
     this.can={...newCan(),...this.world.can};this.deferred=[]
     for(const g of this.night.state.ghosts)if(!s.ghosts.has(g.config.id))s.ghosts.set(g.config.id,new Ghost())
     for(const [id,p] of s.players){
-      Object.assign(p,{code:words[(first+p.slot)%words.length],recorder:false,static:false,signal:0,...this.world.spawns[p.slot],yaw:.015,pitch:-.022,
+      Object.assign(p,{impostor:false,code:words[(first+p.slot)%words.length],recorder:false,static:false,signal:0,...this.world.spawns[p.slot],yaw:.015,pitch:-.022,
         warp:0,progress:0,work:'',battery:100,crouched:false,light:true,out:false,ack:0,stamina:100,exhausted:false,sprinting:false})
       this.inputs.set(id,{queue:[],lastNoise:-Infinity})
     }
@@ -235,7 +244,7 @@ export class MillRoom extends Room {
       }
       if(p.recorder&&!b.moving&&!((b.still??0)%(recorder.hissEvery*HZ)))sounds.push(noise('hiss',p,id))
       drain(p,b,this.rules.batterySeconds)
-      players.push({id,lit:isLit(this.world,p,s.stage),x:p.x,z:p.z,crouched:p.crouched,light:p.light})
+      players.push({id,lit:isLit(this.world,p,s.stage),x:p.x,z:p.z,yaw:p.yaw,crouched:p.crouched,light:p.light})
     }
     const cues=!s.paused&&this.replay?this.replay(sounds):[]
     for(const event of [...sounds,...cues])this.broadcast('event',event)
@@ -247,8 +256,12 @@ export class MillRoom extends Room {
     const events=this.night.step({players,sounds,ledger,paused:s.paused,signals:{force:this.force,dawn:s.dawn,bodies}})
     this.force=false
     this.syncGhost()
-    for(const [id,p] of connected)if(!p.out)
-      scan(p,this.inputs.get(id),[...sounds,...events,...cues],this.world)
+    const extra=this.night.state.ghosts.find(g=>g.config.id==='absent')
+    for(const [id,p] of connected)if(!p.out){
+      const track=this.inputs.get(id)
+      scan(p,track,[...sounds,...events,...cues],this.world)
+      identify(p,track,extra,this.world)
+    }
     if(!s.paused&&players.length){
       const result=direct(this.director,this.night.state.ghosts.some(g=>g.active&&g.state==='Hunt'))
       s.tension=Math.round(this.director.tension)

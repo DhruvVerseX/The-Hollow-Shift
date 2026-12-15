@@ -1,3 +1,4 @@
+import {absent} from './absent.mjs'
 import {dyer} from './dyer.mjs'
 import {normal} from './balance.mjs'
 import {punchIn} from './punch-in.mjs'
@@ -17,7 +18,7 @@ export const listener={
   investigationGrace:normal.investigationGrace,graceSeconds:normal.graceSeconds,reaction:.4,confirm:.28,searchTime:5,searchRadius:2.6,
   cooldown:2.2,catchRadius:.83
 }
-export const roster={'punch-in':punchIn,listener,dyer}
+export const roster={'punch-in':punchIn,listener,dyer,absent}
 export const defaultRun=['punch-in','listener']
 export function resolveRun(ids=defaultRun){
   return [...new Set(ids)].map(id=>{

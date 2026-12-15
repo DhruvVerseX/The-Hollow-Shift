@@ -139,7 +139,7 @@ export function routes(world,configs){
   slots.push(route.length)
   route.push(...points(yard))
   world.roster=configs.map(c=>{
-    const path=c.trigger.activate==='clock'?route:[...points(north),...points(boiler),...points(far),...points(dye),...points(centre).reverse(),...points(south),...points(yard)]
+    const path=c.id==='absent'?[place(centre,[.85,7])]:c.trigger.activate==='clock'?route:[...points(north),...points(boiler),...points(far),...points(dye),...points(centre).reverse(),...points(south),...points(yard)]
     const trigger=c.trigger.schedule?{...c.trigger,schedule:c.trigger.schedule.map((s,i)=>({...s,index:slots[i]??s.index}))}:c.trigger
     return {...c,graceSeconds:tuning.graceSeconds,investigationGrace:tuning.investigationGrace,alertRates:tuning.alert,trigger,movement:{...c.movement,route:path}}
   })
