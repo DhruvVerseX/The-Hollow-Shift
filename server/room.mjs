@@ -62,6 +62,7 @@ export class MillRoom extends Room {
       if(this.state.phase==='arrival')this.arrived.add(c.sessionId)
     })
     this.onMessage('restart',c=>{
+      if(this.state.phase==='running'&&this.state.players.get(c.sessionId)?.cell)return
       if(c.sessionId===this.state.host&&!['arrival','lobby'].includes(this.state.phase)&&(this.state.phase==='ended'||this.state.tick-this.startTick>=HZ))this.startShift()
     })
     this.onMessage('pause',(c,value)=>{
@@ -254,8 +255,12 @@ export class MillRoom extends Room {
             b.pickAt=s.tick+5
           }
           if(p.cell===OPEN&&p.z>5.17){
+            // Return through the far end of the weaving hall if Greta is camping
+            // the original entrance. Keep the same slot spacing for the crew.
             const spawn=this.world.spawns[p.slot]
-            Object.assign(p,spawn,{out:false,cell:0,yaw:0,pitch:0,crouched:false,light:p.battery>0})
+            const blocked=this.night.state.ghosts.some(g=>Math.hypot(g.x-spawn.x,g.z-spawn.z)<8)
+            const exit=blocked?{x:-5.92+p.slot*.91,z:29.8,yaw:Math.PI}:{...spawn,yaw:0}
+            Object.assign(p,exit,{out:false,cell:0,pitch:0,crouched:false,light:p.battery>0})
             p.warp++
             b.queue.length=0;b.safeUntil=s.tick+HZ*6
             this.record('escaped_cell',{player:p.slot+1})

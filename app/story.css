@@ -1,5 +1,5 @@
 main:has(#arrival:not([hidden])) > :not(#view,#arrival,#loading,dialog),
-main:has(#cell:not([hidden])) > :not(#view,#cell,#stick,#loading,dialog){visibility:hidden!important}
+main:has(#cell:not([hidden])) > :not(#view,#cell,#cellLeave,#stick,#loading,dialog){visibility:hidden!important}
 #caught.abducted .resultActions{display:none}
 #arrival{position:fixed;inset:0;z-index:7;background:linear-gradient(#0007,transparent 30%,transparent 60%,#000a);border-block:6vh solid black}
 #caption{position:absolute;bottom:4%;width:100%;text-align:center;font:clamp(16px,1.5vw,24px)/1.4 Georgia,serif;text-transform:none;letter-spacing:.02em;color:#efe8da;padding:0 8vw;text-shadow:0 2px 6px black}
@@ -18,3 +18,6 @@ main:has(#cell:not([hidden])) > :not(#view,#cell,#stick,#loading,dialog){visibil
   #cell{bottom:15vh;left:auto;right:3vw;transform:none;width:min(49vw,320px)}
   #skip kbd,#cell kbd{display:none}
 }
+
+#cellLeave{position:fixed;top:3vh;right:3vw;z-index:6;width:auto;background:#05060783;font-size:11px;padding:7px 10px}
+.playing #cellLeave,main:has(#cell[hidden]) #cellLeave{display:none}

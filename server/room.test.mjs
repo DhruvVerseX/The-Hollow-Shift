@@ -1,3 +1,5 @@
+import {SEARCH,PICK,OPEN,tryPick,movementMap} from '../game/sim/cell.mjs'
+import {walkable} from '../game/sim/navigation.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Client} from 'colyseus.js'
@@ -118,4 +120,50 @@ test('two actual clients join, move, make noise, get seen, reconnect and restart
   await until(()=>a.state.phase==='over',15500)
   await until(()=>a.state.round===3)
   assert.equal(me().out,false)
+})
+
+test('the shift clock waits for the entire crew to finish or skip the opening',async t=>{
+  const {server,port}=await serve(0,'127.0.0.1')
+  const endpoint='ws://127.0.0.1:'+port
+  const a=await new Client(endpoint).create('mill',{story:true})
+  const b=await new Client(endpoint).joinById(a.roomId)
+  t.after(async()=>{
+    await Promise.all([a.leave(),b.leave()])
+    await server.gracefullyShutdown(false)
+  })
+  for(const c of [a,b])c.onMessage('event',()=>{})
+  await until(()=>a.state.players?.size===2)
+  a.send('start')
+  await until(()=>b.state.phase==='arrival')
+  const clock=b.state.seconds
+  a.send('arrived')
+  a.send('input',[1,1,0,1,0,0,0,1,0])
+  await wait(270)
+  assert.equal(a.state.phase,'arrival')
+  assert.equal(a.state.seconds,clock)
+  assert.equal(a.state.players.get(a.sessionId).ack,0)
+  b.send('arrived')
+  await until(()=>a.state.phase==='running'&&a.state.seconds>clock)
+})
+
+test('private cell needs the bench, three timed inputs at the door and an open path',()=>{
+  const p={x:0,z:4.5,cell:SEARCH}
+  const outside={x:0,z:5.2}
+  tryPick(p,21)
+  assert.equal(p.cell,SEARCH)
+  Object.assign(p,{x:-.8,z:2})
+  tryPick(p,12)
+  assert.equal(p.cell,PICK)
+  tryPick(p,21)
+  assert.equal(p.cell,PICK)
+  Object.assign(p,{x:0,z:4.5})
+  tryPick(p,1)
+  assert.equal(p.cell,PICK)
+  for(const tick of [21,51,76]){
+    assert.equal(walkable(movementMap(p),outside),false)
+    tryPick(p,tick)
+  }
+  assert.equal(p.cell,OPEN)
+  assert.equal(walkable(movementMap(p),outside),true)
+  assert.equal(walkable(movementMap(p),{...outside,x:1}),false)
 })

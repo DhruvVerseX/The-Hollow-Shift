@@ -56,13 +56,14 @@ export function story(main,playerCam,net){
   let active,shot
   function clear(){
     if(!shot)return
+    $('view').style.opacity='1'
     $(active).hidden=true
     shot.scene.dispose()
     active=shot=null
   }
   $('pickAction').onclick=()=>net.use()
   $('skip').onclick=()=>{if(active==='arrival')shot.skip()}
-  $('welcome').addEventListener('focusin',()=>{if(!$('welcome').hidden)clear()})
+  $('cellLeave').onclick=() => {clear();$('leave').click()}
   return (view,dt)=>{
     const type=view?.sequence
     if(active!==type)clear()

@@ -9,6 +9,7 @@ export default function Hall() {
       <p id="caption" role="status"/>
       <button id="skip">Skip <kbd>Space</kbd></button>
     </section>
+    <button id="cellLeave">Exit shift</button>
     <section id="cell" hidden>
       <div id="tumbler" hidden><div id="pins"/><div id="track"><div id="zone"/><div id="needle"/></div></div>
       <button id="pickAction"><kbd>E</kbd> <span id="cellHint"/></button>
