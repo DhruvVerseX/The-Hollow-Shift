@@ -1,6 +1,6 @@
-# The Hollow Shift · Milestone 5B
+# The Hollow Shift · Milestone 6
 
-Restore the mill’s power and reach the ledger before dawn. See [the objective walkthrough](MILESTONE-5B.md) for controls, a reproducible route, Stop ghosts and benchmark results. The [Part A guide](MILESTONE-5A.md) documents the earlier layout. Next.js serves the client. A separate Colyseus process owns the shared simulation. Read [the co-op guide](MILESTONE-3.md) for tests and [the setup guide](DEPLOY.md) for LAN, Railway and Vercel instructions.
+Escape empty-handed, burn the Shift Ledger or carry it through the gate before dawn. Picking up the book summons Edmund Harlow. Follow the [Milestone 6 playtest guide](MILESTONE-6.md) for the updated route, three endings, debug controls and performance measurements. The [power walkthrough](MILESTONE-5B.md) and [layout guide](MILESTONE-5A.md) describe earlier builds. Next.js serves the client. A separate Colyseus process owns the shared simulation. Read [the co-op guide](MILESTONE-3.md) for tests and [the setup guide](DEPLOY.md) for LAN, Railway and Vercel instructions.
 
 See [Greta's playtest guide](MILESTONE-4.md) for sound ranges, decoy controls, stamina, server settings and measurements. The default shift runs both ghosts. The solo room can also run [Greta alone](http://localhost:3000/?ghosts=listener) or [Walter alone](http://localhost:3000/?ghosts=punch-in).
 
