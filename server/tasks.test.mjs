@@ -116,6 +116,9 @@ function input(c,flags){
 }
 test('two clients share power, lock stages, ledger and dawn restart',async t=>{
   const [a,b]=await pair(t,{ghosts:[],restartSeconds:1})
+  const events=[]
+  b.onMessage('playtest',e=>events.push(e))
+  b.send('logging',true)
   for(let i=1;i<=3;i++){
     await warp(a);input(a,4)
     await until(()=>[...b.state.items.values()].some(item=>item.kind==='fuse'&&item.holder===a.sessionId))
@@ -124,6 +127,7 @@ test('two clients share power, lock stages, ledger and dawn restart',async t=>{
     input(a,0)
     await until(()=>[a,b].every(c=>c.state.fuses===i))
   }
+  assert.deepEqual(events.filter(e=>e.type==='fuse_inserted').map(e=>e.count),[1,2,3])
   await until(()=>b.state.doors.get('4')===CLOSED&&b.state.stage>=1)
   await warp(b);input(b,4)
   await until(()=>[...a.state.items.values()].some(i=>i.kind==='key'&&i.holder===b.sessionId))

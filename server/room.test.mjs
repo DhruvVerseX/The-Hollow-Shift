@@ -37,6 +37,9 @@ test('two actual clients join, move, make noise, get seen, reconnect and restart
     await Promise.all([a,b].filter(c=>c.connection.isOpen).map(c=>c.leave()))
     await server.gracefullyShutdown(false)
   })
+  const log=[]
+  a.onMessage('playtest',e=>log.push(e))
+  a.send('logging',true)
   const received=[]
   a.onMessage('event',e=>received.push(e))
   b.onMessage('event',()=>{})
@@ -84,6 +87,8 @@ test('two actual clients join, move, make noise, get seen, reconnect and restart
   await until(()=>both(1)&&received.some(e=>e.kind==='open'&&e.source==='punch-in'),6500)
   await until(()=>a.state.ghosts.get('punch-in').target===id,6500)
   await until(()=>other().out,11000)
+  await until(()=>log.some(e=>e.type==='capture'&&e.player===2&&e.round===1&&e.cause))
+  assert.equal(log[0].type,'start')
   assert.equal(a.state.phase,'running')
   assert.equal(me().out,false)
   a.send('restart')

@@ -7,6 +7,7 @@ async function check(){
   page.on('pageerror',e=>{console.error(e);process.exitCode=1})
   page.on('console',m=>{if(m.type()!=='warning')console.log(m.text().slice(0,250))})
   await page.goto('http://127.0.0.1:3000/'+(process.argv.includes('patrol')?'':'?clock=1'))
+  if(await page.locator('#acknowledge').count()&&!await page.evaluate(()=>localStorage.getItem('greywater.settings.v1')))await page.click('#acknowledge')
   await page.waitForSelector('canvas[data-ready=true]',{timeout:20000})
   async function snap(name){
     await page.waitForTimeout(name==='first'?2500:1300)

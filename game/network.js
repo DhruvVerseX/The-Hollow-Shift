@@ -209,6 +209,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     $('crew').hidden=false
     renderedLabel='';noise=false;item=0
     const old=room
+    $('activeDifficulty').textContent='None'
     room=state=local=null;retrying=false
     if(old?.connection.isOpen)old.leave()
     history=[];peers({},'')

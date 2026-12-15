@@ -1,3 +1,4 @@
+import {HZ} from './fixed.mjs'
 import {normal} from './balance.mjs'
 import {clear,distance,facing,navigator,walkable} from './navigation.mjs'
 import {roomAt,LOCKED,JAMMED,OPEN,doorLabel,SEALED} from './world.mjs'
@@ -60,7 +61,7 @@ export function interact(world,p,items,can,id,count,slot){
   if(count<(world.required??normal.fuses)&&near(world.panel))return {act:'insert',item:has('fuse'),label:has('fuse')?'Hold E · Insert fuse':'Fuse required'}
   if(near(world.furnace)){
     if(!world.furnaceOpen)return {act:'furnace',label:'E · Open furnace'}
-    if(has('ledger'))return {act:'burn',item:has('ledger'),label:'Hold E · Burn ledger · 8s'}
+    if(has('ledger'))return {act:'burn',item:has('ledger'),label:'Hold E · Burn ledger · '+world.tuning.burnTicks/HZ+'s'}
   }
   if(count===(world.required??normal.fuses)&&!items.some(i=>i.kind==='ledger')&&near(world.ledger)&&bag.length<2)
     return {act:'ledger',label:'E · Take Shift Ledger'}

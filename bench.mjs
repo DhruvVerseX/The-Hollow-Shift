@@ -34,6 +34,7 @@ try{
     const pursue=process.env.BENCH_FOREMAN==='1'
     const ghosts=roster+(pursue?',foreman':'')
     await page.goto('http://127.0.0.1:3000/?seed=1994&clock=30&ghosts='+encodeURIComponent(roster))
+    if(await page.locator('#acknowledge').count()&&!await page.evaluate(()=>localStorage.getItem('greywater.settings.v1')))await page.click('#acknowledge')
     await page.waitForFunction(()=>window.renderCount>10,null,{timeout:15000})
     if(stage==='current'||stage==='match')await page.waitForSelector('canvas[data-ready=true]')
     await page.waitForTimeout(2500)

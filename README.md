@@ -6,6 +6,24 @@ See [Greta's playtest guide](MILESTONE-4.md) for sound ranges, decoy controls, s
 
 See [the encounter guide](MILESTONE-2.md) for the patrol schedule, cover tests, sound replacement and performance comparison.
 
+## Balance playtests
+
+On first launch, read the photosensitivity warning and choose Continue. Open settings with **O** or release the mouse with **Esc** and click Settings. Master controls all sound. Music controls the ambient motor and drone, and Effects controls discrete sounds including taps, bell and footsteps. The shift continues while settings are open.
+
+Choose difficulty **before creating a room**. Everyone follows the creator's profile. Restart keeps the same rules. Leave and create another room to change them. The [balance file](game/sim/balance.mjs) defines these values. Night length assumes the standard clock without a solo URL override.
+
+| Profile | Night | Fuses × hold | Battery | Hunt / hearing grace | Alert gain | Harlow warning | Speed at start → dawn | Burn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Relaxed | 48 min | 2 × 2 s | 20 min | 18 / 12 s | 65% | 8 s | 2.00 → 3.25 m/s | 6 s |
+| Normal | 40 min | 3 × 3 s | 15 min | 9 / 6 s | 100% | 5 s | 2.45 → 3.85 m/s | 8 s |
+| Hard | 32 min | 3 × 4 s | 12 min | 6 / 4 s | 125% | 4 s | 2.75 → 4.35 m/s | 9 s |
+
+**V** toggles recording locally. Enable it before entering the mill for complete coverage. Open **O → Download JSON** before refreshing or closing the tab. The file groups runs by room and round and includes the seed, starting player count, difficulty, elapsed simulation seconds and game clock seconds from midnight (values above 86400 indicate the next day). Player numbers refer to crew slots. Captures include the ghost ID. Logging starts off on every page load and cannot recover earlier events.
+
+To compare profiles, use [seed 1994](http://127.0.0.1:3000/?seed=1994) without debug jumps. Track how often players reach the first fuse, the time between pickup and capture, and how often the crew burns the book versus escaping. If early captures dominate, try 12 seconds of hunt grace before lowering alert gain. If solo burns rarely succeed, try a seven-second burn before slowing Harlow across the entire chase.
+
+Run `node balance-smoke.mjs` against both services with Chrome installed to check preferences, the download and Low at 50%. For a manual check select Low, set scale to 50%, enter the hall and press **B**. Compare steady frame times with the 16.67 ms budget for 60 FPS. Repeat while opening shutters. The first visit builds meshes on demand and can take longer than steady rendering. Distant rooms release geometry and individual floor materials. Shared assets, shutter models and the hall's baked light map stay resident.
+
 ## Run locally
 
 Use Bun and Node 22 or newer. From this folder run
@@ -25,7 +43,7 @@ Open http://localhost:3000 in a WebGL2 browser. Next hot reloads the shell. Afte
 - Hold Shift to sprint. E operates a nearby shutter or picks up and drops the reusable tin can near spawn. Aim and left-click to throw. G displays ghost targets, hearing and recent noise rings.
 - On touch screens use the left stick and drag the scene to look. Tap the flashlight at bottom right. Landscape gives the widest view.
 - Rendering targets 60 FPS and pauses when the document is hidden. P reports rendered frames, excluding skipped browser callbacks.
-- Medium is the default at 75% of CSS pixel dimensions. The scale slider changes both dimensions. Try Low at 60% first on a weak GPU.
+- Medium is the default at 75% of CSS pixel dimensions. The scale slider changes both dimensions. Try Low at 50% first on a weak GPU.
 
 ## Source map
 

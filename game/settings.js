@@ -72,7 +72,7 @@ export function configure(quality,scale){
   logging(false)
   $('logToggle').onclick=()=>logging(!preferences.logging)
   window.addEventListener('keydown',e=>{
-    if(warning.open||$('lobby').open||e.repeat||e.target.tagName==='SELECT')return
+    if(warning.open||$('lobby').open||e.repeat)return
     if(e.code==='KeyO'){e.preventDefault();toggle()}
     if(e.code==='KeyV'){e.preventDefault();logging(!preferences.logging)}
   },true)
