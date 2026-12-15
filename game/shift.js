@@ -1,3 +1,5 @@
+import {water} from './water'
+import {wetAt} from './sim/world.mjs'
 import {multiplayer} from './network'
 import {controls} from './input'
 import {millAudio} from './sound'
@@ -30,7 +32,36 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   const $=id=>document.getElementById(id)
   const radar=$('radar'),kit=$('kit'),can=canModel(scene),meter=kit.querySelector('meter')
   let sounds=[],lastTap=-Infinity,debugTime=0
+  const runoff=water(scene,mill),radio=$('comms'),dial=$('dial')
+  const warnings={'punch-in':'Clock punches after closing.',listener:'Keep the aisles quiet.',echo:'Intercom repeats calls. Verify codes.',dyer:'Green runoff moves. Stay on grating.'}
+  let briefUntil=0,transmissions=[]
+  const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
+  function signals(view,dt,now){
+    const {player:p,players}=view
+    runoff.draw(view,dt)
+    radio.hidden=p.out||view.phase!=='running'
+    if(now>briefUntil)write($('briefing'),'')
+    $('scan').hidden=!p.recorder
+    $('recorder').setAttribute('aria-pressed',String(p.recorder))
+    if(p.recorder){
+      $('scan').querySelector('meter').value=p.signal
+      const moving=actions.sample()
+      write($('scan').querySelector('b'),moving.a||moving.b?'Hold still':p.static?'STATIC · COPY':'Listening')
+    }
+    if(!dial.hidden)write($('codes'),Object.values(players).map(o=>'Crew 0'+(o.slot+1)+' / '+o.code).join(' · '))
+    transmissions=transmissions.filter(e=>now<e.until)
+    const lines=transmissions.map(e=>{
+      if(e.type==='reserve')return 'Supply · Battery on floor'
+      const a=Math.atan2(e.x-p.x,e.z-p.z)-cam.rotation.y
+      const arrow='↑↗→↘↓↙←↖'[(Math.round(a*4/Math.PI)+16)%8]
+      const mismatch=e.code&&Object.values(players).find(o=>o.slot===e.slot)?.code!==e.code
+      return 'Crew 0'+(e.slot+1)+' · '+e.message+(e.code?' / '+e.code:'')+(mismatch?' · INVALID':'')+'  '+arrow
+    })
+    if(wetAt(view.world,p))lines.push('Runoff · Seek dry ground')
+    write($('transmission'),lines.join('\n'))
+  }
   function hide(){
+    radio.hidden=true;dial.hidden=true;runoff.hide();transmissions=[]
     props.hide();audio.hum(false);audio.drone();lamp.intensity=420
     can.setEnabled(false);kit.hidden=true
     for(const draw of Object.values(models))draw({active:false},0)
@@ -38,6 +69,8 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
   function render(view,dt){
     const now=performance.now()
     if(mill.show(view.world,cam.position,view.stage,dt))invalidate()
+    signals(view,dt,now)
+    if(!models.dyer&&view.ghosts.some(g=>g.config.id==='dyer'&&g.active))models.dyer=walter(scene,false,false,true)
     const foreman=view.ghosts.find(g=>g.config.id==='foreman')
     if(foreman&&!models.foreman)models.foreman=walter(scene,false,true)
     audio.drone(view.paused||view.phase!=='running'?null:foreman,cam)
@@ -75,7 +108,21 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
       radar.hidden=true
     },
     clear(){sounds=[];lastTap=-Infinity;hide()},
+    brief(roster){
+      briefUntil=performance.now()+12000
+      write($('briefing'),['Shift notice',...roster.split(',').map(id=>warnings[id])].join('\n'))
+    },
+    tool(action){
+      net.tool(action)
+      if(typeof action==='number')dial.hidden=true
+    },
     cue(event){
+      if(event.type==='drip'){runoff.drip(event);return}
+      if(event.kind==='radio'||event.type==='reserve'){
+        transmissions.push({...event,until:performance.now()+5500})
+        transmissions=transmissions.slice(-3)
+        if(event.type==='reserve')return
+      }
       if(event.type==='tap')lastTap=performance.now()
       else{
         sounds.push({...event,start:performance.now()})
@@ -91,6 +138,9 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     throw:()=>net.throw()
   }
   $('caught').querySelector('button').onclick=actions.restart
+  $('radioButton').onclick=()=>{dial.hidden=!dial.hidden}
+  $('recorder').onclick=()=>actions.tool('recorder')
+  for(const button of dial.querySelectorAll('button'))button.onclick=()=>actions.tool(Number(button.dataset.radio))
   controls(canvas,cam,lamp,actions)
   const net=multiplayer(scene,cam,actions,audio,render)
   return dt=>net.frame(dt)

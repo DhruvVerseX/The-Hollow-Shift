@@ -35,6 +35,18 @@ export default function Hall() {
       <p>Live shifts continue while this menu is open. Download your playtest before reloading.</p>
       <button id="closeSettings">Done · O</button>
     </dialog>
+    <div id="chemistry"/>
+    <section id="comms" hidden aria-label="Crew radio">
+      <div id="briefing"/>
+      <div id="transmission" role="status"/>
+      <div id="scan" hidden><meter max="100" aria-label="Sound level"/><b/></div>
+      <button id="radioButton">Radio · Z</button><button id="recorder">Recorder · Q</button>
+      <div id="dial" hidden>
+        {['Here','Need help','Fuse found','Danger','Check in'].map((m,i)=>
+          <button key={m} data-radio={i}>{i+3} · {m}</button>)}
+        <div id="codes"/>
+      </div>
+    </section>
     <div className="dot"/>
     <div id="status" role="status">Entering the mill…</div>
     <footer><span><kbd>W A S D</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>C</kbd> Crouch</span><span><kbd>G</kbd> Debug</span><span><kbd>Esc</kbd> Release</span></footer>
@@ -60,7 +72,7 @@ export default function Hall() {
     <div id="caught" role="alert"><small>Greywater Mill · Timekeeping</small>
       <h2>Clocked out</h2><p/><button>Restart shift · R</button>
     </div>
-    <button id="crew" hidden>Co-op · 2 players</button>
+    <button id="crew" hidden>Co-op · 2–4 players</button>
     <dialog id="lobby" aria-label="Crew lobby">
       <div className="place"><i/> Greywater Mill / Personnel</div>
       <h2>Night shift</h2>

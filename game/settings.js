@@ -5,10 +5,10 @@ const key='greywater.settings.v1'
 const runs=new Map()
 export const preferences={difficulty:'Normal',quality:'Medium',resolution:75,master:100,music:100,effects:100,sensitivity:100}
 
-export function playtest({room,round,seed,players,difficulty,...event}){
+export function playtest({room,round,seed,players,difficulty,ghosts,...event}){
   if(!preferences.logging)return
   const id=room+'-'+round
-  if(!runs.has(id))runs.set(id,{room,round,seed,players,difficulty,events:[]})
+  if(!runs.has(id))runs.set(id,{room,round,seed,players,difficulty,ghosts,events:[]})
   runs.get(id).events.push(event)
   $('downloadLog').disabled=false
 }

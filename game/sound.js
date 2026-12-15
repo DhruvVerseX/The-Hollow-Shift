@@ -55,7 +55,7 @@ export function millAudio(){
     }
     const spatial=ctx.createGain()
     const d=event.x===undefined?0:Math.hypot(event.x-camera.position.x,event.z-camera.position.z)
-    spatial.gain.value=gain/(1+(d/(event.type==='tap'?5.5:10))**2)
+    spatial.gain.value=event.kind==='radio'?1:gain/(1+(d/(event.type==='tap'?5.5:10))**2)
     out.connect(spatial).connect(effects)
     function hit(delay,freq,volume,length,rough=false){
       const start=ctx.currentTime+delay,gain=ctx.createGain()
@@ -76,7 +76,17 @@ export function millAudio(){
       source.start(start);source.stop(start+length)
     }
     const kind=event.kind??event.type
-    if(kind==='heavy'){
+    if(event.copy)hit(.035,2750,.155,.18,true)
+    if(kind==='radio'){
+      hit(0,1420,.06,.081);hit(.065,975,.042,.15);hit(.02,1540,.09,.15,true)
+    }else if(kind==='drip'||kind==='splash'){
+      hit(0,720,kind==='drip'?.24:.52,.18,true);hit(.04,572,.06,.12);hit(.12,392,.034,.1)
+    }else if(kind==='crackle'||kind==='hiss'){
+      for(let i=0;i<3;i++)hit(i*.09,2200+i*260,kind==='hiss'?.023:.4,.17,true)
+    }else if(kind==='valve'||kind==='rattle'){
+      for(let i=0;i<6;i++)hit(i*.096,325+i*95,.38,.19,true)
+    }else if(kind==='reserve')hit(0,760,.07,.25)
+    else if(kind==='heavy'){
       hit(0,137,.66,.19,true);hit(.018,62,.14,.4);hit(.16,447,.24,.13,true)
     }else if(kind==='trip'){
       hit(0,860,.55,.09,true);hit(.056,190,.34,.15,true)

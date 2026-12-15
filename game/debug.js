@@ -23,6 +23,8 @@ export function drawDebug(canvas,map,night,player,sounds){
     ctx.fillRect(x(r)-r.width*scale/2,z(r)-r.length*scale,r.width*scale,r.length*scale)
     text(r.id.toUpperCase(),z(r)-r.length*scale/2+4)
   }
+  ctx.fillStyle='#288f97'
+  for(const w of map.zones)if(!(w.bit&map.dry))ctx.fillRect(x({x:w.left}),z({z:w.end}),(w.right-w.left)*scale,(w.end-w.start)*scale)
   ctx.fillStyle='#51616a'
   for(const [l,r,a,b] of map.blocks)ctx.fillRect(x({x:l}),z({z:b}),Math.max(1,(r-l)*scale),Math.max(1,(b-a)*scale))
   function dot(p,color,size){
@@ -69,8 +71,8 @@ export function drawDebug(canvas,map,night,player,sounds){
     ctx.restore()
     const target=night.players[g.target]
     const label=target?'Crew '+(target.slot+1):g.target||'—'
-    text(name+' / '+g.state.toUpperCase(),322+i*40,color)
-    text('Alert '+g.alert+' · Target '+label,337+i*40)
+    text(name+' / '+g.state.toUpperCase(),321+i*30,color)
+    text('Alert '+g.alert+' · Target '+label,334+i*30)
     if(g.config.id==='foreman'){
       const book=night.items.find(i=>i.kind==='ledger')
       const pos=night.players[book?.holder]??book
@@ -95,8 +97,8 @@ export function drawDebug(canvas,map,night,player,sounds){
   ctx.beginPath();line(player);line(forward(player,player.yaw,1.3));ctx.strokeStyle='#97eeff';ctx.stroke()
   ring(pos,2.9,'#ffe79e',1)
   ctx.fillStyle='#ffe79e';ctx.fillText('L',x(pos)-14,z(pos)-2)
-  const last=sounds.at(-1)
-  text('Light '+(player.light?'ON':'OFF')+' · Noise '+(last?last.kind+' '+last.radius+'m':'—'),454)
+  text(night.roster.toUpperCase(),440)
+  text('Director '+night.tension+' / 100 · '+(player.light?'Lamp on':'Lamp off'),455)
   const powered=map.rooms.filter(r=>isLit(map,r,night.stage)).length
   text('SEED '+map.seed+' · '+night.fuses+'/'+map.required+' · '+powered+'/'+lights.length+' lit',473)
   text('L book · O furnace · E exit',490)

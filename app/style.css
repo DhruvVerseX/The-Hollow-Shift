@@ -98,3 +98,15 @@ input{width:54px}
 #settings div{display:flex;justify-content:space-between;gap:6px}
 #closeSettings,#acknowledge{background:#d5dee2;color:#0a151d;width:100%}
 #recording{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:#090e13db;color:#ffab91;padding:5px;pointer-events:none}
+
+#chemistry{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,transparent 35%,#00977788);transition:opacity .35s}
+#comms{position:fixed;left:var(--edge);bottom:15%;width:min(350px,46vw);font:11px/1.55 monospace;letter-spacing:1px;color:#b9d6da;pointer-events:none}
+#comms button{pointer-events:auto;background:#071117db;letter-spacing:.5px;margin:2px;padding:6px}
+#comms button[aria-pressed=true]{border-color:#8cd3c7;color:#9eeee2}
+#briefing,#transmission:not(:empty),#scan,#codes{background:#050e15de;padding:7px 10px;margin-bottom:6px;border-left:2px solid #759ba2;white-space:pre-line}
+#briefing:empty,.lost #comms{display:none}
+#transmission:not(:empty){color:#ffe4ac;border-color:#f4af60}
+#scan meter{width:38%;margin-right:12px}
+#scan b{color:#92f3da}
+main:has(#radar:not([hidden])) #comms{left:auto;right:3vw}
+@media(max-height:590px),(max-width:650px){#comms{left:8px;bottom:29%;font-size:9px}#comms button{padding:4px}}

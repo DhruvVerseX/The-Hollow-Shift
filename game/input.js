@@ -47,6 +47,9 @@ export function controls(canvas,camera,light,actions){
     if(!e.repeat&&e.code==='KeyM'){actions.metrics();return}
     if(!e.repeat&&e.code==='KeyR'){actions.restart();return}
     if(actions.lost())return
+    if(!e.repeat&&e.code==='KeyQ')actions.tool('recorder')
+    if(!e.repeat&&e.code==='KeyZ')document.getElementById('radioButton').click()
+    if(!e.repeat&&/^Digit[3-7]$/.test(e.code))actions.tool(Number(e.code.at(-1))-3)
     if(['KeyW','KeyA','KeyS','KeyD','KeyC','KeyN','KeyE'].includes(e.code))actions.begin()
     keys.add(e.code)
     if(!e.repeat&&e.code==='KeyG')actions.debug()

@@ -101,6 +101,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     const player=me()
     if(state.phase!=='lobby'){
       if(fresh){
+        actions.brief(state.roster)
         world=buildWorld(state.seed,difficulties[state.difficulty])
         configs=Object.fromEntries(routes(world,resolveRun(Object.keys(state.ghosts).filter(id=>id!==foreman.id))).map(g=>[g.id,g]))
         pending=[];history=[];acc=0;seq=player.ack;previousInput=''
@@ -114,7 +115,7 @@ export function multiplayer(scene,cam,actions,audio,model){
         pending=[];history=[];actions.resetInput();actions.setPose(player)
         cam.position.x=player.x;cam.position.z=player.z
       }
-      world.dark=state.dark;world.furnaceOpen=state.furnaceOpen
+      world.dry=state.dry;world.dark=state.dark;world.furnaceOpen=state.furnaceOpen
       syncDoors(world,state.doors)
       pending=pending.filter(i=>i.seq>player.ack)
       const reconciled={...player}
@@ -154,8 +155,8 @@ export function multiplayer(scene,cam,actions,audio,model){
     next.onMessage('event',e=>{
       setTimeout(()=>{
         if(room!==next)return
-        if(e.type==='noise'||e.type==='tap')actions.cue(e)
-        if(['noise','tap','bell','punch','heavy','trip'].includes(e.type))audio.play(e,cam,e.x===undefined?1:doorGain(world,cam.position,e))
+        if(e.type==='noise'||e.type==='tap'||e.type==='drip'||e.type==='reserve')actions.cue(e)
+        if(['noise','tap','bell','punch','heavy','trip','crackle','drip','rattle','reserve'].includes(e.type))audio.play(e,cam,e.x===undefined||e.kind==='radio'?1:doorGain(world,cam.position,e))
       },latency())
     })
     next.onMessage('pong',t=>{ping=Math.round(now()-t+latency())})
@@ -298,13 +299,14 @@ export function multiplayer(scene,cam,actions,audio,model){
     })
     const can=interpolate(a.can,b.can,t)
     if(a.can.airborne&&b.can.airborne)can.y=a.can.y+(b.can.y-a.can.y)*t
-    const view={world,ending:state.ending,items:Object.values(state.items),stage:state.stage,fuses:state.fuses,dawn:state.dawn,phase:state.phase,paused:state.paused,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
+    const view={world,roster:state.roster,tension:state.tension,ending:state.ending,items:Object.values(state.items),stage:state.stage,fuses:state.fuses,dawn:state.dawn,phase:state.phase,paused:state.paused,seconds:state.seconds,ghosts,can,players,localId:room.sessionId,player:local}
     model(view,dt)
     return view
   }
   return {get active(){return !!room||joining||lobby.open},frame,toggle,
     solo(){if(!room&&!joining&&!lobby.open)join(null,true)},
     debugKey(key){if(room?.name==='solo')send('debug',key)},
+    tool(action){if(state?.phase==='running')send('tool',action)},
     use(){item=4},
     throw(){if(room&&state?.can?.holder===room.sessionId)item=8},
     restart(){if(!room){join(null,true);return}if(host())send('restart')},noise(){noise=true},lost:()=>me()?.out}
