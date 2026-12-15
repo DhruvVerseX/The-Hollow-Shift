@@ -85,6 +85,10 @@ export function createNight(map,configs,clock){
       if(!g.active&&trigger.activate==='clock')continue
       const before=point(g)
       updateGhost(g,{player,players,sounds,ledger,signals,map,nav,elapsed:activeTicks*DT,seconds:state.seconds},events)
+      if(g.config.weakness?.dry){
+        g.active=g.state!=='Idle'
+        continue
+      }
       if(g.active){
         separate(g,before,ghosts,map)
         const interval=g.config.taps?.[g.state]

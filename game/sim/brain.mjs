@@ -144,7 +144,7 @@ function investigateSound(g,world,sound,crew,events){
   const {nav,map,elapsed}=world
   const c=g.config,{hearing,movement}=c
   const reaction=1+g.alert/100
-  const decoy=sound&&hearing.decoys.includes(sound.kind)
+  const decoy=sound&&(sound.copy||hearing.decoys.includes(sound.kind))
   if(sound){
     const focus=decoy?'decoy':sound.source
     const changed=focus!==g.focus

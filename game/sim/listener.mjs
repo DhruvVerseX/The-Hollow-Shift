@@ -1,10 +1,11 @@
+import {dyer} from './dyer.mjs'
 import {normal} from './balance.mjs'
 import {punchIn} from './punch-in.mjs'
 
 export const listener={
   id:'listener',name:'Greta Voss',role:'Floor Inspector',
   vision:{enabled:true,angle:28,range:2.1,eye:1.59},
-  hearing:{radius:22,occlusion:.62,sounds:['burn','insert','swap','crouch','step','sprint','open','close','pickup','drop','clank','impact'],
+  hearing:{radius:22,occlusion:.62,sounds:['radio','valve','hiss','splash','burn','insert','swap','crouch','step','sprint','open','close','pickup','drop','clank','impact'],
     memory:1.25,confirmRange:4.5,decoys:['impact'],timeout:17},
   weakness:{darkRange:.38,crouchRange:.56,hiddenWhenDarkAndLow:true},
   movement:{
@@ -16,7 +17,7 @@ export const listener={
   investigationGrace:normal.investigationGrace,graceSeconds:normal.graceSeconds,reaction:.4,confirm:.28,searchTime:5,searchRadius:2.6,
   cooldown:2.2,catchRadius:.83
 }
-export const roster={'punch-in':punchIn,listener}
+export const roster={'punch-in':punchIn,listener,dyer}
 export const defaultRun=['punch-in','listener']
 export function resolveRun(ids=defaultRun){
   return [...new Set(ids)].map(id=>{
