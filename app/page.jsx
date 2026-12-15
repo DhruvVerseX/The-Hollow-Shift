@@ -1,10 +1,11 @@
+import Title from './title'
 import Script from 'next/script'
 
 export default function Hall() {
   return <main data-server={process.env.NEXT_PUBLIC_GAME_URL || ''}>
+    <Title/>
     <canvas id="view" aria-label="Weaving Hall, click for mouse look" />
     <header>
-      <h1>The Hollow Shift</h1>
       <div className="location">Weaving Hall</div>
     </header>
     <aside>
@@ -21,6 +22,7 @@ export default function Hall() {
       <div className="place"><i/> Greywater Mill / Safety</div>
       <h2 id="warningTitle">Photosensitivity warning</h2>
       <p>This game contains flickering lights, sudden changes in brightness and moving grain. There are sudden close-up scares. Your device’s reduced motion setting disables these close-ups. These effects may trigger seizures or discomfort. Stop playing if you feel unwell.</p>
+      <button id="cancelWarning">Back</button>
       <button id="acknowledge">Continue</button>
     </dialog>
     <dialog id="settings" aria-labelledby="settingsTitle">
@@ -83,6 +85,7 @@ export default function Hall() {
           <h2 id="resultTitle"/>
           <p/>
         </div>
+        <div id="summary"/>
         <div className="resultActions">
           <button id="retry">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -90,14 +93,13 @@ export default function Hall() {
             </svg>
             Retry <kbd>R</kbd>
           </button>
-          <button id="exitShift">Leave shift</button>
+          <button id="exitShift">Main menu</button>
         </div>
       </div>
     </section>
-    <button id="crew" hidden>Co-op</button>
     <dialog id="lobby" aria-label="Crew lobby">
       <div className="place"><i/> Greywater Mill / Personnel</div>
-      <h2>Night shift</h2>
+      <h2>Multiplayer</h2>
       <div id="match">
         <button id="createRoom">Create room</button>
         <form id="joinRoom">
@@ -112,7 +114,7 @@ export default function Hall() {
         <button id="startRoom" disabled>Start shift</button>
       </div>
       <p id="message" role="status"/>
-      <button id="back">Back to solo</button>
+      <button id="back">Main menu</button>
     </dialog>
     <div id="team" hidden><span/><button id="freeze">Stop ghost</button><button id="netToggle">Net · M</button><button id="leave">Leave</button></div>
     <section id="network" hidden>

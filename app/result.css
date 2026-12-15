@@ -66,3 +66,10 @@
 #caught[data-outcome=death] .resultActions button:hover{color:white}
 #caught[data-outcome=death] #retry svg{display:none}
 #caught[data-outcome=death] #retry kbd{border-color:#555;margin:0}
+#caught[data-story=burn]{background-image:linear-gradient(90deg,#030303a8,transparent),url('/assets/ashes.png')}
+#caught[data-story=take]{background-image:linear-gradient(90deg,#030303a8,transparent),url('/assets/bound.png')}
+#summary:not(:empty){margin-top:24px;color:#dbb49f;letter-spacing:.15em;line-height:1.6}
+@media(max-aspect-ratio:1/1){
+  #caught:not([data-outcome=death]){box-shadow:inset 0 -48vh 38vh -12vh #000}
+  .resultActions{flex-wrap:wrap}
+}

@@ -1,0 +1,85 @@
+main:has(#welcome:not([hidden]),#loading:not([hidden])) > :not(#view,#welcome,#loading,dialog){visibility:hidden!important}
+#welcome,#loading{
+  position:fixed;inset:0;z-index:10;overflow:auto;touch-action:pan-y;
+  color:#e6ded0;background:#060607 url('/assets/last-shift.png') 70% center / cover;
+}
+#welcome:not([hidden]),#loading:not([hidden]){display:flex}
+.titleColumn{
+  container-type:inline-size;width:clamp(300px,min(36vw,51vh),620px);
+  margin:auto 0 auto 9vw;padding:32px 0;position:relative;
+}
+#welcome h1{
+  margin:0 0 9cqw;text-align:center;font:normal 21cqw/.91 'Times New Roman',serif;
+  letter-spacing:-.042em;text-shadow:none;color:transparent;background-clip:text;
+  background-image:linear-gradient(164deg,#ab9d8d,#fff9e7 40%,#c7bdac 75%,#766e66);
+}
+#welcome h1 span{
+  display:flex;align-items:center;gap:4cqw;margin:0 auto 2.5cqw;width:64%;
+  color:#d9b199;font-size:4.2cqw;letter-spacing:.53em;
+}
+#welcome h1 span:before,#welcome h1 span:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#ae3e30)}
+#welcome h1 span:after{transform:rotate(180deg);margin-left:-.53em}
+#welcome h1 b{display:block;font-size:18cqw;font-weight:400;letter-spacing:.425em;margin-right:-.425em}
+.identity{
+  justify-content:start;width:80%;border-bottom:1px solid #b0a39072;gap:13px;margin:0 0 5cqw;
+  padding:0 9px;background:linear-gradient(90deg,#c3af9312,transparent);color:#bfaa94;
+}
+.identity:focus-within{border-color:#ee6756}
+.identity svg{width:18px}
+#playerName{width:85%;height:clamp(42px,5.6vh,58px);background:none;color:#eee5d7;cursor:text;user-select:text;border:none;outline:none;font:16px Georgia,serif;letter-spacing:.04em}
+#playerName::placeholder{color:#bab2a8}
+#welcome nav button{
+  position:relative;display:flex;align-items:center;gap:16px;padding:0;width:100%;
+  min-height:clamp(40px,5.65vh,68px);border:0;background:none;color:#beb7ad;
+  font:normal clamp(16px,4.7cqw,26px) Georgia,serif;letter-spacing:.15em;text-shadow:0 2px 5px #000;
+}
+#welcome nav button:disabled{cursor:wait;opacity:.55}
+#welcome nav button span,#boot,.millStamp,#loading small{font:12px 'Courier New',monospace;letter-spacing:.17em;color:#b29b88}
+#welcome nav button:before,#welcome nav button:after{content:'';position:absolute;opacity:0;pointer-events:none}
+#welcome nav button:before{right:calc(100% + 16px);width:12vw;height:1px;background:linear-gradient(90deg,transparent,#ff4f38)}
+#welcome nav button:after{left:-20px;width:7px;height:7px;transform:rotate(45deg);background:#ff6046;box-shadow:0 0 14px #fd2717}
+#welcome nav:not(:has(button:hover,button:focus-visible)) #newGame,#welcome nav button:is(:hover,:focus-visible){
+  color:#fff7ea;text-shadow:0 0 15px #f9583aaa;
+  &:before,&:after{opacity:1}
+}
+#boot{position:absolute;bottom:4px;letter-spacing:.09em}
+.millStamp{position:fixed;right:4vw;bottom:5vh;display:flex;align-items:center;gap:16px;font-size:11px}
+.millStamp span{width:45px;height:1px;background:#a34a38}
+#loading{background-image:linear-gradient(0deg,#010305 2%,#02040644 74%),url('/assets/mill-horizon.png')}
+#loading>div{margin:auto 8vw 10vh;width:min(84vw,510px)}
+#loading h2{font:normal clamp(26px,3vw,54px) Georgia,serif;letter-spacing:.05em;margin:12px 0 22px}
+.loadLine{height:2px;background:#d2bfaa30;overflow:hidden}
+.loadLine:before{content:'';display:block;width:42%;height:100%;background:linear-gradient(90deg,transparent,#de5944)}
+@media(prefers-reduced-motion:no-preference){
+  .loadLine:before{animation:crossing 1.45s ease-in-out infinite}
+  @keyframes crossing{from{transform:translateX(-100%)}to{transform:translateX(240%)}}
+}
+.menuDialog{width:min(460px,94vw);max-height:90dvh;overflow:auto;touch-action:pan-y;padding:clamp(18px,4vw,32px)}
+.menuDialog,main :is(#settings,#warning,#lobby){background:linear-gradient(142deg,#201b19,#090a0b 70%);border:1px solid #736257;color:#dfd6c7}
+.menuDialog::backdrop,main :is(#settings,#warning,#lobby)::backdrop{background:#030303bc;backdrop-filter:blur(5px)}
+.menuDialog h2{font:normal 30px Georgia,serif;margin:0 0 22px}
+.menuDialog p{font:16px/1.5 Georgia,serif;letter-spacing:.01em;text-transform:none;color:#c7bfb5}
+.menuDialog dl{display:grid;grid-template-columns:auto 1fr;gap:13px;letter-spacing:.04em;margin:26px 0}
+.menuDialog dd{margin:0;text-align:right}
+.menuDialog dt,#endingList strong{color:#ed927c}
+.menuDialog button{padding:12px 24px}
+#endingList article{padding:16px 0;border-top:1px solid #ffffff24}
+#endingList p{margin:6px 0}
+#members{text-transform:none}
+@media(max-aspect-ratio:1/1){
+  #welcome{background-image:linear-gradient(90deg,#020405e6,#03030566 73%,transparent),url('/assets/last-shift.png');background-position:74% center}
+  .titleColumn{width:min(77vw,430px);margin-left:11vw}
+  .millStamp{display:none}
+}
+@media(max-height:575px) and (orientation:landscape){
+  #welcome{background-image:linear-gradient(90deg,#0002,#0009),url('/assets/last-shift.png')}
+  .titleColumn{width:82vw;display:grid;grid-template-columns:46% 42%;gap:0 12%;align-items:center}
+  #welcome h1{font-size:9.6cqw;margin:0}
+  #welcome h1 b{font-size:8.3cqw}
+  #welcome h1 span{font-size:2cqw}
+  .identity{grid-row:2;margin:0;width:100%}
+  #welcome nav{grid-column:2;grid-row:1/3}
+  #welcome nav button{font-size:15px}
+  #welcome nav button:before{width:6vw}
+  .millStamp{display:none}
+}

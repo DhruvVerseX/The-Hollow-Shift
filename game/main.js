@@ -90,7 +90,7 @@ function start(){
   let last=performance.now(),next=last,sample=last,frames=0
   engine.runRenderLoop(()=>{
     const now=performance.now()
-    if(document.hidden||(!bench.active&&now+.5<next))return
+    if(document.hidden||(canvas.dataset.ready&&!document.getElementById('welcome').hidden)||(!bench.active&&now+.5<next))return
     next=bench.active?now:Math.max(next+interval,now+interval*.5)
     step(Math.min(.25,(now-last)/1000))
     last=now
@@ -105,6 +105,6 @@ function start(){
   })
 }
 try{start()}catch(error){
-  document.querySelector('#status').textContent='Unable to start. Check WebGL support.'
+  document.querySelector('#boot').textContent='Unable to start. Check WebGL support.'
   throw error
 }

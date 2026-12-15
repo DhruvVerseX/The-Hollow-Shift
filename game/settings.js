@@ -25,7 +25,7 @@ export function configure(quality,scale){
   const menu=$('settings'),warning=$('warning')
   let saved={}
   try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
-  if(!saved.acknowledged)warning.showModal()
+  $('cancelWarning').onclick=()=>warning.close()
   warning.oncancel=e=>e.preventDefault()
   $('acknowledge').onclick=()=>{preferences.acknowledged=true;save();warning.close()}
   function save(){
@@ -70,7 +70,7 @@ export function configure(quality,scale){
   logging(false)
   $('logToggle').onclick=()=>logging(!preferences.logging)
   window.addEventListener('keydown',e=>{
-    if(warning.open||$('lobby').open||e.repeat)return
+    if(!$('welcome').hidden||!$('loading').hidden||warning.open||$('lobby').open||e.repeat)return
     if(e.code==='KeyO'){e.preventDefault();toggle()}
     if(e.code==='KeyV'){e.preventDefault();logging(!preferences.logging)}
   },true)

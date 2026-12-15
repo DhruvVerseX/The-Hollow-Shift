@@ -47,7 +47,7 @@ export function controls(canvas,camera,light,actions){
     status.textContent='Click to resume'
   }
   window.onkeydown=e=>{
-    if(e.defaultPrevented||document.querySelector('dialog[open]')||e.target.id==='code')return
+    if(e.defaultPrevented||document.querySelector('dialog[open],#welcome:not([hidden]),#loading:not([hidden])')||e.target.id==='code')return
     if(!e.repeat&&e.code==='KeyH'){document.getElementById('freeze').click();return}
     if(!e.repeat&&e.code==='KeyM'){actions.metrics();return}
     if(!e.repeat&&e.code==='KeyR'){actions.restart();return}

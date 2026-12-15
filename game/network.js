@@ -1,3 +1,4 @@
+import {titleMenu} from './title'
 import {difficulties} from './sim/balance.mjs'
 import {preferences,playtest} from './settings'
 import {foreman} from './sim/foreman.mjs'
@@ -11,9 +12,9 @@ import {doorGain} from './sim/noise.mjs'
 import {clockText} from './debug'
 
 const endings={
-  leave:['Leave it','At dawn the mill is demolished. The night shift stays missing. Nothing changes.'],
-  burn:['Burn it','The last signature turns to ash. For the first time in a year, the Hollow are free.'],
-  take:['Take it out','The broker pays the crew in full. One name appears on the next shift. The carrier is bound.']
+  leave:['Silence','At dawn the mill is demolished. The night shift stays missing. Nothing changes.'],
+  burn:['Ashes','The last signature turns to ash. For the first time in a year, the Hollow are free.'],
+  take:['Bound','The broker pays the crew in full. One name appears on the next shift. The carrier is bound.']
 }
 const farewell={
   'punch-in':'Walter — “Clock me out.”',listener:'Greta — “All clear.”',
@@ -71,10 +72,11 @@ export function multiplayer(scene,cam,actions,audio,model){
   function display(s){
     const crew=Object.entries(s.players)
     if(s.phase==='lobby'){
+      if($('welcome').hidden)menu.home()
       if(!lobby.open)lobby.showModal()
       $('match').hidden=true;$('roster').hidden=false
       $('roomCode').textContent=room.roomId
-      $('members').textContent=crew.map(([id,p])=>'Crew 0'+(p.slot+1)+(id===s.host?' · HOST':'')+
+      $('members').textContent=crew.map(([id,p])=>p.name+(id===s.host?' · HOST':'')+
         (id===room.sessionId?' · YOU':'')+(!p.connected?' · OFFLINE':'')).join('\n')
       const full=crew.filter(([,p])=>p.connected).length>=2
       $('startRoom').disabled=!host()||!full
@@ -82,7 +84,6 @@ export function multiplayer(scene,cam,actions,audio,model){
       return
     }
     if(lobby.open)lobby.close()
-    $('crew').hidden=true
     if(team.hidden)$('hudMenu').setAttribute('aria-expanded','false')
     team.hidden=false
     const other=crew.filter(([id])=>id!==room.sessionId).map(([,p])=>!p.connected?'Offline':p.out?'Out':'Live')
@@ -100,7 +101,9 @@ export function multiplayer(scene,cam,actions,audio,model){
     const ending=endings[s.ending]
     const dawn=s.phase==='dawn'
     caught.dataset.outcome=ending?'ending':dawn?'dawn':'death'
-    if(dead) caught.querySelector('small').textContent=ending?recordEnding(s.ending):dawn?'Greywater Mill  /  '+clockText(s.seconds):''
+    caught.dataset.story=s.ending||''
+    $('summary').textContent=ending||dawn?me().name+' · '+s.difficulty+' · '+clockText(s.seconds):''
+    if(dead) caught.querySelector('small').textContent=ending?recordEnding(s.ending):dawn?'Greywater Mill':''
     caught.querySelector('h2').textContent=ending?.[0]??(dawn?'Dawn':'YOU DIED')
     if(dead&&!document.body.classList.contains('lost'))document.exitPointerLock?.()
     document.body.classList.toggle('lost',dead)
@@ -115,6 +118,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     const player=me()
     if(state.phase!=='lobby'){
       if(fresh){
+        menu.ready()
         world=buildWorld(state.seed,difficulties[state.difficulty])
         configs=Object.fromEntries(routes(world,resolveRun(Object.keys(state.ghosts).filter(id=>id!==foreman.id))).map(g=>[g.id,g]))
         pending=[];history=[];acc=0;seq=player.ack;previousInput=''
@@ -176,6 +180,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     next.onLeave(async()=>{
       if(room!==next)return
       retrying=true;renderedLabel=''
+      if(!lobby.open)menu.load('Reconnecting')
       const key=epoch
       team.querySelector('span').textContent='Reconnecting…'
       showMessage('Reconnecting…')
@@ -201,27 +206,29 @@ export function multiplayer(scene,cam,actions,audio,model){
   async function join(code,solo=false){
     if(joining)return
     joining=true;audio.enable()
+    if(solo)menu.load('Entering the mill')
+    const name=$('playerName').value
     const key=++epoch
     showMessage('Connecting…')
     try{
       const params=new URLSearchParams(location.search)
-      const next=await (solo?client.create('solo',{difficulty:preferences.difficulty,seed:params.has('seed')?Number(params.get('seed')):undefined,clock:Number(params.get('clock'))}):
-        code?client.joinById(code):client.create('mill',{difficulty:preferences.difficulty}))
+      const next=await (solo?client.create('solo',{name,difficulty:preferences.difficulty,seed:params.has('seed')?Number(params.get('seed')):undefined,clock:Number(params.get('clock'))}):
+        code?client.joinById(code,{name}):client.create('mill',{name,difficulty:preferences.difficulty}))
       if(epoch!==key){next.leave();return}
       attach(next)
     }catch{
       if(epoch===key&&solo){
         document.exitPointerLock?.()
-        if(!lobby.open)lobby.showModal()
+        return menu.home('Cannot reach the game server. Try again.')
       }
       if(epoch===key)showMessage(code?'Room unavailable. Check the code and try again.':'Cannot reach the game server.')
-    }finally{joining=false}
+    }finally{if(epoch===key)joining=false}
   }
   function leave(){
-    epoch++
+    epoch++;joining=false
     try{sessionStorage.removeItem(cacheKey)}catch{}
     $('hudMenu').setAttribute('aria-expanded','false')
-    $('crew').hidden=false
+    menu.home()
     renderedLabel='';noise=false;item=0
     const old=room
     $('activeDifficulty').textContent='None'
@@ -232,7 +239,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     $('match').hidden=false;$('retry').hidden=false
     showMessage('');lobby.close();actions.solo()
   }
-  $('crew').hidden=false
+  const menu=titleMenu(scene,endings,()=>join(null,true),()=>{audio.enable();lobby.showModal()})
   // Reloads can reclaim a reserved seat. A fresh tab always has its own choice.
   if(performance.getEntriesByType('navigation')[0]?.type==='reload'){
     try{
@@ -250,7 +257,6 @@ export function multiplayer(scene,cam,actions,audio,model){
     }catch{}
   }
   $('exitShift').onclick=leave
-  $('crew').onclick=()=>{audio.enable();lobby.showModal()}
   $('createRoom').onclick=()=>join()
   $('joinRoom').onsubmit=e=>{
     e.preventDefault()
