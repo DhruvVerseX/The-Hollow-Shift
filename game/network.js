@@ -99,12 +99,12 @@ export function multiplayer(scene,cam,actions,audio,model){
     team.querySelector('span').textContent=label+' · '+count+' present'
     const ending=endings[s.ending]
     const dawn=s.phase==='dawn'
-    caught.dataset.outcome=ending?'ending':dawn?'dawn':'taken'
-    if(dead) caught.querySelector('small').textContent=ending?recordEnding(s.ending):'Greywater Mill  /  '+clockText(s.seconds)
-    caught.querySelector('h2').textContent=ending?.[0]??(dawn?'Dawn':'Taken')
+    caught.dataset.outcome=ending?'ending':dawn?'dawn':'death'
+    if(dead) caught.querySelector('small').textContent=ending?recordEnding(s.ending):dawn?'Greywater Mill  /  '+clockText(s.seconds):''
+    caught.querySelector('h2').textContent=ending?.[0]??(dawn?'Dawn':'YOU DIED')
     if(dead&&!document.body.classList.contains('lost'))document.exitPointerLock?.()
     document.body.classList.toggle('lost',dead)
-    caught.querySelector('p').textContent=ending?epilogue(s):dawn?'Time ran out. Restarting shortly.':s.phase==='over'?'The shift will restart shortly.':'Your crew is still inside.'
+    caught.querySelector('p').textContent=ending?epilogue(s):dawn?'Time ran out. Restarting shortly.':''
     $('retry').hidden=!host()
   }
   function accept(snapshot){
