@@ -35,7 +35,7 @@ export function millAudio(){
     const spatial=ctx.createGain()
     const d=event.x===undefined?0:Math.hypot(event.x-camera.position.x,event.z-camera.position.z)
     spatial.gain.value=event.kind==='radio'?1:gain/(1+(d/(event.type==='tap'?5.5:10))**2)
-    const channel=['heavy','tap'].includes(event.type)||event.copy?ghost:event.type==='drip'?ambience:effects
+    const channel=['heavy','tap','haunt'].includes(event.type)||event.copy?ghost:event.type==='drip'?ambience:effects
     out.connect(spatial)
     if(d>4||gain<1){
       const filter=ctx.createBiquadFilter()
@@ -64,7 +64,7 @@ export function millAudio(){
     if(event.copy&&!bus.sample('static',out))hit(.035,2750,.155,.18,true)
     if(event.jammed)bus.sample('rattle',out,1.3,.77)
     if(kind==='sprint')bus.sample('paper',out,.27,.68)
-    if(bus.sample(event.sound??kind,out))return
+    if(bus.sample(event.sound??kind,out,1,event.type==='haunt'?.78:1))return
     if(kind==='radio'){
       hit(0,1420,.06,.081);hit(.065,975,.042,.15);hit(.02,1540,.09,.15,true)
     }else if(kind==='drip'||kind==='splash'){

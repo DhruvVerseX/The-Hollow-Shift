@@ -1,3 +1,5 @@
+import {haunting} from './haunting'
+import {clear} from './sim/navigation.mjs'
 import {hallDoor} from './sim/cell.mjs'
 import {story} from './story'
 import {journal} from './journal'
@@ -14,6 +16,7 @@ import {spawn} from './sim/layout.mjs'
 
 export function shift(canvas,cam,lamp,scene,mill,invalidate){
   const props=supplies(scene,mill,cam),audio=millAudio(),greta=apparition(scene,cam,mill,audio)
+  const haunt=haunting(cam,audio,mill)
   const $=id=>document.getElementById(id)
   const radar=$('radar'),kit=$('kit'),can=props.build('can'),meter=kit.querySelector('meter')
   can.setEnabled(false)
@@ -47,6 +50,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     write($('transmission'),lines.join('\n'))
   }
   function hide(){
+    haunt.reset()
     files.hide()
     radio.hidden=true;dial.hidden=true;runoff.hide();transmissions=[]
     props.hide();audio.bed();lamp.intensity=420
@@ -57,6 +61,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     const now=performance.now()
     const captive=view.sequence==='cell'
     if(mill.show(view.world,captive?hallDoor:cam.position,view.stage,dt))invalidate()
+    const moment=haunt.tick(view,dt)
     if(captive){
       audio.bed('cell')
       greta.draw(view,dt,now)
@@ -69,14 +74,15 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
       for(const g of view.ghosts){
         if(!g.active)continue
         const distance=Math.hypot(g.x-cam.position.x,g.z-cam.position.z)
-        const near=Math.max(0,1-distance/19)
+        const audible=distance<19&&clear(view.world,cam.position,g,0,1.5,1.5)
+        const near=Math.max(0,1-distance/19)*(audible?1:.23)
         const chasing=g.state==='Hunt'&&g.target===view.localId
         threat=Math.max(threat,chasing?.33+.67*near:near*.78)
         hunt=Math.max(hunt,chasing?.36+.64*near:g.state==='Hunt'?near*.46:0)
       }
     }
-    audio.bed(live&&(roomAt(view.world,cam.position)?.id??'hall'),threat,view.stage>0,hunt)
-    greta.draw(view,dt,now)
+    audio.bed(live&&(roomAt(view.world,cam.position)?.id??'hall'),threat,view.stage>0,hunt,!!moment)
+    greta.draw(view,dt,now,moment?.glimpse)
     const {can:item,player,localId}=view
     can.setEnabled(!item.holder&&mill.inView(item))
     can.position.set(item.x,item.y,item.z)
@@ -89,6 +95,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     props.draw(view,actions.slot)
     if(player.battery===0){lamp.setEnabled(false);$('lamp').setAttribute('aria-pressed','false')}
     lamp.intensity=view.ending==='burn'?0:player.battery<=20&&Math.sin(now*.022)+Math.sin(now*.041)>1.48?72:420
+    if(moment)lamp.intensity*=moment.light
     debugTime-=dt
     if(!radar.hidden&&debugTime<=0){
       sounds=sounds.filter(s=>now-s.start<1800)
@@ -113,6 +120,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
       net.tool(action)
       if(typeof action==='number')dial.hidden=true
     },
+    interact:haunt.interact,
     cue(event){
       if(event.type==='drip'){runoff.drip(event);return}
       if(event.kind==='radio'||event.type==='reserve'){

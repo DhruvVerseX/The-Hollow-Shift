@@ -104,7 +104,7 @@ export function mixer(ctx,master,music,ambience,ghost){
     pulse(t,.39)
     if(caught)sample('scream',ghost,1,.93)
   }
-  function bed(room,threat=0,power=false,hunt=0){
+  function bed(room,threat=0,power=false,hunt=0,hushed=false){
     const t=ctx.currentTime
     if(!room){
       for(const {voice,node} of loops.values()){
@@ -120,18 +120,20 @@ export function mixer(ctx,master,music,ambience,ghost){
       rain.frequency.setTargetAtTime(outside?13000:cell?480:car?1100:room==='dock'?4200:1650,t,.36)
       previousRoom=room
     }
-    layer('storm',rain,outside?.64:car?.49:cell?.07:room==='dock'?.4:.22,.42)
-    layer('machine',ambience,factory*(power?1.22:.8),.55)
-    layer('score',music,(room==='break'?.13:.29)*(1-threat),.72)
-    layer('tension',music,cell?.41:(.05+.48*threat)*(1-.59*hunt),.45)
+    // Leave player and teammate cues intact while the factory falls quiet.
+    const air=hushed?.19:1
+    layer('storm',rain,air*(outside?.64:car?.49:cell?.07:room==='dock'?.4:.22),.42)
+    layer('machine',ambience,air*factory*(power?1.22:.8),.55)
+    layer('score',music,hushed?0:(room==='break'?.13:.29)*(1-threat),.72)
+    layer('tension',music,hushed?0:cell?.41:(.05+.48*threat)*(1-.59*hunt),.45)
     chase(hunt)
     if(!thunder)thunder=t+6+Math.random()*12
-    if(t>thunder){
+    if(!hushed&&t>thunder){
       sample('thunder',rain,outside?1:cell?.18:.52)
       thunder=t+30+Math.random()*43
     }
     if(!creak)creak=t+13
-    if(t>creak){
+    if(!hushed&&t>creak){
       if(!outside&&!car&&threat<.5){
         const pan=ctx.createStereoPanner()
         pan.pan.value=Math.random()*1.8-.9;pan.connect(ambience)

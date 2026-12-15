@@ -182,7 +182,10 @@ export function multiplayer(scene,cam,actions,audio,model){
         if(e.type==='noise'||e.type==='tap'||e.type==='drip'||e.type==='reserve')actions.cue(e)
         if(['noise','foley','tap','bell','punch','heavy','trip','crackle','drip','rattle','reserve'].includes(e.type)){
           const own=e.source===next.sessionId&&!e.copy&&e.kind!=='impact'
-          if(own)audio.play({...e,x:undefined})
+          if(own){
+            actions.interact(e)
+            audio.play({...e,x:undefined})
+          }
           else audio.play(e,cam,e.x===undefined||e.kind==='radio'?1:doorGain(world,cam.position,e))
         }
       },latency())

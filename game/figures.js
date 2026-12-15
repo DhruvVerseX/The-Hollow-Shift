@@ -88,7 +88,7 @@ export function apparition(scene,cam,mill,audio){
     dead=near=false;until=ready=time=0
   }
   hide()
-  return {hide,draw(view,dt,now){
+  return {hide,draw(view,dt,now,glimpse){
     const p=view.player,g=view.ghosts.find(g=>g.active)
     const caught=view.sequence!=='cell'&&p.out&&!view.ending&&view.phase!=='dawn'
     const close=view.sequence!=='cell'&&g&&g.state==='Hunt'&&g.target===view.localId&&distance(p,g)<3.2&&clear(view.world,p,g)
@@ -102,7 +102,7 @@ export function apparition(scene,cam,mill,audio){
     const rush=!scare&&!caught&&!view.paused&&ready-now>44650
     document.body.classList.toggle('ambushed',rush)
     document.body.classList.toggle('seized',scare&&caught)
-    root.setEnabled(scare||Boolean(!caught&&g&&mill.inView(g)))
+    root.setEnabled(!!glimpse||scare||Boolean(!caught&&g&&mill.inView(g)))
     if(!root.isEnabled())return
     if(!view.paused)time+=dt
     if(scare){
@@ -117,6 +117,12 @@ export function apparition(scene,cam,mill,audio){
       return
     }
     root.parent=null
+    if(glimpse){
+      root.position.set(glimpse.x,.035,glimpse.z)
+      root.rotation.set(.045,glimpse.yaw,0)
+      turn(.27,0)
+      return
+    }
     const hunt=g.state==='Hunt'
     root.position.set(g.x,.055+.039*Math.sin(time*2.3),g.z)
     root.rotation.set(rush?.23:hunt?.095:0,g.yaw,0)
