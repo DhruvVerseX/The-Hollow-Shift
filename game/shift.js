@@ -117,7 +117,7 @@ export function shift(canvas,cam,lamp,scene,mill,invalidate){
     use:()=>net.use(),
     throw:()=>net.throw()
   }
-  $('caught').querySelector('button').onclick=actions.restart
+  $('retry').onclick=actions.restart
   $('radioButton').onclick=()=>{dial.hidden=!dial.hidden}
   $('recorder').onclick=()=>actions.tool('recorder')
   for(const button of dial.querySelectorAll('button'))button.onclick=()=>actions.tool(Number(button.dataset.radio))

@@ -76,9 +76,24 @@ export default function Hall() {
     </button>
     <canvas id="radar" width="536" height="992" hidden aria-label="Patrol debug map" />
     <button id="duck" aria-pressed="false">Crouch</button>
-    <div id="caught" role="alert"><small>Greywater Mill · Timekeeping</small>
-      <h2>Clocked out</h2><p/><button>Restart shift · R</button>
-    </div>
+    <section id="caught" aria-labelledby="resultTitle">
+      <div className="result">
+        <div role="status" aria-live="polite">
+          <small/>
+          <h2 id="resultTitle"/>
+          <p/>
+        </div>
+        <div className="resultActions">
+          <button id="retry">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 .8 6"/>
+            </svg>
+            Retry <kbd>R</kbd>
+          </button>
+          <button id="exitShift">Leave shift</button>
+        </div>
+      </div>
+    </section>
     <button id="crew" hidden>Co-op</button>
     <dialog id="lobby" aria-label="Crew lobby">
       <div className="place"><i/> Greywater Mill / Personnel</div>

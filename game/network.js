@@ -98,12 +98,14 @@ export function multiplayer(scene,cam,actions,audio,model){
     $('freeze').textContent=s.paused?(host()?'Resume ghost':'Ghost stopped'):(host()?'Stop ghost':'Ghost active')
     team.querySelector('span').textContent=label+' · '+count+' present'
     const ending=endings[s.ending]
-    caught.querySelector('small').textContent=ending?recordEnding(s.ending):'Greywater Mill · Timekeeping'
-    caught.querySelector('h2').textContent=ending?.[0]??(s.phase==='dawn'?'The wrecking crew arrived':'Clocked out')
+    const dawn=s.phase==='dawn'
+    caught.dataset.outcome=ending?'ending':dawn?'dawn':'taken'
+    if(dead) caught.querySelector('small').textContent=ending?recordEnding(s.ending):'Greywater Mill  /  '+clockText(s.seconds)
+    caught.querySelector('h2').textContent=ending?.[0]??(dawn?'Dawn':'Taken')
     if(dead&&!document.body.classList.contains('lost'))document.exitPointerLock?.()
     document.body.classList.toggle('lost',dead)
-    caught.querySelector('p').textContent=ending?epilogue(s):(s.phase==='dawn'?'Dawn · restarting shortly':s.phase==='over'?'Crew lost · restarting shortly':'You are out · the shift continues')
-    caught.querySelector('button').hidden=!host()
+    caught.querySelector('p').textContent=ending?epilogue(s):dawn?'Time ran out. Restarting shortly.':s.phase==='over'?'The shift will restart shortly.':'Your crew is still inside.'
+    $('retry').hidden=!host()
   }
   function accept(snapshot){
     if(!room||!snapshot.players[room.sessionId]||snapshot.tick<latest)return
@@ -227,7 +229,7 @@ export function multiplayer(scene,cam,actions,audio,model){
     if(old?.connection.isOpen)old.leave()
     history=[];peers({},'')
     team.hidden=network.hidden=$('roster').hidden=true
-    $('match').hidden=false;caught.querySelector('button').hidden=false
+    $('match').hidden=false;$('retry').hidden=false
     showMessage('');lobby.close();actions.solo()
   }
   $('crew').hidden=false
@@ -247,6 +249,7 @@ export function multiplayer(scene,cam,actions,audio,model){
       }
     }catch{}
   }
+  $('exitShift').onclick=leave
   $('crew').onclick=()=>{audio.enable();lobby.showModal()}
   $('createRoom').onclick=()=>join()
   $('joinRoom').onsubmit=e=>{

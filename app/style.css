@@ -74,12 +74,6 @@ input{width:54px}
 }
 #duck{display:none;position:absolute;bottom:120px;right:var(--edge);padding:12px}
 #duck[aria-pressed=true]{background:#d5dee2;color:#0e1720}
-#caught{position:absolute;inset:0;display:grid;place-content:center;text-align:center;justify-items:center;background:#010204;opacity:0;visibility:hidden;transition:opacity .68s;z-index:3}
-.lost #caught{visibility:visible;opacity:1}
-#caught h2{font:normal clamp(32px,5vw,74px) Georgia,serif;letter-spacing:.08em;margin:18px 0 0;color:#e5ded2}
-#caught small{color:#d88770;letter-spacing:3px}
-#caught p{max-width:min(90vw,52ch);line-height:1.85;margin:20px auto 0;text-wrap:balance}
-#caught button{margin-top:28px;padding:14px 24px}
 @media(pointer:coarse),(max-width:730px){#duck{display:block}#radar{right:50%;transform:translateX(50%);bottom:3%}}
 
 #settingsButton{display:block;margin:0 0 8px auto}
@@ -120,7 +114,6 @@ input{width:54px}
 #journal article{background:#ded5bd;color:#202324;padding:16px;margin:16px 0;font:16px/1.55 Georgia;text-transform:none;letter-spacing:0}
 #journal h3{margin:0}
 #playTape{color:#fff}
-#caught p{white-space:pre-line}
 
 .lost.seized #caught{visibility:hidden;opacity:0;transition:none}
 .seized main > :not(#view){visibility:hidden!important}
