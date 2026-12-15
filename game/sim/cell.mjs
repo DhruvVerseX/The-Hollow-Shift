@@ -4,6 +4,12 @@ import {HZ} from './fixed.mjs'
 // Each captive occupies a private copy of this room, outside the AI map.
 export const DOWN=1,SEARCH=2,PICK=3,OPEN=6
 export const bench={x:-1.52,z:2.08},door={x:0,z:5}
+// In the hall the cell faces west. Cell-local right points north along the wall.
+export const hallDoor={x:7.89,z:3.96,halfWidth:.78,height:2.43}
+export function hallExit(p){
+  const offset=Math.max(-.39,Math.min(.39,p.x))
+  return {x:hallDoor.x-.78,z:hallDoor.z+offset,yaw:-Math.PI/2}
+}
 const blocks=[[-2.4,-1.23,1.54,2.62,.94],[1.55,2.4,.3,2.58,1.12]]
 export const cellMap={bounds:[-1.96,1.96,.37,4.64],blocks}
 export const openMap={bounds:[-1.96,1.96,.37,5.65],blocks:[...blocks,[-2.4,-.79,5,6,3.3],[.79,2.4,5,6,3.3]]}

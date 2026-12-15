@@ -1,4 +1,4 @@
-import {SEARCH,PICK,OPEN,tryPick,movementMap} from '../game/sim/cell.mjs'
+import {SEARCH,PICK,OPEN,tryPick,movementMap,hallExit,hallDoor} from '../game/sim/cell.mjs'
 import {walkable} from '../game/sim/navigation.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -166,4 +166,17 @@ test('private cell needs the bench, three timed inputs at the door and an open p
   assert.equal(p.cell,OPEN)
   assert.equal(walkable(movementMap(p),outside),true)
   assert.equal(walkable(movementMap(p),{...outside,x:1}),false)
+})
+
+test('the cell exit faces the open aisle between the first loom and the corner pillar',()=>{
+  for(const seed of [0,7,94]){
+    const world=buildWorld(seed)
+    for(const x of [-.42,0,.42]){
+      const exit=hallExit({x})
+      assert.equal(exit.yaw,-Math.PI/2)
+      assert.ok(Math.abs(exit.z-hallDoor.z)<hallDoor.halfWidth)
+      for(let step=0;step<=5;step+=.1)
+        assert.ok(walkable(world,{x:exit.x-step,z:exit.z},.37))
+    }
+  }
 })

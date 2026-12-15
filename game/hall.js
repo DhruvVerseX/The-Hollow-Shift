@@ -1,3 +1,4 @@
+import {hallDoor} from './sim/cell.mjs'
 import {weathering} from './weathering'
 import {dressings} from './dressing'
 import {exterior,glazing,serviceLine} from './exterior'
@@ -81,6 +82,8 @@ export function hall(scene){
   leaf.backFaceCulling=false
   const bulb=lit('emergency',new C(14,.46,.095))
   bulb.fogEnabled=false
+  const tungsten=lit('filament',new C(3.7,1.48,.36))
+  const cellInterior=lit('cell interior',new C(2.65,1.26,.55),maps.brick.color)
   const dressing=dressings(scene,{box,rod,group,pbr,base,black,wall,iron,paper,bulb,lit})
   function buildHall(){
     const existing=new Set(scene.meshes),cards=[],rand=random(1994)
@@ -89,8 +92,38 @@ export function hall(scene){
     weathering(scene,hallChunk)
     box(wall,0,6.64,16,16,.4,32)
     for(const z of [0,32])endWall(box,brick,hallChunk,z,true)
-    box(brick,8,3.8,16,.3,7.6,32)
-    for(const x of [-8,8])box(base,x,.62,16,.45,1.24,32)
+    box(base,-8,.62,16,.45,1.24,32)
+    // Recess the holding-room threshold into the brick and painted dado.
+    const {x:dx,z:dz,halfWidth:half,height:top}=hallDoor
+    for(const [start,end] of [[0,dz-half],[dz+half,32]]){
+      box(brick,8,3.8,(start+end)/2,.3,7.6,end-start)
+      box(base,8,.62,(start+end)/2,.45,1.24,end-start)
+    }
+    box(brick,8,(7.6+top)/2,dz,.3,7.6-top,half*2)
+    box(iron,dx,.032,dz,.61,.064,1.78)
+    box(black,dx-.03,top+.07,dz,.39,.17,1.89)
+    for(const side of [-1,1]){
+      box(iron,dx-.03,top/2,dz+side*.826,.34,top,.12)
+      box(black,dx-.17,top/2,dz+side*.74,.085,top,.047)
+      for(const y of [.18,1.32,2.26])box(iron,dx-.213,y,dz+side*.82,.05,.063,.062)
+    }
+    box(black,dx-.15,2.74,dz,.24,.23,.71)
+    box(bulb,dx-.28,2.74,dz,.056,.126,.55)
+    for(let i=-2;i<=2;i++)box(iron,dx-.319,2.74,dz+i*.111,.026,.17,.018)
+    // Lit recess behind the barred hatch, with the bolt on the hall side.
+    box(black,dx+.82,1.23,dz,.09,2.46,1.69)
+    box(cellInterior,dx+.74,1.62,dz,.03,1.12,1.58)
+    for(const side of [-1,1])box(black,dx+.39,1.57,dz+side*.77,.81,.84,.08)
+    box(base,dx,.68,dz,.114,1.36,1.56)
+    box(base,dx,2.16,dz,.114,.54,1.56)
+    for(const side of [-1,1])box(base,dx,1.625,dz+side*.615,.114,.53,.33)
+    for(let i=-3;i<=3;i++)rod(iron,new V(dx,1.35,dz+i*.13),new V(dx,1.9,dz+i*.13),.03)
+    for(const y of [.22,1.32,1.93,2.28])box(iron,dx-.071,y,dz,.033,.055,1.54)
+    for(const y of [.42,1.14,2.11])rod(iron,new V(dx-.134,y-.095,dz-.71),new V(dx-.134,y+.095,dz-.71),.043)
+    box(iron,dx-.13,1.49,dz+.25,.12,.13,1.28)
+    for(const offset of [-.23,.54,.8])box(black,dx-.15,1.49,dz+offset,.176,.214,.073)
+    box(black,dx-.11,1.14,dz+.5,.11,.28,.18)
+    box(iron,dx-.195,1.17,dz+.4,.087,.052,.31)
     box(wall,-8,6.95,16,.42,1.4,32)
     // The sky is behind the service poles, with returns above and below
     // so the background also covers steep views beside a windowsill.
@@ -146,7 +179,6 @@ export function hall(scene){
       for(let i=0;i<20;i++)box(black,x-1.1+i*.115,1.46,z,.033,.58,.46)
     }
     // Inspection station, trouble light, and its trailing power lead.
-    const tungsten=lit('filament',new C(3.7,1.48,.36))
     box(iron,1.16,1.06,7.22,.026,.98,.026)
     box(black,1.16,1.52,7.22,.24,.18,.14)
     box(tungsten,1.16,1.52,7.143,.193,.132,.018)
@@ -207,13 +239,13 @@ export function hall(scene){
       mesh.material=m
       return mesh
     }
-    for(const [w,z,a] of [[8,25.12,.32],[2.8,25,.77],[12,24,.13]]){
+    for(const [w,z,a,x=.6,y=4.12] of [[8,25.12,.32],[2.8,25,.77],[12,24,.13],[2.7,dz,.58,dx-.38,2.74]]){
       const halo=card('haze',w,w*.85,new C(1,.19,.036),c=>{
         const g=c.createRadialGradient(64,64,0,64,64,64)
         g.addColorStop(0,'white');g.addColorStop(.32,'#ffffff50');g.addColorStop(1,'#ffffff00')
         c.fillStyle=g;c.fillRect(0,0,128,128)
       })
-      halo.material.alpha=a;halo.position.set(.6,4.12,z)
+      halo.material.alpha=a;halo.position.set(x,y,z)
       halo.billboardMode=Mesh.BILLBOARDMODE_ALL
     }
     const shaft=card('shafts',10.6,4,new C(.38,.64,.89),c=>{
